@@ -1,0 +1,22 @@
+[user]
+	name = yuming
+	email = mingjiangyu1@qq.com
+[core]
+	editor = code --wait --new-window
+	quotepath = false
+[diff]
+    tool = vscode-diff
+[difftool]
+    prompt = false
+[difftool "vscode-diff"]
+    cmd = code --wait --diff $LOCAL $REMOTE
+[merge]
+    tool = vscode-merge
+[mergetool "vscode-merge"]
+    cmd = code --wait $MERGED
+[i18n]
+	commitencoding = utf-8
+	logoutputencoding = utf-8
+	locale = zh_CN
+[gui]
+	encoding = utf-8

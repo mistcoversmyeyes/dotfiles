@@ -1,0 +1,64 @@
+
+" Status bar(显示当前文件)
+set laststatus=2
+" ================== 第一部分:常规设置
+" 1.颜色主题
+set background=dark
+colorscheme pablo    
+
+" 2.行号显示
+set number
+set relativenumber  "相对行号
+set numberwidth=4  "行号宽度
+
+
+" 3.光标与当前行高亮
+set virtualedit=onemore " 让L键可以移动到最后一个字符的后面
+set cursorline     "高亮当前行(光标所在行)
+" set cursorcolumn   "高亮当前列(光标所在列)
+hi CursorLine cterm=NONE
+      \ ctermbg=236
+      \ ctermfg=NONE
+      \ guibg=Grey40
+      \ guifg=NONE
+
+" 4.缩进与制表符
+set tabstop=4      "制表符宽度为4个空格
+set shiftwidth=4   "自动缩进为4个空格
+set expandtab     "将制表符转换为空格
+set autoindent    "自动缩进
+set smartindent   "智能缩进
+
+" 5.搜索设置
+set ignorecase    "搜索时忽略大小写
+set smartcase     "如果搜索模式包含大写字母，则区分大小写
+set hlsearch      "高亮显示搜索结果
+
+" 6.剪切板与鼠标支持
+set clipboard=unnamedplus  "使用系统剪切板
+set mouse=a                "启用鼠标支持
+
+" 7.文件编码与换行
+set fileencoding=utf-8     "文件编码为UTF-8
+set fileformats=unix,dos,mac  "支持多种换行格式
+
+" 8.分屏设置
+set splitbelow    "水平分屏时，新窗口在下方
+set splitright    "垂直分屏时，新窗口在右侧
+set scrolloff=5   "光标上下保留5行
+
+" 9.按键绑定
+" ================= 第二部分: 插件设置 =============
+
+call plug#begin('~/.vim/plugged')
+Plug 'girishji/autosuggest.vim' " or 'girishji/vimsuggest'
+Plug 'girishji/vimcomplete'         " vim文本输入snippets
+Plug 'preservim/nerdcommenter'      " vim注释快捷键
+call plug#end() 
+
+
+
+
+
+
+
