@@ -1,0 +1,297 @@
+# Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
+# Initialization code that may require console input (password prompts, [y/n]
+# confirmations, etc.) must go above this block; everything else may go below.
+if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+fi
+
+# If you come from bash you might have to change your $PATH.
+# export PATH=$HOME/bin:$HOME/.local/bin:/usr/local/bin:$PATH
+
+# Path to your oh-my-zsh installation.
+export ZSH="$HOME/.oh-my-zsh"
+
+# Set name of the theme to load --- if set to "random", it will
+# load a random theme each time oh-my-zsh is loaded, in which case,
+# to know which specific one was loaded, run: echo $RANDOM_THEME
+# See https://github.com/ohmyzsh/ohmyzsh/wiki/Themes
+ZSH_THEME="powerlevel10k/powerlevel10k"
+
+# Set list of themes to pick from when loading at random
+# Setting this variable when ZSH_THEME=random will cause zsh to load
+# a theme from this variable instead of looking in $ZSH/themes/
+# If set to an empty array, this variable will have no effect.
+# ZSH_THEME_RANDOM_CANDIDATES=( "robbyrussell" "agnoster" )
+
+# Uncomment the following line to use case-sensitive completion.
+# CASE_SENSITIVE="true"
+
+# Uncomment the following line to use hyphen-insensitive completion.
+# Case-sensitive completion must be off. _ and - will be interchangeable.
+# HYPHEN_INSENSITIVE="true"
+
+# Uncomment one of the following lines to change the auto-update behavior
+# zstyle ':omz:update' mode disabled  # disable automatic updates
+# zstyle ':omz:update' mode auto      # update automatically without asking
+# zstyle ':omz:update' mode reminder  # just remind me to update when it's time
+
+# Uncomment the following line to change how often to auto-update (in days).
+# zstyle ':omz:update' frequency 13
+
+# Uncomment the following line if pasting URLs and other text is messed up.
+# DISABLE_MAGIC_FUNCTIONS="true"
+
+# Uncomment the following line to disable colors in ls.
+# DISABLE_LS_COLORS="true"
+
+# Uncomment the following line to disable auto-setting terminal title.
+# DISABLE_AUTO_TITLE="true"
+
+# Uncomment the following line to enable command auto-correction.
+# ENABLE_CORRECTION="true"
+
+# Uncomment the following line to display red dots whilst waiting for completion.
+# You can also set it to another string to have that shown instead of the default red dots.
+# e.g. COMPLETION_WAITING_DOTS="%F{yellow}waiting...%f"
+# Caution: this setting can cause issues with multiline prompts in zsh < 5.7.1 (see #5765)
+# COMPLETION_WAITING_DOTS="true"
+
+# Uncomment the following line if you want to disable marking untracked files
+# under VCS as dirty. This makes repository status check for large repositories
+# much, much faster.
+# DISABLE_UNTRACKED_FILES_DIRTY="true"
+
+# Uncomment the following line if you want to change the command execution time
+# stamp shown in the history command output.
+# You can set one of the optional three formats:
+# "mm/dd/yyyy"|"dd.mm.yyyy"|"yyyy-mm-dd"
+# or set a custom format using the strftime function format specifications,
+# see 'man strftime' for details.
+# HIST_STAMPS="mm/dd/yyyy"
+
+# Would you like to use another custom folder than $ZSH/custom?
+# ZSH_CUSTOM=/path/to/new-custom-folder
+
+# Which plugins would you like to load?
+# Standard plugins can be found in $ZSH/plugins/
+# Custom plugins may be added to $ZSH_CUSTOM/plugins/
+# Example format: plugins=(rails git textmate ruby lighthouse)
+# Add wisely, as too many plugins slow down shell startup.
+plugins=(git zsh-autosuggestions zsh-syntax-highlighting extract web-search)
+
+source $ZSH/oh-my-zsh.sh
+
+# User configuration
+
+# export MANPATH="/usr/local/man:$MANPATH"
+
+# You may need to manually set your language environment
+# export LANG=en_US.UTF-8
+
+# Preferred editor for local and remote sessions
+# if [[ -n $SSH_CONNECTION ]]; then
+#   export EDITOR='vim'
+# else
+#   export EDITOR='nvim'
+# fi
+
+# Compilation flags
+# export ARCHFLAGS="-arch $(uname -m)"
+
+# Set personal aliases, overriding those provided by oh-my-zsh libs,
+# plugins, and themes. Aliases can be placed here, though oh-my-zsh
+# users are encouraged to define aliases within the ZSH_CUSTOM folder.
+# For a full list of active aliases, run `alias`.
+#
+# Example aliases
+alias zshconfig="mate ~/.zshrc"
+alias ohmyzsh="mate ~/.oh-my-zsh"
+
+# To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
+[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
+
+# >>> conda initialize >>>
+# !! Contents within this block are managed by 'conda init' !!
+__conda_setup="$('$HOME/miniconda3/bin/conda' 'shell.zsh' 'hook' 2> /dev/null)"
+if [ $? -eq 0 ]; then
+    eval "$__conda_setup"
+else
+    if [ -f "$HOME/miniconda3/etc/profile.d/conda.sh" ]; then
+        . "$HOME/miniconda3/etc/profile.d/conda.sh"
+    else
+        export PATH="$HOME/miniconda3/bin:$PATH"
+    fi
+fi
+unset __conda_setup
+# <<< conda initialize <<<
+
+
+# =====================================================================
+#
+#                          用户配置区域
+#
+# =====================================================================
+
+# ======================= zsh-autosuggestions 快捷键绑定 ===============
+bindkey '\el' autosuggest-accept
+
+# ======================= 环境变量配置 =================================
+
+# 语言环境
+export LANG=zh_CN.UTF-8
+
+# 用户二进制文件路径
+export PATH="$HOME/bin:$PATH"
+
+# DuckDB 命令行（自动检测）
+[[ -d "$HOME/.duckdb/cli/latest" ]] && export PATH="$HOME/.duckdb/cli/latest:$PATH"
+
+# ======================= 机器特定工具链（自动检测）=====================
+
+# TexLive 排版系统
+[[ -d /usr/local/texlive/2024/bin/x86_64-linux ]] && \
+    export PATH=$PATH:/usr/local/texlive/2024/bin/x86_64-linux
+
+# CUDA 工具包
+[[ -d /usr/local/cuda-12.4 ]] && \
+    export PATH=$PATH:/usr/local/cuda-12.4/bin
+
+# Rust Cargo 环境
+[[ -f "$HOME/.cargo/env" ]] && . "$HOME/.cargo/env"
+
+# DragonOS 交叉编译工具链
+[[ -d "$HOME/bin/x86_64-linux-musl-cross-gcc-9.4.0" ]] && \
+    export PATH=$PATH:$HOME/bin/x86_64-linux-musl-cross-gcc-9.4.0/bin
+
+[[ -d "$HOME/bin/riscv64-linux-musl-cross-gcc-9.4.0" ]] && \
+    export PATH=$PATH:$HOME/bin/riscv64-linux-musl-cross-gcc-9.4.0/bin
+
+[[ -d "$HOME/bin/loongarch64-cross-14.2.0" ]] && \
+    export PATH=$PATH:$HOME/bin/loongarch64-cross-14.2.0/bin
+
+# musl-libc 工具链
+[[ -d "$HOME/tools/x86_64-linux-musl-cross" ]] && \
+    export PATH="$HOME/tools/x86_64-linux-musl-cross/bin/:$PATH"
+
+# ANTLR4 工具配置
+if [[ -f "$HOME/tools/antlr-4.13.2-complete.jar" ]] || [[ -f "/usr/local/lib/antlr-4.13.2-complete.jar" ]]; then
+    [[ -f "$HOME/tools/antlr-4.13.2-complete.jar" ]] && \
+        export CLASSPATH=".:$HOME/tools/antlr-4.13.2-complete.jar:$CLASSPATH"
+
+    [[ -f "/usr/local/lib/antlr-4.13.2-complete.jar" ]] && {
+        alias antlr4='java -Xmx500M -cp "/usr/local/lib/antlr-4.13.2-complete.jar:$CLASSPATH" org.antlr.v4.Tool'
+        alias grun='java -Xmx500M -cp "/usr/local/lib/antlr-4.13.2-complete.jar:$CLASSPATH" org.antlr.v4.gui.TestRig'
+    }
+fi
+
+# ======================= NVM (Node 版本管理器) =======================
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+
+# ======================= 工具别名 ===================================
+
+# GDB 静默启动
+alias gdb='gdb -q'
+
+# 使用 Neovim 作为默认 Vim
+alias vim='nvim'
+
+
+# ======================= Zoxide (智能 cd) ============================
+eval "$(zoxide init --cmd cd zsh)"
+
+# =====================================================
+#
+#               AI CLI 工具配置
+#
+# =====================================================
+
+# cc-switch 别名
+alias ccr='cc-switch'
+
+# 全局设置
+export DISABLE_AUTOUPDATER=1
+
+# WSL GUI 应用 DPI 缩放设置（高分屏优化）
+export GDK_DPI_SCALE=1.8
+
+# ============== Claude Code 别名配置 =================================
+# 注意：API Keys 通过 chezmoi 模板变量管理
+# 变量定义在 ~/.config/chezmoi/chezmoi.toml 的 [data] 部分
+#
+# 重要：当前 API keys 已暴露，必须轮换！
+# 请在重新生成后在 chezmoi.toml 中更新 tokens
+# =====================================================================
+
+# Claude Code 别名 - 不同模型驱动
+# ------------------------------
+# 有 ClaudeCode 适配模板:
+# alias ccli-xxx="ANTHROPIC_BASE_URL=<MY_BASE_URL> \
+#     ANTHROPIC_AUTH_TOKEN=<MY_API_KEY> \
+#     claude"
+# -------------------------------
+# 无 ClaudeCode 适配模板:
+# alias ccli-kimi="ANTHROPIC_BASE_URL=https://api.moonshot.cn/anthropic \
+#     ANTHROPIC_AUTH_TOKEN=REMOVED_ANTHROPIC_AUTH_TOKEN \
+#     ANTHROPIC_MODEL=kimi-k2-turbo-preview \
+#     ANTHROPIC_SMALL_FAST_MODEL=kimi-k2-turbo-preview \
+#     claude"
+
+alias ccli='ccli-anyrouter'
+
+{{- if .anthropic_anyrouter_token }}
+alias ccli-anyrouter="ANTHROPIC_BASE_URL=https://anyrouter.top \
+    ANTHROPIC_AUTH_TOKEN={{ .anthropic_anyrouter_token }} \
+    claude"
+{{- else }}
+# 警告：anthropic_anyrouter_token 未在 chezmoi.toml 中定义
+{{- end }}
+
+{{- if .anthropic_glm_token }}
+alias ccli-glm="ANTHROPIC_BASE_URL=https://open.bigmodel.cn/api/anthropic \
+    ANTHROPIC_AUTH_TOKEN={{ .anthropic_glm_token }} \
+    claude"
+{{- else }}
+# 警告：anthropic_glm_token 未在 chezmoi.toml 中定义
+{{- end }}
+
+{{- if .anthropic_mini_token }}
+alias ccli-mini="ANTHROPIC_BASE_URL=https://api.minimaxi.com/anthropic \
+    ANTHROPIC_AUTH_TOKEN={{ .anthropic_mini_token }} \
+    claude"
+{{- else }}
+# 警告：anthropic_mini_token 未在 chezmoi.toml 中定义
+{{- end }}
+
+{{- if .anthropic_kimi_token }}
+alias ccli-kimi="ANTHROPIC_BASE_URL=https://api.kimi.com/coding/ \
+    ANTHROPIC_AUTH_TOKEN={{ .anthropic_kimi_token }} \
+    claude"
+{{- else }}
+# 警告：anthropic_kimi_token 未在 chezmoi.toml 中定义
+{{- end }}
+
+# ============== Codex (OpenAI CLI) 别名配置 =========================
+
+# ============== CODEX 无配置文件启动别名 ==========
+# Codex CLI 主要支持 OpenAI，其他供应商需要通过配置文件
+
+# 基础模板 - OpenAI 直连
+# alias cdx="OPENAI_API_KEY=<YOUR_API_KEY> \
+#     OPENAI_BASE_URL=<CUSTOM_BASE_URL> \
+#     codex"
+
+# 示例 - OpenAI API
+# alias cdx="OPENAI_API_KEY=sk-YOUR_OPENAI_KEY_HERE \
+#     codex"
+
+# 自定义端点 (兼容 OpenAI API 的服务)
+# alias cdx-custom="OPENAI_API_KEY=sk-YOUR_KEY \
+#     OPENAI_BASE_URL=https://your-api-endpoint.com/v1 \
+#     codex"
+
+alias gpt='codex'
+
+# 注：Codex 主要支持 OpenAI API
+# 其他供应商（Azure OpenAI、Anthropic、Gemini 等）需要通过配置文件设置
