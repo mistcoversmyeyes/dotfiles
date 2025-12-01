@@ -274,6 +274,14 @@ alias ccli-kimi="ANTHROPIC_BASE_URL=https://api.kimi.com/coding/ \
 # 警告：anthropic_kimi_token 未在 chezmoi.toml 中定义
 {{- end }}
 
+{{- if .anthropic_deepseek_token }}
+alias ccli-deepseek="ANTHROPIC_BASE_URL=https://xxx/x/ \
+    ANTHROPIC_AUTH_TOKEN={{ .anthropic_deepseek_token }} \ 
+    claude"
+{{- else }}
+# 警告：anthropic_deepseek_token 未在 chezmoi.toml 中定义
+{{- end }}
+
 # ============== Codex (OpenAI CLI) 别名配置 =========================
 
 # ============== CODEX 无配置文件启动别名 ==========
