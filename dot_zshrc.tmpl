@@ -146,6 +146,9 @@ export PATH="$HOME/bin:$PATH"
 # DuckDB 命令行（自动检测）
 [[ -d "$HOME/.duckdb/cli/latest" ]] && export PATH="$HOME/.duckdb/cli/latest:$PATH"
 
+# cnb AcessToken 环境变量
+export CNB_ACCESS_TOKEN={{ .cnb.access_token }}
+
 # ======================= 机器特定工具链（自动检测）=====================
 
 # TexLive 排版系统
@@ -200,6 +203,12 @@ alias vim='nvim'
 # 使用 py 作为 python3 别名
 alias py='python3'
 
+# ======================= NVM 默认 Node 版本切换 =======================
+nvm use default &> /dev/null || nvm use node &> /dev/null
+
+# ======================= python 虚拟环境自动激活 =====================
+conda activate base &> /dev/null
+
 # ======================= Zoxide (智能 cd) ============================
 eval "$(zoxide init --cmd cd zsh)"
 
@@ -242,44 +251,44 @@ export GDK_DPI_SCALE=1.8
 
 alias ccli='ccli-anyrouter'
 
-{{- if .anthropic_anyrouter_token }}
+{{- if .anthropic.anyrouter_token }}
 alias ccli-anyrouter="ANTHROPIC_BASE_URL=https://anyrouter.top \
-    ANTHROPIC_AUTH_TOKEN={{ .anthropic_anyrouter_token }} \
+    ANTHROPIC_AUTH_TOKEN={{ .anthropic.anyrouter_token }} \
     claude"
 {{- else }}
-# 警告：anthropic_anyrouter_token 未在 chezmoi.toml 中定义
+# 警告：anthropic.anyrouter_token 未在 chezmoi.toml 中定义
 {{- end }}
 
-{{- if .anthropic_glm_token }}
+{{- if .anthropic.glm_token }}
 alias ccli-glm="ANTHROPIC_BASE_URL=https://open.bigmodel.cn/api/anthropic \
-    ANTHROPIC_AUTH_TOKEN={{ .anthropic_glm_token }} \
+    ANTHROPIC_AUTH_TOKEN={{ .anthropic.glm_token }} \
     claude"
 {{- else }}
-# 警告：anthropic_glm_token 未在 chezmoi.toml 中定义
+# 警告：anthropic.glm_token 未在 chezmoi.toml 中定义
 {{- end }}
 
-{{- if .anthropic_mini_token }}
+{{- if .anthropic.mini_token }}
 alias ccli-mini="ANTHROPIC_BASE_URL=https://api.minimaxi.com/anthropic \
-    ANTHROPIC_AUTH_TOKEN={{ .anthropic_mini_token }} \
+    ANTHROPIC_AUTH_TOKEN={{ .anthropic.mini_token }} \
     claude"
 {{- else }}
-# 警告：anthropic_mini_token 未在 chezmoi.toml 中定义
+# 警告：anthropic.mini_token 未在 chezmoi.toml 中定义
 {{- end }}
 
-{{- if .anthropic_kimi_token }}
+{{- if .anthropic.kimi_token }}
 alias ccli-kimi="ANTHROPIC_BASE_URL=https://api.kimi.com/coding/ \
-    ANTHROPIC_AUTH_TOKEN={{ .anthropic_kimi_token }} \
+    ANTHROPIC_AUTH_TOKEN={{ .anthropic.kimi_token }} \
     claude"
 {{- else }}
-# 警告：anthropic_kimi_token 未在 chezmoi.toml 中定义
+# 警告：anthropic.kimi_token 未在 chezmoi.toml 中定义
 {{- end }}
 
-{{- if .anthropic_deepseek_token }}
+{{- if .anthropic.deepseek_token }}
 alias ccli-deepseek="ANTHROPIC_BASE_URL=https://xxx/x/ \
-    ANTHROPIC_AUTH_TOKEN={{ .anthropic_deepseek_token }} \ 
+    ANTHROPIC_AUTH_TOKEN={{ .anthropic.deepseek_token }} \ 
     claude"
 {{- else }}
-# 警告：anthropic_deepseek_token 未在 chezmoi.toml 中定义
+# 警告：anthropic.deepseek_token 未在 chezmoi.toml 中定义
 {{- end }}
 
 # ============== Codex (OpenAI CLI) 别名配置 =========================
