@@ -6,7 +6,7 @@ if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]
 fi
 
 # If you come from bash you might have to change your $PATH.
-# export PATH=$HOME/bin:$HOME/.local/bin:/usr/local/bin:$PATH
+export PATH=$HOME/bin:$HOME/.local/bin:/usr/local/bin:$PATH
 
 # Path to your oh-my-zsh installation.
 export ZSH="$HOME/.oh-my-zsh"
@@ -148,6 +148,41 @@ export PATH="$HOME/bin:$PATH"
 
 # cnb AcessToken 环境变量
 export CNB_ACCESS_TOKEN={{ .cnb.access_token }}
+
+# DragonOS 日志等级环境变量
+# - DRAGONOS_LOGLEVEL: 设置内核日志级别 (0-7)
+#   0: EMERG   1: ALERT   2: CRIT   3: ERR
+#   4: WARN    5: NOTICE  6: INFO   7: DEBUG
+#   示例: export DRAGONOS_LOGLEVEL=4  # 只显示WARN及以上级别的日志
+export DRAGONOS_LOGLEVEL=4
+
+# Mineru API
+export MINERU_API_KEY={{ .mineru.api_key }}
+
+# ======================= WSLg GUI 配置 =============================
+# Windows 175% 缩放优化（4K 分屏）
+# 注意：WSLg 目前不支持系统级 DPI，只能应用级配置
+
+# DPI 环境变量（GTK+ 应用）
+export GDK_DPI_SCALE=1.75
+
+# 浏览器配置 - 后台运行（绑定到终端，可用 jobs 管理）
+edge() {
+    microsoft-edge \
+        --force-device-scale-factor=1.75 \
+        --window-size=1600,900 \
+        "$@" >/dev/null 2>&1 &
+}
+
+edge-debug() {
+    microsoft-edge \
+        --remote-debugging-port=9222 \
+        --force-device-scale-factor=1.75 \
+        --window-size=1600,900 \
+        "$@" >/dev/null 2>&1 &
+}
+
+# ======================================================================
 
 # ======================= 机器特定工具链（自动检测）=====================
 
