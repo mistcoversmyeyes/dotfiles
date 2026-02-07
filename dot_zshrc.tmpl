@@ -162,6 +162,9 @@ export CNB_ACCESS_TOKEN={{ .cnb.access_token }}
 # Rust Cargo 环境
 [[ -f "$HOME/.cargo/env" ]] && . "$HOME/.cargo/env"
 
+# Go 环境
+[[ -d "/usr/local/go/bin" ]] && export PATH=$PATH:/usr/local/go/bin
+
 # DragonOS 交叉编译工具链
 [[ -d "$HOME/bin/x86_64-linux-musl-cross-gcc-9.4.0" ]] && \
     export PATH=$PATH:$HOME/bin/x86_64-linux-musl-cross-gcc-9.4.0/bin
@@ -243,8 +246,8 @@ export GDK_DPI_SCALE=1.8
 #     claude"
 # -------------------------------
 # 无 ClaudeCode 适配模板:
-# alias ccli-kimi="ANTHROPIC_BASE_URL=https://api.moonshot.cn/anthropic \
-#     ANTHROPIC_AUTH_TOKEN=REMOVED_ANTHROPIC_AUTH_TOKEN \
+# alias ccli-kimi="ANTHROPIC_BASE_URL=<MY_BASE_URL> \
+#     ANTHROPIC_AUTH_TOKEN=<MY_API_KEY> \
 #     ANTHROPIC_MODEL=kimi-k2-turbo-preview \
 #     ANTHROPIC_SMALL_FAST_MODEL=kimi-k2-turbo-preview \
 #     claude"
