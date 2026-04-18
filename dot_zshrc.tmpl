@@ -241,6 +241,9 @@ alias vim='nvim'
 # 使用 py 作为 python3 别名
 alias py='python3'
 
+# 使用 python 作为 python3 别名
+alias python='python3'
+
 # ======================= NVM 默认 Node 版本切换 =======================
 nvm use default &> /dev/null || nvm use node &> /dev/null
 
@@ -259,9 +262,18 @@ eval "$(zoxide init --cmd cd zsh)"
 # cc-switch 别名
 alias ccr='cc-switch'
 
-# 全局设置
+# 禁用 claude code 自动更新
 export DISABLE_AUTOUPDATER=1
 
+# 配置 WebSeach-Tongyi mcp auth token
+{{- if .aliyun_websearch_mcp.bear_token }}
+export DASHSCOPE_MCP_TOKEN={{ .aliyun_websearch_mcp.bear_token }}
+{{- else}}
+#警告：未配置 WebSearch-Tongyi mcp 的 authentic token
+{{- end}}
+
+# WSL GUI 应用 DPI 缩放设置（高分屏优化）
+export GDK_DPI_SCALE=1.8
 
 # ============== Claude Code 别名配置 =================================
 # 注意：API Keys 通过 chezmoi 模板变量管理
@@ -350,3 +362,6 @@ alias gpt='codex'
 
 # 注：Codex 主要支持 OpenAI API
 # 其他供应商（Azure OpenAI、Anthropic、Gemini 等）需要通过配置文件设置
+
+
+
