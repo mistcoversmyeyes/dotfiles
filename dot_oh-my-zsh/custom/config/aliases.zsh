@@ -1,5 +1,6 @@
-alias zshconfig="mate ~/.zshrc"
-alias ohmyzsh="mate ~/.oh-my-zsh"
+alias zshrc="code ~/.zshrc"
+alias omz="code ${ZSH}"
+alias omzc="code ${ZSH_CUSTOM}/config"
 
 alias gdb='gdb -q'
 alias vim='nvim'
