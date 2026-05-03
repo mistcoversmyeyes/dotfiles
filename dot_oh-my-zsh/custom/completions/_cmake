@@ -1,0 +1,133 @@
+#compdef cmake
+
+local curcontext="$curcontext" state line ret=1
+typeset -A opt_args
+
+_cmake_build_types() {
+  local -a types
+  types=(Debug Release RelWithDebInfo MinSizeRel)
+  _describe -t build-types 'CMake build type' types
+}
+
+_cmake_cache_definition() {
+  local cur=$PREFIX$SUFFIX
+  local value
+
+  if [[ $cur == *CMAKE_BUILD_TYPE* || $PREFIX == *CMAKE_BUILD_TYPE* ]]; then
+    if [[ $cur == *=* ]]; then
+      compset -P '*='
+    fi
+    _cmake_build_types
+    return
+  fi
+
+  local -a defs
+  defs=(
+    'CMAKE_BUILD_TYPE=:single-config build type'
+    'CMAKE_INSTALL_PREFIX=:install prefix'
+    'CMAKE_PREFIX_PATH=:dependency search prefix'
+    'CMAKE_TOOLCHAIN_FILE:FILEPATH=:toolchain file'
+    'CMAKE_EXPORT_COMPILE_COMMANDS:BOOL=:generate compile_commands.json'
+    'BUILD_SHARED_LIBS:BOOL=:build shared libraries'
+  )
+  _describe -t cache-definitions 'CMake cache definition' defs
+}
+
+_cmake_generators() {
+  local -a generators
+  if (( $+commands[cmake] )); then
+    generators=(${(f)"$(cmake --help 2>/dev/null | sed -n -e '1,/^Generators/d' -e 's/^ *\([^=]*[^ =]\).*$/\1/p')"})
+  fi
+  (( $#generators )) || generators=('Unix Makefiles' Ninja 'Ninja Multi-Config' 'Watcom WMake' 'Green Hills MULTI')
+  _describe -t generators 'CMake generator' generators
+}
+
+_cmake_e_commands() {
+  local -a commands
+  if (( $+commands[cmake] )); then
+    commands=(${(f)"$(cmake -E help 2>/dev/null | sed -n '/^  [^ ]/{s|^  \([^ ]*\).*$|\1|;p}')"})
+  fi
+  (( $#commands )) || commands=(capabilities chdir compare_files copy copy_directory copy_if_different echo env make_directory md5sum remove remove_directory rename sleep tar time touch true false)
+  _describe -t commands 'CMake -E command' commands
+}
+
+_cmake_loglevels() {
+  local -a levels
+  levels=(error warning notice status verbose debug trace)
+  _describe -t log-levels 'CMake log level' levels
+}
+
+_arguments -s -S \
+  '(-h --help)'{-h,--help}'[print usage information]' \
+  '--version[show program name/version banner and exit]' \
+  '--help-full[print all help manuals and exit]' \
+  '--help-manual[print one help manual]:manual:->manual' \
+  '--help-command[print help for one command]:command:->command' \
+  '--help-module[print help for one module]:module:->module' \
+  '--help-policy[print help for one policy]:policy:->policy' \
+  '--help-property[print help for one property]:property:->property' \
+  '--help-variable[print help for one variable]:variable:->variable' \
+  '(-S)-S[source directory]:source directory:_files -/' \
+  '(-B)-B[build directory]:build directory:_files -/' \
+  '(-G)-G[specify a build system generator]:generator:_cmake_generators' \
+  '(-A)-A[specify platform name]:platform:' \
+  '(-T)-T[specify toolset name]:toolset:' \
+  '(-D)-D-[create or update a cache entry]:cache definition:_cmake_cache_definition' \
+  '(-U)-U-[remove matching cache entries]:cache variable:' \
+  '(-C)-C[pre-load a script to populate the cache]:initial cache:_files' \
+  '(-P)-P[process script mode]:script:_files -g "*.cmake(-.)"' \
+  '(-E)-E[CMake command mode]:command:_cmake_e_commands' \
+  '--build[build a CMake-generated project binary tree]:build directory:_files -/' \
+  '--install[install a CMake-generated project binary tree]:build directory:_files -/' \
+  '--open[open generated project in the associated application]:build directory:_files -/' \
+  '--preset[configure preset]:preset:' \
+  '--build-preset[build preset]:preset:' \
+  '--workflow[workflow preset]:preset:' \
+  '--fresh[configure a fresh build tree]' \
+  '--trace[put cmake in trace mode]' \
+  '--trace-expand[put cmake in trace mode with expanded variables]' \
+  '--debug-output[put cmake in debug mode]' \
+  '--debug-trycompile[do not delete try_compile build trees]' \
+  '--log-level[set message log level]:level:_cmake_loglevels' \
+  '--log-context[enable message context in log output]' \
+  '--graphviz[generate graphviz dependency graph]:graphviz file:_files' \
+  '--system-information[dump information about this system]:output file:_files' \
+  '--compile-no-warning-as-error[ignore COMPILE_WARNING_AS_ERROR target property]' \
+  '--profiling-output[profiling output path]:path:_files' \
+  '--profiling-format[profiling format]:format:(google-trace)' \
+  '*:file or directory:_files' && ret=0
+
+case $state in
+  command)
+    if (( $+commands[cmake] )); then
+      compadd "$@" -- ${(f)"$(cmake --help-command-list 2>/dev/null | grep -v '^cmake version ')"}
+    fi
+    ;;
+  manual)
+    if (( $+commands[cmake] )); then
+      compadd "$@" -- ${(f)"$(cmake --help-manual-list 2>/dev/null | grep -v '^cmake version ' | sed -e 's/([0-9])$//')"}
+    fi
+    ;;
+  module)
+    if (( $+commands[cmake] )); then
+      compadd "$@" -- ${(f)"$(cmake --help-module-list 2>/dev/null | grep -v '^cmake version ')"}
+    fi
+    ;;
+  policy)
+    if (( $+commands[cmake] )); then
+      compadd "$@" -- ${(f)"$(cmake --help-policy-list 2>/dev/null | grep -v '^cmake version ')"}
+    fi
+    ;;
+  property)
+    if (( $+commands[cmake] )); then
+      compadd "$@" -- ${(f)"$(cmake --help-property-list 2>/dev/null | grep -v '^cmake version ')"}
+    fi
+    ;;
+  variable)
+    if (( $+commands[cmake] )); then
+      compadd "$@" -- ${(f)"$(cmake --help-variable-list 2>/dev/null | grep -v '^cmake version ')"}
+    fi
+    ;;
+esac
+
+return ret

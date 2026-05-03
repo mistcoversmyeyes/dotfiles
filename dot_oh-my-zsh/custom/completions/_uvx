@@ -1,0 +1,24 @@
+#compdef uvx
+
+_uvx() {
+  autoload -Uz _uv
+
+  local ret
+  local -a saved_words uv_words
+  local saved_current
+
+  saved_words=("${words[@]}")
+  saved_current=$CURRENT
+  uv_words=("${(@)words[2,-1]}")
+
+  words=(uv tool uvx "${uv_words[@]}")
+  (( CURRENT = saved_current + 2 ))
+  _uv "$@"
+  ret=$?
+
+  words=("${saved_words[@]}")
+  CURRENT=$saved_current
+  return ret
+}
+
+_uvx "$@"

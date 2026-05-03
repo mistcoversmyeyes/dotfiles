@@ -1,0 +1,28 @@
+#compdef rustlings
+
+_rustlings_commands() {
+  local -a commands
+  commands=(
+    'verify:Verify all exercises according to the recommended order'
+    'watch:Rerun verify when files are edited'
+    'run:Run or test a single exercise'
+    'reset:Reset a single exercise'
+    'hint:Return a hint for an exercise'
+    'list:List available exercises'
+    'lsp:Enable rust-analyzer for exercises'
+    'cicvverify:cicvverify'
+    'help:Display usage information'
+  )
+  _describe -t commands 'rustlings command' commands
+}
+
+_rustlings() {
+  _arguments -C -s -S \
+    '--nocapture[Show outputs from test exercises]' \
+    '(-v --version)'{-v,--version}'[Show executable version]' \
+    '--help[Display usage information]' \
+    '1:command:_rustlings_commands' \
+    '*::argument:_default'
+}
+
+_rustlings "$@"

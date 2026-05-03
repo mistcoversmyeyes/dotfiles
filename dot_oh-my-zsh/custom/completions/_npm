@@ -1,0 +1,13 @@
+#compdef npm
+
+# Delegate to npm's own completion engine while disabling update checks.
+if (( $+commands[npm] )); then
+  eval "$(NPM_CONFIG_UPDATE_NOTIFIER=false npm completion)"
+
+  functions[_npm_completion]="
+    local -x NPM_CONFIG_UPDATE_NOTIFIER=false;
+    ${functions[_npm_completion]}
+  "
+
+  _npm_completion "$@"
+fi

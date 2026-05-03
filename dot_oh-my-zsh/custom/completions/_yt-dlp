@@ -1,0 +1,91 @@
+#compdef yt-dlp
+
+_yt-dlp() {
+  _arguments -s -S \
+    '-h[Print help and exit]' \
+    '--help[Print help and exit]' \
+    '--version[Print program version and exit]' \
+    '(-U --update)'{-U,--update}'[Check for updates]' \
+    '--no-update[Do not check for updates]' \
+    '--update-to=[Upgrade or downgrade to a channel/tag]:channel/tag:_default' \
+    '(-i --ignore-errors)'{-i,--ignore-errors}'[Ignore download and postprocessing errors]' \
+    '--abort-on-error[Abort on download errors]' \
+    '--dump-user-agent[Display current user-agent and exit]' \
+    '--list-extractors[List supported extractors and exit]' \
+    '--extractor-descriptions[Output extractor descriptions and exit]' \
+    '--use-extractors=[Extractor names to use]:names:_default' \
+    '--default-search=[Use this prefix for unqualified URLs]:prefix:_default' \
+    '--ignore-config[Do not load configuration files]' \
+    '--config-locations=[Configuration file or directory]:path:_files' \
+    '--plugin-dirs=[Additional plugin directory]:directory:_files -/' \
+    '--flat-playlist[Do not extract playlist entries]' \
+    '--no-flat-playlist[Fully extract playlist videos]' \
+    '--live-from-start[Download livestreams from the start]' \
+    '--wait-for-video=[Wait for scheduled streams]:seconds or range:_default' \
+    '--mark-watched[Mark videos watched]' \
+    '--color=[Control color output]:policy:(always auto never no_color auto-tty no_color-tty)' \
+    '--proxy=[Use HTTP/HTTPS/SOCKS proxy]:URL:_urls' \
+    '--socket-timeout=[Socket timeout in seconds]:seconds:_default' \
+    '--source-address=[Client-side IP address]:IP:_default' \
+    '(-4 --force-ipv4)'{-4,--force-ipv4}'[Make all connections via IPv4]' \
+    '(-6 --force-ipv6)'{-6,--force-ipv6}'[Make all connections via IPv6]' \
+    '--enable-file-urls[Enable file:// URLs]' \
+    '(-I --playlist-items)'{-I,--playlist-items}'=[Playlist item specification]:items:_default' \
+    '--min-filesize=[Abort if filesize is smaller than SIZE]:size:_default' \
+    '--max-filesize=[Abort if filesize is larger than SIZE]:size:_default' \
+    '--date=[Download videos uploaded on this date]:date:_default' \
+    '--datebefore=[Download videos uploaded on or before this date]:date:_default' \
+    '--dateafter=[Download videos uploaded on or after this date]:date:_default' \
+    '--match-filters=[Generic video filter]:filter:_default' \
+    '--no-playlist[Download only the video]' \
+    '--yes-playlist[Download the playlist]' \
+    '--age-limit=[Download only videos suitable for age]:years:_default' \
+    '--download-archive=[Archive file]:file:_files' \
+    '--max-downloads=[Abort after NUMBER files]:number:_default' \
+    '(-N --concurrent-fragments)'{-N,--concurrent-fragments}'=[Number of fragments to download concurrently]:number:_default' \
+    '(-r --limit-rate)'{-r,--limit-rate}'=[Maximum download rate]:rate:_default' \
+    '(-R --retries)'{-R,--retries}'=[Number of retries]:retries:_default' \
+    '--fragment-retries=[Number of fragment retries]:retries:_default' \
+    '--retry-sleep=[Sleep between retries]:expression:_default' \
+    '--skip-unavailable-fragments[Skip unavailable fragments]' \
+    '--abort-on-unavailable-fragments[Abort if a fragment is unavailable]' \
+    '--keep-fragments[Keep downloaded fragments]' \
+    '--buffer-size=[Download buffer size]:size:_default' \
+    '--http-chunk-size=[HTTP chunk size]:size:_default' \
+    '--playlist-random[Download playlist videos in random order]' \
+    '(-o --output)'{-o,--output}'=[Output filename template]:template:_files' \
+    '(-P --paths)'{-P,--paths}'=[Output path]:path:_files -/' \
+    '(-a --batch-file)'{-a,--batch-file}'=[File containing URLs to download]:file:_files' \
+    '--cookies=[Read cookies from file]:file:_files' \
+    '--cookies-from-browser=[Load cookies from browser]:browser:_default' \
+    '(-f --format)'{-f,--format}'=[Video format code]:format:_default' \
+    '(-F --list-formats)'{-F,--list-formats}'[List available formats]' \
+    '(-S --format-sort)'{-S,--format-sort}'=[Sort formats by fields]:fields:_default' \
+    '--merge-output-format=[Container to use when merging formats]:format:(avi flv mkv mov mp4 webm)' \
+    '--write-subs[Write subtitle file]' \
+    '--write-auto-subs[Write automatically generated subtitles]' \
+    '--list-subs[List available subtitles]' \
+    '--sub-format=[Subtitle format]:format:_default' \
+    '--sub-langs=[Subtitle languages]:languages:_default' \
+    '(-u --username)'{-u,--username}'=[Login account ID]:username:_default' \
+    '(-p --password)'{-p,--password}'=[Account password]:password:_default' \
+    '(-2 --twofactor)'{-2,--twofactor}'=[Two-factor authentication code]:code:_default' \
+    '(-n --netrc)'{-n,--netrc}'[Use .netrc authentication data]' \
+    '--netrc-location=[.netrc file or directory]:path:_files' \
+    '--video-password=[Video-specific password]:password:_default' \
+    '(-x --extract-audio)'{-x,--extract-audio}'[Convert video files to audio-only files]' \
+    '--audio-format=[Audio format]:format:(best aac alac flac m4a mp3 opus vorbis wav)' \
+    '--audio-quality=[Audio quality]:quality:_default' \
+    '--remux-video=[Remux video into another container]:format:_default' \
+    '--recode-video=[Re-encode video into another format]:format:_default' \
+    '(-k --keep-video)'{-k,--keep-video}'[Keep intermediate video file]' \
+    '--embed-subs[Embed subtitles in the video]' \
+    '--embed-thumbnail[Embed thumbnail in the video]' \
+    '--embed-metadata[Embed metadata to the video file]' \
+    '--embed-chapters[Add chapter markers to the video file]' \
+    '--ffmpeg-location=[ffmpeg binary or directory]:path:_files' \
+    '--exec=[Execute a command after download]:command:_cmdstring' \
+    '*:URL or file:_alternative "urls:URL:_urls" "files:file:_files"'
+}
+
+_yt-dlp "$@"

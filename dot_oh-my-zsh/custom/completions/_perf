@@ -1,0 +1,112 @@
+#compdef perf
+
+_perf_commands() {
+  local -a commands
+  commands=(
+    'annotate:Read perf.data and display annotated code'
+    'archive:Create archive with object files for build-ids'
+    'bench:General framework for benchmark suites'
+    'buildid-cache:Manage build-id cache'
+    'buildid-list:List buildids in a perf.data file'
+    'c2c:Shared Data C2C/HITM analyzer'
+    'config:Get and set variables in a configuration file'
+    'daemon:Run record sessions in the background'
+    'data:Data file related processing'
+    'diff:Read perf.data files and display differential profile'
+    'evlist:List event names in a perf.data file'
+    'ftrace:Wrapper for kernel ftrace functionality'
+    'inject:Filter to augment event streams'
+    'iostat:Show I/O performance metrics'
+    'kallsyms:Search running kernel for symbols'
+    'kmem:Trace or measure kernel memory properties'
+    'kvm:Trace or measure KVM guest OS'
+    'list:List symbolic event types'
+    'lock:Analyze lock events'
+    'mem:Profile memory accesses'
+    'record:Run a command and record profile into perf.data'
+    'report:Read perf.data and display profile'
+    'sched:Trace or measure scheduler properties'
+    'script:Read perf.data and display trace output'
+    'stat:Run a command and gather performance counter statistics'
+    'test:Run sanity tests'
+    'timechart:Visualize total system behavior during a workload'
+    'top:System profiling tool'
+    'version:Display perf version'
+    'probe:Define new dynamic tracepoints'
+    'trace:strace-inspired tool'
+    'help:Show help for a command'
+  )
+  _describe -t commands 'perf command' commands
+}
+
+_perf_common_options() {
+  _arguments -C -s -S \
+    '--version[show perf version]' \
+    '(-h --help)'{-h,--help}'[show help]' \
+    '--debug=-[enable debug output]:subsystem:' \
+    '--buildid-dir=[set build-id cache directory]:directory:_files -/' \
+    '--list-cmds[List all perf commands]' \
+    '*::argument:_default'
+}
+
+_perf_record_options() {
+  _arguments -C -s -S \
+    '(-e --event)'{-e+,--event=}'[event selector]:event:_default' \
+    '(-a --all-cpus)'{-a,--all-cpus}'[system-wide collection from all CPUs]' \
+    '(-C --cpu)'{-C+,--cpu=}'[collect only on listed CPUs]:cpu list:' \
+    '(-p --pid)'{-p+,--pid=}'[record events on process ID]:pid:_pids' \
+    '(-t --tid)'{-t+,--tid=}'[record events on thread ID]:tid:' \
+    '(-o --output)'{-o+,--output=}'[output file]:file:_files' \
+    '(-g --call-graph)'{-g,--call-graph=}'[enable call graph recording]:mode:(fp dwarf lbr)' \
+    '(-F --freq)'{-F+,--freq=}'[profile at frequency]:frequency:' \
+    '-- sleep=[profiling duration in seconds]:seconds:' \
+    '*::command:_command_names -e'
+}
+
+_perf_report_options() {
+  _arguments -C -s -S \
+    '(-i --input)'{-i+,--input=}'[input file]:file:_files' \
+    '(-g --call-graph)'{-g,--call-graph=}'[display call chains]:mode:(graph flat fractal folded none)' \
+    '(-s --sort)'{-s+,--sort=}'[sort by keys]:keys:_default' \
+    '--stdio[use stdio interface]' \
+    '--tui[use TUI interface]' \
+    '--gtk[use GTK interface]' \
+    '*::argument:_default'
+}
+
+_perf_stat_options() {
+  _arguments -C -s -S \
+    '(-e --event)'{-e+,--event=}'[event selector]:event:_default' \
+    '(-a --all-cpus)'{-a,--all-cpus}'[system-wide collection from all CPUs]' \
+    '(-C --cpu)'{-C+,--cpu=}'[count only on listed CPUs]:cpu list:' \
+    '(-p --pid)'{-p+,--pid=}'[stat events on process ID]:pid:_pids' \
+    '(-I --interval-print)'{-I+,--interval-print=}'[print counts at interval]:milliseconds:' \
+    '(-o --output)'{-o+,--output=}'[output file]:file:_files' \
+    '*::command:_command_names -e'
+}
+
+_perf() {
+  local curcontext="$curcontext" state line ret=1
+  typeset -A opt_args
+
+  _arguments -C -s -S \
+    '--version[show perf version]' \
+    '(-h --help)'{-h,--help}'[show help]' \
+    '--debug=-[enable debug output]:subsystem:' \
+    '--buildid-dir=[set build-id cache directory]:directory:_files -/' \
+    '--list-cmds[List all perf commands]' \
+    '1:command:_perf_commands' \
+    '*::argument:->args' && ret=0
+
+  case ${words[2]} in
+    record) _perf_record_options && ret=0 ;;
+    report) _perf_report_options && ret=0 ;;
+    stat) _perf_stat_options && ret=0 ;;
+    help) _perf_commands && ret=0 ;;
+    *) _perf_common_options && ret=0 ;;
+  esac
+
+  return ret
+}
+
+_perf "$@"

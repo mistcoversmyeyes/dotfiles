@@ -1,0 +1,42 @@
+#compdef npx
+
+_npx_workspaces() {
+  local -a workspaces
+
+  if [[ -r package.json ]] && (( $+commands[node] )); then
+    workspaces=(${(f)"$(node -e '
+const fs = require(\"fs\");
+try {
+  const pkg = JSON.parse(fs.readFileSync(\"package.json\", \"utf8\"));
+  const ws = pkg.workspaces;
+  const values = Array.isArray(ws) ? ws : (ws && Array.isArray(ws.packages) ? ws.packages : []);
+  for (const item of values) console.log(item);
+} catch (_) {}
+' 2>/dev/null)"})
+  fi
+
+  if (( ${#workspaces} )); then
+    _describe -t workspaces 'workspace' workspaces
+  else
+    _default
+  fi
+}
+
+_npx() {
+  _arguments -C -s -S \
+    '(-h --help)'{-h,--help}'[show help]' \
+    '(-v --version)'{-v,--version}'[show version]' \
+    '(-p --package)'{-p+,--package=}'[package to install before running command]:package:' \
+    '(-c --call)'{-c+,--call=}'[shell command to execute]:command:' \
+    '(-w --workspace)'{-w+,--workspace=}'[run in a workspace]:workspace:_npx_workspaces' \
+    '--workspaces[run in all configured workspaces]' \
+    '--include-workspace-root[include the workspace root]' \
+    '--yes[automatically answer yes to prompts]' \
+    '--no[automatically answer no to prompts]' \
+    '--cache=[set npm cache directory]:directory:_files -/' \
+    '--userconfig=[set npm user config file]:file:_files' \
+    '--registry=[use package registry]:url:' \
+    '*::package or argument:_default'
+}
+
+_npx "$@"

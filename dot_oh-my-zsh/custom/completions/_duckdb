@@ -1,0 +1,42 @@
+#compdef duckdb
+
+_duckdb() {
+  _arguments -s -S \
+    '-ascii[Set output mode to ascii]' \
+    '-bail[Stop after hitting an error]' \
+    '-batch[Force batch I/O]' \
+    '-box[Set output mode to box]' \
+    '-column[Set output mode to column]' \
+    '-cmd+[Run command before reading stdin]:SQL:_default' \
+    '-c+[Run command and exit]:SQL:_default' \
+    '-csv[Set output mode to csv]' \
+    '-echo[Print commands before execution]' \
+    '-f+[Read and process named file and exit]:file:_files' \
+    '-init+[Read and process named file]:file:_files' \
+    '-header[Turn headers on]' \
+    '-noheader[Turn headers off]' \
+    '-help[Show help]' \
+    '-html[Set output mode to HTML]' \
+    '-interactive[Force interactive I/O]' \
+    '-json[Set output mode to json]' \
+    '-line[Set output mode to line]' \
+    '-list[Set output mode to list]' \
+    '-markdown[Set output mode to markdown]' \
+    '-newline+[Set output row separator]:separator:_default' \
+    '-no-stdin[Exit after processing options instead of reading stdin]' \
+    '-nullvalue+[Set text string for NULL values]:text:_default' \
+    '-quote[Set output mode to quote]' \
+    '-readonly[Open the database read-only]' \
+    '-s+[Run command and exit]:SQL:_default' \
+    '-safe[Enable safe-mode]' \
+    '-separator+[Set output column separator]:separator:_default' \
+    '-table[Set output mode to table]' \
+    '-ui[Launch a web interface using the ui extension]' \
+    '-unredacted[Allow printing unredacted secrets]' \
+    '-unsigned[Allow loading unsigned extensions]' \
+    '-version[Show DuckDB version]' \
+    '1:database file:_files' \
+    '*::SQL:_default'
+}
+
+_duckdb "$@"

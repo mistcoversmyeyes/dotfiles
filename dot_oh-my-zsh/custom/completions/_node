@@ -1,0 +1,25 @@
+#compdef node node_g
+
+_node_options() {
+  local -a options
+
+  if (( $+commands[node] )); then
+    options=(${(z)"$(node --completion-bash 2>/dev/null | command sed -n "s/.*compgen -W '\\(.*\\)' --.*/\\1/p" | command head -n 1)"})
+    if (( ${#options} )); then
+      compadd -- $options
+      return
+    fi
+  fi
+
+  compadd -- --help --version --eval --print --check --require --interactive --test --watch
+}
+
+_node() {
+  if [[ $PREFIX == -* ]]; then
+    _node_options
+  else
+    _files
+  fi
+}
+
+_node "$@"

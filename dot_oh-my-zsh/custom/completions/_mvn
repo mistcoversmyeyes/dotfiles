@@ -1,0 +1,160 @@
+#compdef mvn
+
+local curcontext="$curcontext" state line ret=1
+typeset -A opt_args
+
+_mvn_profiles() {
+  local file new_file
+  local -a pom_files profiles
+
+  pom_files=(~/.m2/settings.xml)
+  if [[ -f pom.xml ]]; then
+    file=pom.xml
+    pom_files+=("${file:A}")
+  fi
+
+  while [[ -n "$file" ]] && command grep -q "<parent>" "$file" 2>/dev/null; do
+    new_file=$(command grep -e "<relativePath>.*</relativePath>" "$file" 2>/dev/null | command sed -e 's/.*<relativePath>\(.*\)<\/relativePath>.*/\1/' | head -n 1)
+    [[ -n "$new_file" ]] || new_file="../pom.xml"
+    file="${file:h}/${new_file}"
+    [[ -d "$file" ]] && file="${file}/pom.xml"
+    [[ -e "$file" ]] || break
+    pom_files+=("${file:A}")
+  done
+
+  for file in $pom_files; do
+    [[ -e "$file" ]] || continue
+    profiles+=(${(f)"$(command sed 's/<!--.*-->//' "$file" | command sed '/<!--/,/-->/d' | command grep -e "<profile>" -A 1 | command grep -e "<id>.*</id>" | command sed 's?.*<id>\(.*\)<\/id>.*?\1?')"})
+  done
+
+  _describe -t profiles 'Maven profiles' profiles
+}
+
+_mvn_modules() {
+  local -a modules
+  modules=(${(f)"$(print -l **/pom.xml(-.N:h) | command grep -v '/target/classes/META-INF/' 2>/dev/null)"})
+  _describe -t modules 'Maven modules' modules
+}
+
+_mvn_define() {
+  local -a defines
+  defines=(
+    'maven.test.skip=true:skip compiling and running tests'
+    'skipTests:skip running tests'
+    'skipITs:skip integration tests'
+    'maven.surefire.debug:debug surefire tests'
+    'maven.test.failure.ignore=true:ignore test failures'
+    'pmd.skip=true:skip PMD'
+    'checkstyle.skip=true:skip Checkstyle'
+    'tycho.mode=maven:run Tycho in Maven mode'
+    'groupId=:project group id'
+    'artifactId=:project artifact id'
+    'version=:project version'
+    'packaging=jar:project packaging'
+    'file=:artifact file'
+    'extensions=:extensions'
+  )
+  _describe -t properties 'Maven properties' defines
+}
+
+_mvn_targets() {
+  local -a targets
+  targets=(
+    validate initialize generate-sources process-sources generate-resources process-resources compile process-classes
+    generate-test-sources process-test-sources generate-test-resources process-test-resources test-compile
+    process-test-classes test package pre-integration-test integration-test post-integration-test verify install deploy
+    pre-clean clean post-clean pre-site site post-site site-deploy
+    deploy:deploy-file failsafe:integration-test failsafe:verify install:install-file install:help
+    site:site site:deploy site:run site:stage site:stage-deploy site:attach-descriptor site:jar site:effective-site
+    surefire:test checkstyle:checkstyle checkstyle:check checkstyle:checkstyle-aggregate
+    javadoc:javadoc javadoc:test-javadoc javadoc:javadoc-no-fork javadoc:test-javadoc-no-fork javadoc:aggregate
+    javadoc:test-aggregate javadoc:jar javadoc:test-jar javadoc:aggregate-jar javadoc:test-aggregate-jar
+    jxr:jxr jxr:aggregate jxr:test-jxr jxr:test-aggregate pmd:pmd pmd:cpd pmd:check pmd:cpd-check
+    ant:ant ant:clean antrun:run archetype:generate archetype:create-from-project archetype:crawl
+    assembly:single assembly:assembly dependency:analyze dependency:analyze-dep-mgt dependency:analyze-only
+    dependency:analyze-report dependency:analyze-duplicate dependency:build-classpath dependency:copy
+    dependency:copy-dependencies dependency:display-ancestors dependency:get dependency:go-offline dependency:list
+    dependency:list-repositories dependency:properties dependency:purge-local-repository dependency:resolve
+    dependency:resolve-plugins dependency:sources dependency:tree dependency:unpack dependency:unpack-dependencies
+    enforcer:enforce enforcer:display-info gpg:sign gpg:sign-and-deploy-file
+    help:active-profiles help:all-profiles help:describe help:effective-pom help:effective-settings help:evaluate help:expressions help:system
+    release:clean release:prepare release:prepare-with-pom release:rollback release:perform release:stage release:branch release:update-versions
+    jgitflow:feature-start jgitflow:feature-finish jgitflow:release-start jgitflow:release-finish jgitflow:hotfix-start jgitflow:hotfix-finish jgitflow:build-number
+    repository:bundle-create repository:bundle-pack source:aggregate source:jar source:jar-no-fork source:test-jar source:test-jar-no-fork
+    eclipse:clean eclipse:eclipse idea:clean idea:idea jetty:run jetty:run-exploded
+    cargo:start cargo:run cargo:stop cargo:deploy cargo:undeploy cargo:help
+    jboss:start jboss:stop jboss:deploy jboss:undeploy jboss:redeploy
+    tomcat:start tomcat:stop tomcat:deploy tomcat:undeploy tomcat:redeploy tomcat6:run tomcat6:run-war tomcat6:run-war-only tomcat6:stop tomcat6:deploy tomcat6:undeploy
+    tomcat7:run tomcat7:run-war tomcat7:run-war-only tomcat7:deploy tomee:run tomee:run-war tomee:run-war-only tomee:stop tomee:deploy tomee:undeploy
+    spring-boot:run spring-boot:repackage quarkus:dev quarkus:list-extensions quarkus:add-extension quarkus:add-extensions quarkus:remove-extension quarkus:remove-extensions quarkus:generate-config quarkus:help
+    exec:exec exec:java versions:display-dependency-updates versions:display-plugin-updates versions:display-property-updates versions:update-parent versions:update-properties versions:update-child-modules versions:lock-snapshots versions:unlock-snapshots versions:resolve-ranges versions:set versions:use-releases versions:use-next-releases versions:use-latest-releases versions:commit versions:revert
+    scm:add scm:bootstrap scm:branch scm:changelog scm:check-local-modification scm:checkin scm:checkout scm:diff scm:edit scm:export scm:list scm:remove scm:status scm:tag scm:unedit scm:update scm:update-subprojects scm:validate
+    buildnumber:create buildnumber:create-timestamp buildnumber:help buildnumber:hgchangeset
+    war:war war:exploded war:inplace war:manifest ear:ear ear:generate-application-xml ejb:ejb
+    android:apk android:apklib android:deploy android:deploy-dependencies android:dex android:emulator-start android:emulator-stop android:generate-sources android:help android:instrument android:manifest-update android:pull android:push android:redeploy android:run android:undeploy android:unpack android:version-update android:zipalign android:devices
+    nexus:staging-list nexus:staging-close nexus:staging-drop nexus:staging-release nexus:staging-build-promotion nexus:staging-profiles-list nexus:settings-download
+    sonar:sonar license:format license:check hibernate3:hbm2ddl hibernate3:help
+    liquibase:changelogSync liquibase:clearCheckSums liquibase:dbDoc liquibase:diff liquibase:dropAll liquibase:help liquibase:migrate liquibase:listLocks liquibase:migrateSQL liquibase:releaseLocks liquibase:rollback liquibase:rollbackSQL liquibase:status liquibase:tag liquibase:update liquibase:updateSQL
+    flyway:clean flyway:history flyway:init flyway:migrate flyway:status flyway:validate
+    gwt:browser gwt:clean gwt:compile gwt:compile-report gwt:css gwt:debug gwt:eclipse gwt:eclipseTest gwt:generateAsync gwt:help gwt:i18n gwt:mergewebxml gwt:resources gwt:run gwt:sdkInstall gwt:source-jar gwt:soyc gwt:test
+    asciidoctor:process-asciidoc asciidoctor:auto-refresh asciidoctor:http asciidoctor:zip
+    compiler:compile compiler:testCompile resources:resources resources:testResources resources:copy-resources verifier:verify jar:jar jar:test-jar rar:rar shade:shade
+    changelog:changelog changelog:dev-activity changelog:file-activity changes:announcement-mail changes:announcement-generate changes:changes-check changes:changes-validate changes:changes-report changes:jira-report changes:trac-report changes:github-report
+    doap:generate docck:check jdeps:jdkinternals jdeps:test-jdkinternals linkcheck:linkcheck
+    project-info-reports:cim project-info-reports:dependencies project-info-reports:dependency-convergence project-info-reports:dependency-info project-info-reports:dependency-management project-info-reports:distribution-management project-info-reports:help project-info-reports:index project-info-reports:issue-tracking project-info-reports:license project-info-reports:mailing-list project-info-reports:modules project-info-reports:plugin-management project-info-reports:plugins project-info-reports:project-team project-info-reports:scm project-info-reports:summary
+    surefire-report:failsafe-report-only surefire-report:report surefire-report:report-only invoker:install invoker:integration-test invoker:verify invoker:run
+    jarsigner:sign jarsigner:verify patch:apply pdf:pdf plugin:descriptor plugin:report plugin:updateRegistry plugin:addPluginArtifactMetadata plugin:helpmojo
+    remote-resources:bundle remote-resources:process scm-publish:help scm-publish:publish-scm scm-publish:scmpublish stage:copy toolchain:toolchain
+    liberty:clean-server liberty:compile-jsp liberty:configure-arquillian liberty:create-server liberty:debug liberty:debug-server liberty:deploy liberty:dev liberty:display-url liberty:dump-server liberty:install-apps liberty:install-feature liberty:install-server liberty:java-dump-server liberty:package-server liberty:run liberty:run-server liberty:server-status liberty:start liberty:start-server liberty:status liberty:stop liberty:stop-server liberty:test-start-server liberty:test-stop-server liberty:undeploy liberty:uninstall-feature
+    vaadin:prepare-frontend vaadin:build-frontend vaadin:clean-frontend vaadin:dance cli:execute cli:execute-phase cobertura:cobertura
+  )
+
+  if [[ $PREFIX == -D* ]]; then
+    compset -P '-D'
+    _mvn_define
+  elif [[ $PREFIX == -P* ]]; then
+    compset -P '-P'
+    _mvn_profiles
+  else
+    _alternative \
+      'targets:Maven lifecycle phase or plugin goal:compadd -a targets' \
+      'profiles:Maven profile:_mvn_profiles' \
+      'modules:Maven module:_mvn_modules' \
+      'pom-files:pom.xml:_files -g "pom.xml(-.)"' \
+      'directories:directory:_files -/'
+  fi
+}
+
+_arguments -s -S \
+  '(-h --help)'{-h,--help}'[display help information]' \
+  '(-v --version)'{-v,--version}'[display version information]' \
+  '(-V --show-version)'{-V,--show-version}'[display version without stopping the build]' \
+  '(-X --debug)'{-X,--debug}'[produce execution debug output]' \
+  '(-q --quiet)'{-q,--quiet}'[quiet output]' \
+  '(-B --batch-mode)'{-B,--batch-mode}'[run in non-interactive batch mode]' \
+  '(-o --offline)'{-o,--offline}'[work offline]' \
+  '(-U --update-snapshots)'{-U,--update-snapshots}'[force snapshot updates]' \
+  '(-N --non-recursive)'{-N,--non-recursive}'[do not recurse into sub-projects]' \
+  '(-e --errors)'{-e,--errors}'[produce execution error messages]' \
+  '(-C --strict-checksums)'{-C,--strict-checksums}'[fail on checksum mismatch]' \
+  '(-c --lax-checksums)'{-c,--lax-checksums}'[warn on checksum mismatch]' \
+  '(-am --also-make)'{-am,--also-make}'[build required projects]' \
+  '(-amd --also-make-dependents)'{-amd,--also-make-dependents}'[build dependent projects]' \
+  '(-fae --fail-at-end)'{-fae,--fail-at-end}'[fail at end]' \
+  '(-ff --fail-fast)'{-ff,--fail-fast}'[fail fast]' \
+  '(-fn --fail-never)'{-fn,--fail-never}'[never fail the build]' \
+  '(-f --file)'{-f,--file}'[force alternate POM file]:POM file:_files -g "*.xml(-.)"' \
+  '(-s --settings)'{-s,--settings}'[alternate user settings file]:settings file:_files -g "*.xml(-.)"' \
+  '(-gs --global-settings)'{-gs,--global-settings}'[alternate global settings file]:settings file:_files -g "*.xml(-.)"' \
+  '(-t --toolchains)'{-t,--toolchains}'[alternate user toolchains file]:toolchains file:_files -g "*.xml(-.)"' \
+  '(-gt --global-toolchains)'{-gt,--global-toolchains}'[alternate global toolchains file]:toolchains file:_files -g "*.xml(-.)"' \
+  '(-l --log-file)'{-l,--log-file}'[log file]:log file:_files' \
+  '(-T --threads)'{-T,--threads}'[thread count]:threads:' \
+  '(-P --activate-profiles)'{-P,--activate-profiles}'[comma-delimited list of profiles]:profile:_mvn_profiles' \
+  '(-pl --projects)'{-pl,--projects}'[comma-delimited list of reactor projects]:module:_mvn_modules' \
+  '(-rf --resume-from)'{-rf,--resume-from}'[resume reactor from project]:module:_mvn_modules' \
+  '(-D --define)'{-D,--define}'[define a system property]:property:_mvn_define' \
+  '-D-[define a system property]:property:_mvn_define' \
+  '*::goal, phase, property, pom.xml or directory:_mvn_targets' && ret=0
+
+return ret

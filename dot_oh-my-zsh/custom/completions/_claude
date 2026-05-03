@@ -1,0 +1,103 @@
+#compdef claude
+
+_claude_commands() {
+  local -a commands
+  commands=(
+    'agents:List configured agents'
+    'auth:Manage authentication'
+    'doctor:Check the health of the auto-updater'
+    'install:Install Claude Code native build'
+    'mcp:Configure and manage MCP servers'
+    'plugin:Manage Claude Code plugins'
+    'plugins:Manage Claude Code plugins'
+    'setup-token:Set up a long-lived authentication token'
+    'update:Check for updates and install if available'
+    'upgrade:Check for updates and install if available'
+  )
+  _describe -t commands 'claude command' commands
+}
+
+_claude_mcp_commands() {
+  local -a commands
+  commands=(
+    'add:Add an MCP server'
+    'add-from-claude-desktop:Import MCP servers from Claude Desktop'
+    'add-json:Add an MCP server from JSON'
+    'get:Get details about an MCP server'
+    'help:Display help for command'
+    'list:List configured MCP servers'
+    'remove:Remove an MCP server'
+    'reset-project-choices:Reset project-scoped MCP server choices'
+    'serve:Start the Claude Code MCP server'
+  )
+  _describe -t commands 'claude mcp command' commands
+}
+
+_claude() {
+  local context state line
+  typeset -A opt_args
+
+  if [[ ${words[2]} == mcp ]]; then
+    _arguments -C -s -S \
+      '-h[Display help for command]' \
+      '--help[Display help for command]' \
+      '2:command:_claude_mcp_commands' \
+      '*::argument:_default'
+    return
+  fi
+
+  _arguments -C -s -S \
+    '--add-dir=[Additional directory to allow tool access]:directory:_files -/' \
+    '--agent=[Agent for the current session]:agent:_default' \
+    '--agents=[JSON object defining custom agents]:json:_default' \
+    '--allow-dangerously-skip-permissions[Enable bypassing permission checks as an option]' \
+    '--allowedTools=[Tools to allow]:tools:_default' \
+    '--allowed-tools=[Tools to allow]:tools:_default' \
+    '--append-system-prompt=[Append a system prompt]:prompt:_default' \
+    '--betas=[Beta headers to include]:beta:_default' \
+    '--brief[Enable SendUserMessage tool for agent-to-user communication]' \
+    '--chrome[Enable Claude in Chrome integration]' \
+    '(-c --continue)'{-c,--continue}'[Continue the most recent conversation]' \
+    '--dangerously-skip-permissions[Bypass all permission checks]' \
+    '(-d --debug)'{-d,--debug}'::filter:_default' \
+    '--debug-file=[Write debug logs to file]:file:_files' \
+    '--disable-slash-commands[Disable all skills]' \
+    '--disallowedTools=[Tools to deny]:tools:_default' \
+    '--disallowed-tools=[Tools to deny]:tools:_default' \
+    '--effort=[Effort level]:level:(low medium high max)' \
+    '--fallback-model=[Fallback model for print mode]:model:_default' \
+    '--file=[File resource specification]:spec:_default' \
+    '--fork-session[Create a new session ID when resuming]' \
+    '--from-pr::PR number, URL, or search term:_default' \
+    '(-h --help)'{-h,--help}'[Display help]' \
+    '--ide[Automatically connect to IDE]' \
+    '--include-partial-messages[Include partial message chunks]' \
+    '--input-format=[Input format]:format:(text stream-json)' \
+    '--json-schema=[JSON Schema for structured output]:schema:_default' \
+    '--max-budget-usd=[Maximum amount to spend on API calls]:amount:_default' \
+    '--mcp-config=[MCP config file or JSON]:config:_files' \
+    '--mcp-debug[Enable MCP debug mode]' \
+    '--model=[Model for the current session]:model:_default' \
+    '(-n --name)'{-n,--name}'=[Display name for this session]:name:_default' \
+    '--no-chrome[Disable Claude in Chrome integration]' \
+    '--no-session-persistence[Disable session persistence]' \
+    '--output-format=[Output format]:format:(text json stream-json)' \
+    '--permission-mode=[Permission mode]:mode:(acceptEdits bypassPermissions default dontAsk plan auto)' \
+    '--plugin-dir=[Load plugins from directory]:directory:_files -/' \
+    '(-p --print)'{-p,--print}'[Print response and exit]' \
+    '(-r --resume)'{-r,--resume}'::session ID or search term:_default' \
+    '--session-id=[Use a specific session ID]:uuid:_default' \
+    '--setting-sources=[Setting sources to load]:sources:_default' \
+    '--settings=[Settings file or JSON]:settings:_files' \
+    '--strict-mcp-config[Only use MCP servers from provided config]' \
+    '--system-prompt=[System prompt to use]:prompt:_default' \
+    '--tmux::tmux mode:_default' \
+    '--tools=[Tools to expose]:tools:_default' \
+    '--verbose[Override verbose mode setting]' \
+    '(-v --version)'{-v,--version}'[Output version number]' \
+    '(-w --worktree)'{-w,--worktree}'::worktree name:_default' \
+    '1:command:_claude_commands' \
+    '*::prompt:_default'
+}
+
+_claude "$@"

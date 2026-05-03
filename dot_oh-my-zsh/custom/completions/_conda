@@ -1,0 +1,138 @@
+#compdef conda
+
+_conda_commands() {
+  local -a commands
+  commands=(
+    'activate:Activate a conda environment'
+    'clean:Remove unused packages and caches'
+    'commands:List all available conda subcommands'
+    'compare:Compare packages between conda environments'
+    'config:Modify configuration values in .condarc'
+    'content-trust:Signing and verification tools for Conda'
+    'create:Create a new conda environment'
+    'deactivate:Deactivate the current active environment'
+    'doctor:Display a health report for the environment'
+    'env:Manage conda environments'
+    'export:Export an environment'
+    'info:Display information about current conda install'
+    'init:Initialize conda for shell interaction'
+    'install:Install packages into an environment'
+    'list:List installed packages in an environment'
+    'notices:Retrieve channel notifications'
+    'package:Create low-level conda packages'
+    'remove:Remove packages from an environment'
+    'uninstall:Alias for remove'
+    'rename:Rename an existing environment'
+    'repoquery:Search repodata'
+    'run:Run an executable in an environment'
+    'search:Search for packages'
+    'tos:Manage channel Terms of Service'
+    'update:Update packages'
+    'upgrade:Alias for update'
+  )
+  _describe -t commands 'conda command' commands
+}
+
+_conda_envs() {
+  local -a envs
+  if (( $+commands[conda] )); then
+    envs=(${(f)"$(conda env list 2>/dev/null | awk 'NF && $1 !~ /^#/ { print $1 }')"})
+  fi
+  if (( ${#envs} )); then
+    _describe -t environments 'conda environment' envs
+  else
+    _default
+  fi
+}
+
+_conda_packages() {
+  _default
+}
+
+_conda_env_subcommands() {
+  local -a commands
+  commands=(
+    'config:Configure a conda environment'
+    'create:Create an environment'
+    'export:Export an environment'
+    'list:List environments'
+    'remove:Remove an environment'
+    'update:Update an environment'
+  )
+  _describe -t commands 'conda env command' commands
+}
+
+_conda_common_options=(
+  '(-h --help)'{-h,--help}'[show help and exit]'
+  '(-v --verbose)'{-v,--verbose}'[increase verbosity]'
+  '--no-plugins[disable plugins]'
+  '(-V --version)'{-V,--version}'[show conda version]'
+)
+
+_conda() {
+  local curcontext="$curcontext" state line ret=1
+  typeset -A opt_args
+
+  _arguments -C -s -S \
+    $_conda_common_options \
+    '1:command:_conda_commands' \
+    '*::argument:->args' && ret=0
+
+  case ${words[2]} in
+    activate)
+      _arguments -C -s -S \
+        '(-h --help)'{-h,--help}'[show help]' \
+        '*:environment:_conda_envs' && ret=0
+      ;;
+    create)
+      _arguments -C -s -S \
+        '(-h --help)'{-h,--help}'[show help]' \
+        '(-n --name)'{-n+,--name=}'[environment name]:environment:' \
+        '(-p --prefix)'{-p+,--prefix=}'[environment prefix]:directory:_files -/' \
+        '(-c --channel)'{-c+,--channel=}'[additional channel]:channel:' \
+        '--file=[read package versions from file]:file:_files' \
+        '--clone=[clone an existing environment]:environment:_conda_envs' \
+        '--yes[do not ask for confirmation]' \
+        '*:package:_conda_packages' && ret=0
+      ;;
+    install|update|upgrade|remove|uninstall)
+      _arguments -C -s -S \
+        '(-h --help)'{-h,--help}'[show help]' \
+        '(-n --name)'{-n+,--name=}'[environment name]:environment:_conda_envs' \
+        '(-p --prefix)'{-p+,--prefix=}'[environment prefix]:directory:_files -/' \
+        '(-c --channel)'{-c+,--channel=}'[additional channel]:channel:' \
+        '--file=[read package versions from file]:file:_files' \
+        '--yes[do not ask for confirmation]' \
+        '--dry-run[only display what would be done]' \
+        '*:package:_conda_packages' && ret=0
+      ;;
+    run)
+      _arguments -C -s -S \
+        '(-h --help)'{-h,--help}'[show help]' \
+        '(-n --name)'{-n+,--name=}'[environment name]:environment:_conda_envs' \
+        '(-p --prefix)'{-p+,--prefix=}'[environment prefix]:directory:_files -/' \
+        '--cwd=[current working directory for command]:directory:_files -/' \
+        '*::command:_command_names -e' && ret=0
+      ;;
+    env)
+      _arguments -C -s -S \
+        '(-h --help)'{-h,--help}'[show help]' \
+        '1:env command:_conda_env_subcommands' \
+        '*::argument:_default' && ret=0
+      ;;
+    info|list|search|clean|config|compare|export|rename|repoquery|tos|doctor|notices|package|commands|init)
+      _arguments -C -s -S \
+        '(-h --help)'{-h,--help}'[show help]' \
+        '(-n --name)'{-n+,--name=}'[environment name]:environment:_conda_envs' \
+        '(-p --prefix)'{-p+,--prefix=}'[environment prefix]:directory:_files -/' \
+        '*::argument:_default' && ret=0
+      ;;
+    deactivate)
+      _arguments -C -s -S '(-h --help)'{-h,--help}'[show help]' && ret=0
+      ;;
+  esac
+
+  return ret
+}
+
+_conda "$@"

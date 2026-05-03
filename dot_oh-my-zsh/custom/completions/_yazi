@@ -1,0 +1,17 @@
+#compdef yazi
+
+_yazi() {
+  _arguments -s -S \
+    '--cwd-file=[Write cwd on exit to this file]:file:_files' \
+    '--chooser-file=[Write selected files to this file]:file:_files' \
+    '--clear-cache[Clear the cache directory]' \
+    '--client-id=[Use the specified client ID]:id:_default' \
+    '--local-events=[Report local events to stdout]:events:_default' \
+    '--remote-events=[Report remote events to stdout]:events:_default' \
+    '--debug[Print debug information]' \
+    '(-V --version)'{-V,--version}'[Print version]' \
+    '(-h --help)'{-h,--help}'[Print help]' \
+    '*:entry:_files'
+}
+
+_yazi "$@"

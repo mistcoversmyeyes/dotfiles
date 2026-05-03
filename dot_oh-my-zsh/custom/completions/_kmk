@@ -1,0 +1,70 @@
+#compdef kmk
+
+_kmk_makefiles() {
+  _files -g '*([Mm]akefile|*.mk|*.kmk)(-.)'
+}
+
+_kmk_targets() {
+  local -a makefiles targets
+  local file
+
+  makefiles=(Makefile makefile GNUmakefile Kbuild kBuild.kmk)
+  makefiles+=(*.mk(N) *.kmk(N))
+
+  for file in $makefiles; do
+    [[ -r $file ]] || continue
+    targets+=(${(f)"$(command sed -n 's/^\([[:alnum:]_.@%+\/-][[:alnum:]_.@%+\/-]*\)[[:space:]]*:.*/\1/p' "$file" 2>/dev/null)"})
+  done
+
+  targets=(${(u)targets:#.*})
+  if (( ${#targets} )); then
+    _describe -t targets 'kmk target' targets
+  else
+    _files
+  fi
+}
+
+_kmk() {
+  _arguments -C -s -S \
+    '(-b)-b[ignored for compatibility]' \
+    '(-m)-m[ignored for compatibility]' \
+    '(-B --always-make)'{-B,--always-make}'[unconditionally make all targets]' \
+    '(-C --directory)'{-C+,--directory=}'[change to directory before running]:directory:_files -/' \
+    '-d[print lots of debugging information]' \
+    '--debug=-[print selected debugging information]:debug flags:(a b v i j m)' \
+    '(-e --environment-overrides)'{-e,--environment-overrides}'[environment variables override makefiles]' \
+    '--eval=[evaluate string as a makefile statement]:statement:' \
+    '(-f --file --makefile)'{-f+,--file=,--makefile=}'[read file as a makefile]:makefile:_kmk_makefiles' \
+    '(-h --help)'{-h,--help}'[print help and exit]' \
+    '(-i --ignore-errors)'{-i,--ignore-errors}'[ignore errors from recipes]' \
+    '(-I --include-dir)'{-I+,--include-dir=}'[search directory for included makefiles]:directory:_files -/' \
+    '(-j --jobs)'{-j-,--jobs=-}'[allow jobs at once]:jobs:' \
+    '(-k --keep-going)'{-k,--keep-going}'[keep going after errors]' \
+    '(-l --load-average --max-load)'{-l-,--load-average=-,--max-load=-}'[limit jobs by load average]:load:' \
+    '(-L --check-symlink-times)'{-L,--check-symlink-times}'[use latest mtime between symlinks and target]' \
+    '(-n --just-print --dry-run --recon)'{-n,--just-print,--dry-run,--recon}'[print recipes without running them]' \
+    '(-o --old-file --assume-old)'{-o+,--old-file=,--assume-old=}'[consider file old]:file:_files' \
+    '(-O --output-sync)'{-O-,--output-sync=-}'[synchronize parallel output]:type:(none line target recurse)' \
+    '(-p --print-data-base)'{-p,--print-data-base}'[print internal database]' \
+    '(-q --question)'{-q,--question}'[exit status says whether targets are up to date]' \
+    '(-r --no-builtin-rules)'{-r,--no-builtin-rules}'[disable built-in implicit rules]' \
+    '(-R --no-builtin-variables)'{-R,--no-builtin-variables}'[disable built-in variable settings]' \
+    '(-s --silent --quiet)'{-s,--silent,--quiet}'[do not echo recipes]' \
+    '(-S --no-keep-going --stop)'{-S,--no-keep-going,--stop}'[turn off keep-going]' \
+    '(-t --touch)'{-t,--touch}'[touch targets instead of remaking]' \
+    '--trace[print tracing information]' \
+    '(-v --version)'{-v,--version}'[print version and exit]' \
+    '(-w --print-directory)'{-w,--print-directory}'[print current directory]' \
+    '--no-print-directory[turn off directory printing]' \
+    '(-W --what-if --new-file --assume-new)'{-W+,--what-if=,--new-file=,--assume-new=}'[consider file new]:file:_files' \
+    '--warn-undefined-variables[warn when an undefined variable is referenced]' \
+    '--affinity=[set CPU affinity mask]:mask:' \
+    '--priority=[set process priority]:priority:(1 2 3 4 5)' \
+    '--nice[set idle priority]' \
+    '--pretty-command-printing[make command echo easier to read]' \
+    '--print-stats[print make statistics]' \
+    '--print-time=-[print file build times starting at seconds]:minimum seconds:' \
+    '*:target:_kmk_targets'
+}
+
+_kmk "$@"

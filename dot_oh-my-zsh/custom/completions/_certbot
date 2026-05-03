@@ -1,0 +1,119 @@
+#compdef certbot
+
+_certbot_commands() {
+  local -a commands
+  commands=(
+    'run:Obtain and install a certificate'
+    'certonly:Obtain or renew a certificate without installing it'
+    'renew:Renew certificates near expiry'
+    'enhance:Add security enhancements to existing configuration'
+    'certificates:Display information about certificates'
+    'revoke:Revoke a certificate'
+    'delete:Delete a certificate'
+    'register:Create an ACME account'
+    'unregister:Deactivate an ACME account'
+    'update_account:Update an ACME account'
+    'update_symlinks:Recreate certificate and key symlinks'
+    'plugins:List or initialize plugins'
+    'rollback:Roll back server configuration changes'
+  )
+  _describe -t commands 'certbot subcommand' commands
+}
+
+_certbot() {
+  _arguments -C -s -S \
+    '(-h --help)'{-h,--help}'::topic:(all automation commands paths security testing certonly renew install register nginx apache standalone webroot)' \
+    '(-c --config)'{-c,--config}'=[Path to config file]:file:_files' \
+    '(-v --verbose)'{-v,--verbose}'[Increase verbosity]' \
+    '--max-log-backups=[Maximum backup logs to keep]:number:_default' \
+    '(-n --non-interactive --noninteractive)'{-n,--non-interactive,--noninteractive}'[Run without asking for user input]' \
+    '--force-interactive[Force interactive mode]' \
+    '(-d --domains --domain)'{-d,--domains,--domain}'=[Domain names to apply]:domain:_default' \
+    '--eab-kid=[External Account Binding key identifier]:kid:_default' \
+    '--eab-hmac-key=[External Account Binding HMAC key]:key:_default' \
+    '--cert-name=[Certificate name]:name:_default' \
+    '--dry-run[Test without saving certificates]' \
+    '--debug-challenges[Wait for input after setting up challenges]' \
+    '--preferred-chain=[Preferred certificate chain]:name:_default' \
+    '--preferred-challenges=[Preferred challenge list]:challenges:_default' \
+    '--user-agent=[Custom user agent]:agent:_default' \
+    '--user-agent-comment=[Comment for default user agent]:comment:_default' \
+    '--keep-until-expiring[Keep matching existing certificate until renewal]' \
+    '--keep[Keep matching existing certificate until renewal]' \
+    '--reinstall[Reinstall matching existing certificate]' \
+    '--expand[Expand and replace an existing certificate]' \
+    '--version[Show program version and exit]' \
+    '--force-renewal[Renew now regardless of expiry]' \
+    '--renew-by-default[Renew now regardless of expiry]' \
+    '--renew-with-new-domains[Renew certificate with new domains]' \
+    '--reuse-key[Reuse the same private key when renewing]' \
+    '--no-reuse-key[Do not reuse the same private key]' \
+    '--allow-subset-of-names[Allow validation of a subset of names]' \
+    '--agree-tos[Agree to the ACME Subscriber Agreement]' \
+    '--duplicate[Allow making a duplicate certificate lineage]' \
+    '(-q --quiet)'{-q,--quiet}'[Silence all output except errors]' \
+    '--rsa-key-size=[RSA key size]:bits:_default' \
+    '--key-type=[Generated private key type]:type:(rsa ecdsa)' \
+    '--elliptic-curve=[SECG elliptic curve name]:curve:_default' \
+    '--must-staple[Add the OCSP Must Staple extension]' \
+    '--redirect[Automatically redirect HTTP to HTTPS]' \
+    '--no-redirect[Do not automatically redirect HTTP to HTTPS]' \
+    '--hsts[Add Strict-Transport-Security header]' \
+    '--uir[Add upgrade-insecure-requests header]' \
+    '--staple-ocsp[Enable OCSP Stapling]' \
+    '--strict-permissions[Require strict ownership of config files]' \
+    '--auto-hsts[Gradually increase HSTS max-age]' \
+    '--test-cert[Use the staging server]' \
+    '--staging[Use the staging server]' \
+    '--debug[Show tracebacks in case of errors]' \
+    '--no-verify-ssl[Disable ACME server certificate verification]' \
+    '--http-01-port=[HTTP-01 challenge port]:port:_default' \
+    '--http-01-address=[HTTP-01 challenge listen address]:address:_default' \
+    '--https-port=[HTTPS port]:port:_default' \
+    '--break-my-certs[Allow replacing valid certificates with invalid test certs]' \
+    '--cert-path=[Certificate path]:file:_files' \
+    '--key-path=[Private key path]:file:_files' \
+    '--fullchain-path=[Full chain path]:file:_files' \
+    '--chain-path=[Chain path]:file:_files' \
+    '--config-dir=[Configuration directory]:directory:_files -/' \
+    '--work-dir=[Working directory]:directory:_files -/' \
+    '--logs-dir=[Logs directory]:directory:_files -/' \
+    '--server=[ACME directory resource URI]:URL:_urls' \
+    '--csr=[Certificate Signing Request path]:file:_files' \
+    '--pre-hook=[Command before obtaining certificates]:command:_cmdstring' \
+    '--post-hook=[Command after renewal attempt]:command:_cmdstring' \
+    '--deploy-hook=[Command after successful renewal]:command:_cmdstring' \
+    '--disable-hook-validation[Disable hook validation]' \
+    '--no-directory-hooks[Disable renewal hook directories]' \
+    '--disable-renew-updates[Disable automatic renewal configuration updates]' \
+    '--no-autorenew[Disable auto renewal of certificates]' \
+    '--reason=[Reason for revoking certificate]:reason:(unspecified keycompromise affiliationchanged superseded cessationofoperation)' \
+    '--delete-after-revoke[Delete certificates after revoking them]' \
+    '--no-delete-after-revoke[Do not delete certificates after revoking them]' \
+    '--register-unsafely-without-email[Register an account without email]' \
+    '(-m --email)'{-m,--email}'=[Email for registration and recovery contact]:email:_default' \
+    '--eff-email[Share email address with EFF]' \
+    '--no-eff-email[Do not share email address with EFF]' \
+    '--account=[Account ID to use]:account:_default' \
+    '--checkpoints=[Number of checkpoints to revert]:number:_default' \
+    '--init[Initialize plugins]' \
+    '--prepare[Initialize and prepare plugins]' \
+    '--authenticators[Limit to authenticator plugins]' \
+    '--installers[Limit to installer plugins]' \
+    '--configurator=[Configurator plugin name]:plugin:_default' \
+    '(-a --authenticator)'{-a,--authenticator}'=[Authenticator plugin name]:plugin:_default' \
+    '(-i --installer)'{-i,--installer}'=[Installer plugin name]:plugin:_default' \
+    '--apache[Use Apache plugin]' \
+    '--nginx[Use Nginx plugin]' \
+    '--standalone[Use standalone webserver authentication]' \
+    '--manual[Use manual authentication]' \
+    '--webroot[Use webroot authentication]' \
+    '--manual-auth-hook=[Manual authentication hook]:command:_cmdstring' \
+    '--manual-cleanup-hook=[Manual cleanup hook]:command:_cmdstring' \
+    '(-w --webroot-path)'{-w,--webroot-path}'=[Webroot path]:directory:_files -/' \
+    '--webroot-map=[JSON mapping domains to webroot paths]:json:_default' \
+    '1:subcommand:_certbot_commands' \
+    '*::argument:_default'
+}
+
+_certbot "$@"

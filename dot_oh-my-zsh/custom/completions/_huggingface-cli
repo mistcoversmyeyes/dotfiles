@@ -1,0 +1,80 @@
+#compdef huggingface-cli
+
+_huggingface_cli_commands() {
+  local -a commands
+  commands=(
+    'download:Download files from the Hub'
+    'upload:Upload a file or folder to a repo on the Hub'
+    'repo-files:Manage files in a repo on the Hub'
+    'env:Print environment information'
+    'login:Log in using a token'
+    'whoami:Show the logged-in account'
+    'logout:Log out'
+    'auth:Authentication related commands'
+    'repo:Commands to interact with repos'
+    'lfs-enable-largefiles:Configure a repository for files larger than 5GB'
+    'lfs-multipart-upload:Upload files with multipart LFS'
+    'scan-cache:Scan cache directory'
+    'delete-cache:Delete revisions from the cache directory'
+    'tag:Create, list, or delete tags'
+    'version:Print version information'
+    'upload-large-folder:Upload a large folder to the Hub'
+  )
+  _describe -t commands 'huggingface-cli command' commands
+}
+
+_huggingface_cli_repo_types() {
+  _values 'repo type' model dataset space
+}
+
+_huggingface-cli() {
+  local cmd=${words[2]}
+
+  case $cmd in
+    download)
+      _arguments -s -S \
+        '(-h --help)'{-h,--help}'[Show help message and exit]' \
+        '--repo-type=[Type of repo to download from]:repo type:_huggingface_cli_repo_types' \
+        '--revision=[Git revision, branch, tag, or commit]:revision:_default' \
+        '*--include=[Glob patterns to include]:pattern:_default' \
+        '*--exclude=[Glob patterns to exclude]:pattern:_default' \
+        '--cache-dir=[Cache directory]:directory:_files -/' \
+        '--local-dir=[Local download directory]:directory:_files -/' \
+        '--local-dir-use-symlinks=[Deprecated symlink mode]:mode:(auto True False)' \
+        '--force-download[Download even if files are cached]' \
+        '--resume-download[Deprecated and ignored]' \
+        '--token=[User access token]:token:_default' \
+        '--quiet[Disable progress bars]' \
+        '--max-workers=[Maximum number of download workers]:number:_default' \
+        '2:repo id:_default' \
+        '*:filename:_files'
+      ;;
+    upload)
+      _arguments -s -S \
+        '(-h --help)'{-h,--help}'[Show help message and exit]' \
+        '--repo-type=[Type of repo to upload to]:repo type:_huggingface_cli_repo_types' \
+        '--revision=[Git revision or PR reference]:revision:_default' \
+        '--private[Create private repo if it does not exist]' \
+        '*--include=[Glob patterns to include]:pattern:_default' \
+        '*--exclude=[Glob patterns to exclude]:pattern:_default' \
+        '*--delete=[Glob patterns to delete from repo]:pattern:_default' \
+        '--commit-message=[Commit summary]:message:_default' \
+        '--commit-description=[Commit description]:description:_default' \
+        '--create-pr[Upload content as a new pull request]' \
+        '--every=[Schedule commits every N minutes]:minutes:_default' \
+        '--token=[User access token]:token:_default' \
+        '--quiet[Disable progress bars]' \
+        '2:repo id:_default' \
+        '3:local path:_files' \
+        '4:path in repo:_default'
+      ;;
+    *)
+      _arguments -C -s -S \
+        '(-h --help)'{-h,--help}'[Show help message and exit]' \
+        '1:command:_huggingface_cli_commands' \
+        '*::argument:_default'
+      ;;
+  esac
+}
+
+_huggingface-cli "$@"
