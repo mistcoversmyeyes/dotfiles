@@ -10,6 +10,7 @@ export PATH=$HOME/bin:$HOME/.local/bin:/usr/local/bin:$PATH
 
 # Path to your oh-my-zsh installation.
 export ZSH="$HOME/.oh-my-zsh"
+export ZSH_CUSTOM="${ZSH_CUSTOM:-$ZSH/custom}"
 
 # Set name of the theme to load --- if set to "random", it will
 # load a random theme each time oh-my-zsh is loaded, in which case,
@@ -79,185 +80,13 @@ ZSH_THEME="powerlevel10k/powerlevel10k"
 # Add wisely, as too many plugins slow down shell startup.
 plugins=(git zsh-autosuggestions zsh-syntax-highlighting extract web-search)
 
-source $ZSH/oh-my-zsh.sh
+fpath=("$ZSH_CUSTOM/completions" $fpath)
 
-# User configuration
-
-# export MANPATH="/usr/local/man:$MANPATH"
-
-# You may need to manually set your language environment
-# export LANG=en_US.UTF-8
-
-# Preferred editor for local and remote sessions
-# if [[ -n $SSH_CONNECTION ]]; then
-#   export EDITOR='vim'
-# else
-#   export EDITOR='nvim'
-# fi
-
-# Compilation flags
-# export ARCHFLAGS="-arch $(uname -m)"
-
-# Set personal aliases, overriding those provided by oh-my-zsh libs,
-# plugins, and themes. Aliases can be placed here, though oh-my-zsh
-# users are encouraged to define aliases within the ZSH_CUSTOM folder.
-# For a full list of active aliases, run `alias`.
-#
-# Example aliases
-alias zshconfig="mate ~/.zshrc"
-alias ohmyzsh="mate ~/.oh-my-zsh"
+source "$ZSH/oh-my-zsh.sh"
 
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 
-# >>> conda initialize >>>
-# !! Contents within this block are managed by 'conda init' !!
-__conda_setup="$('$HOME/miniconda3/bin/conda' 'shell.zsh' 'hook' 2> /dev/null)"
-if [ $? -eq 0 ]; then
-    eval "$__conda_setup"
-else
-    if [ -f "$HOME/miniconda3/etc/profile.d/conda.sh" ]; then
-        . "$HOME/miniconda3/etc/profile.d/conda.sh"
-    else
-        export PATH="$HOME/miniconda3/bin:$PATH"
-    fi
-fi
-unset __conda_setup
-# <<< conda initialize <<<
-
-
-# =====================================================================
-#
-#                          用户配置区域
-#
-# =====================================================================
-
-# ======================= zsh-autosuggestions 快捷键绑定 ===============
-bindkey '\el' autosuggest-accept
-
-# ======================= 环境变量配置 =================================
-
-{{ $cnbAccessToken := onepasswordRead "op://Dev/cnb/access_token" -}}
-{{- $mineruApiKey := onepasswordRead "op://Dev/mineru/api_key" -}}
-{{- $zoteroApiKey := onepasswordRead "op://Dev/qc6dtj2rvcy7tysbnxyi7fivvm/api_key" -}}
-{{- $zoteroLibraryId := onepasswordRead "op://Dev/qc6dtj2rvcy7tysbnxyi7fivvm/library_id" -}}
-{{- $context7ApiKey := onepasswordRead "op://Dev/3hi2u2gmpytczytjzpqqpiptwu/api_key" -}}
-{{- $aliyunWebsearchMcpBearToken := onepasswordRead "op://Dev/aliyun/websearch_mcp-bear_token" }}
-# 语言环境
-export LANG=zh_CN.UTF-8
-
-# 用户二进制文件路径
-export PATH="$HOME/bin:$PATH"
-
-# DuckDB 命令行（自动检测）
-[[ -d "$HOME/.duckdb/cli/latest" ]] && export PATH="$HOME/.duckdb/cli/latest:$PATH"
-
-# cnb AcessToken 环境变量
-export CNB_ACCESS_TOKEN={{ $cnbAccessToken }}
-
-# DragonOS 日志等级环境变量
-# - DRAGONOS_LOGLEVEL: 设置内核日志级别 (0-7)
-#   0: EMERG   1: ALERT   2: CRIT   3: ERR
-#   4: WARN    5: NOTICE  6: INFO   7: DEBUG
-#   示例: export DRAGONOS_LOGLEVEL=4  # 只显示WARN及以上级别的日志
-export DRAGONOS_LOGLEVEL=4
-
-# Mineru API
-export MINERU_API_KEY={{ $mineruApiKey }}
-
-# Zotero API
-export ZOTERO_API_KEY={{ $zoteroApiKey }}
-export ZOTERO_LIBRARY_ID={{ $zoteroLibraryId }}
-export ZOTERO_LIBRARY_TYPE=user
-
-# Context7 API
-export CONTEXT7_API_KEY={{ $context7ApiKey }}
-
-# 禁用 claude code 自动更新
-export DISABLE_AUTOUPDATER=1
-
-# 配置 WebSeach-Tongyi mcp auth token
-export DASHSCOPE_MCP_TOKEN={{ $aliyunWebsearchMcpBearToken }}
-
-# DPI 环境变量（GTK+ 应用）
-export GDK_DPI_SCALE=1.75
-
-fpath=("$HOME/.local/share/zsh/site-functions" $fpath)
-autoload -Uz compinit && compinit
-
-# TexLive 排版系统
-[[ -d /usr/local/texlive/2024/bin/x86_64-linux ]] && \
-    export PATH=$PATH:/usr/local/texlive/2024/bin/x86_64-linux
-
-# CUDA 工具包
-[[ -d /usr/local/cuda-12.4 ]] && \
-    export PATH=$PATH:/usr/local/cuda-12.4/bin
-
-# Rust Cargo 环境
-[[ -f "$HOME/.cargo/env" ]] && source "$HOME/.cargo/env"
-
-# Go 环境
-[[ -d "/usr/local/go/bin" ]] && export PATH=$PATH:/usr/local/go/bin
-
-# DragonOS 交叉编译工具链
-[[ -d "$HOME/bin/x86_64-linux-musl-cross-gcc-9.4.0" ]] && \
-    export PATH=$PATH:$HOME/bin/x86_64-linux-musl-cross-gcc-9.4.0/bin
-
-[[ -d "$HOME/bin/riscv64-linux-musl-cross-gcc-9.4.0" ]] && \
-    export PATH=$PATH:$HOME/bin/riscv64-linux-musl-cross-gcc-9.4.0/bin
-
-[[ -d "$HOME/bin/loongarch64-cross-14.2.0" ]] && \
-    export PATH=$PATH:$HOME/bin/loongarch64-cross-14.2.0/bin
-
-# musl-libc 工具链
-[[ -d "$HOME/tools/x86_64-linux-musl-cross" ]] && \
-    export PATH="$HOME/tools/x86_64-linux-musl-cross/bin/:$PATH"
-
-# ANTLR4 工具配置
-if [[ -f "$HOME/tools/antlr-4.13.2-complete.jar" ]] || [[ -f "/usr/local/lib/antlr-4.13.2-complete.jar" ]]; then
-    [[ -f "$HOME/tools/antlr-4.13.2-complete.jar" ]] && \
-        export CLASSPATH=".:$HOME/tools/antlr-4.13.2-complete.jar:$CLASSPATH"
-
-    [[ -f "/usr/local/lib/antlr-4.13.2-complete.jar" ]] && {
-        alias antlr4='java -Xmx500M -cp "/usr/local/lib/antlr-4.13.2-complete.jar:$CLASSPATH" org.antlr.v4.Tool'
-        alias grun='java -Xmx500M -cp "/usr/local/lib/antlr-4.13.2-complete.jar:$CLASSPATH" org.antlr.v4.gui.TestRig'
-    }
-fi
-
-# ======================= NVM (Node 版本管理器) =======================
-export NVM_DIR="$HOME/.nvm"
-[[ -s "$NVM_DIR/nvm.sh" ]] && source "$NVM_DIR/nvm.sh"
-[[ -s "$NVM_DIR/bash_completion" ]] && source "$NVM_DIR/bash_completion"
-
-# ======================= 工具别名 ===================================
-
-alias gdb='gdb -q'
-alias vim='nvim'
-alias py='python3'
-alias python='python3'
-alias ccli='claude'
-alias gpt='codex'
-alias ccr='cc-switch'
-edge() {
-    microsoft-edge \
-        --force-device-scale-factor=1.75 \
-        --window-size=1600,900 \
-        "$@" >/dev/null 2>&1 &
-}
-
-edge-debug() {
-    microsoft-edge \
-        --remote-debugging-port=9222 \
-        --force-device-scale-factor=1.75 \
-        --window-size=1600,900 \
-        "$@" >/dev/null 2>&1 &
-}
-
-# ======================= NVM 默认 Node 版本切换 =======================
-nvm use default &> /dev/null || nvm use node &> /dev/null
-
-# ======================= python 虚拟环境自动激活 =====================
-conda activate base &> /dev/null
-
-# ======================= Zoxide (智能 cd) ============================
-eval "$(zoxide init --cmd cd zsh)"
+for config_file in env paths tools aliases; do
+  source "$ZSH_CUSTOM/config/${config_file}.zsh"
+done
