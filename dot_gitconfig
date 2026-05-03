@@ -1,6 +1,9 @@
 [user]
 	name = yuming
 	email = mingjiangyu1@qq.com
+	signingkey = 5056141197DDCD8872B1949D2189A13597DE1FCA
+[init]
+	defaultBranch = main
 [core]
 	editor = code --wait --new-window
 	quotepath = false
