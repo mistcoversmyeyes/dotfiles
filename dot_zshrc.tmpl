@@ -137,6 +137,12 @@ bindkey '\el' autosuggest-accept
 
 # ======================= 环境变量配置 =================================
 
+{{ $cnbAccessToken := onepasswordRead "op://Dev/cnb/access_token" -}}
+{{- $mineruApiKey := onepasswordRead "op://Dev/mineru/api_key" -}}
+{{- $zoteroApiKey := onepasswordRead "op://Dev/qc6dtj2rvcy7tysbnxyi7fivvm/api_key" -}}
+{{- $zoteroLibraryId := onepasswordRead "op://Dev/qc6dtj2rvcy7tysbnxyi7fivvm/library_id" -}}
+{{- $context7ApiKey := onepasswordRead "op://Dev/3hi2u2gmpytczytjzpqqpiptwu/api_key" -}}
+{{- $aliyunWebsearchMcpBearToken := onepasswordRead "op://Dev/aliyun/websearch_mcp-bear_token" }}
 # 语言环境
 export LANG=zh_CN.UTF-8
 
@@ -147,7 +153,7 @@ export PATH="$HOME/bin:$PATH"
 [[ -d "$HOME/.duckdb/cli/latest" ]] && export PATH="$HOME/.duckdb/cli/latest:$PATH"
 
 # cnb AcessToken 环境变量
-export CNB_ACCESS_TOKEN={{ .cnb.access_token }}
+export CNB_ACCESS_TOKEN={{ $cnbAccessToken }}
 
 # DragonOS 日志等级环境变量
 # - DRAGONOS_LOGLEVEL: 设置内核日志级别 (0-7)
@@ -157,34 +163,27 @@ export CNB_ACCESS_TOKEN={{ .cnb.access_token }}
 export DRAGONOS_LOGLEVEL=4
 
 # Mineru API
-export MINERU_API_KEY={{ .mineru.api_key }}
+export MINERU_API_KEY={{ $mineruApiKey }}
 
-# ======================= WSLg GUI 配置 =============================
-# Windows 175% 缩放优化（4K 分屏）
-# 注意：WSLg 目前不支持系统级 DPI，只能应用级配置
+# Zotero API
+export ZOTERO_API_KEY={{ $zoteroApiKey }}
+export ZOTERO_LIBRARY_ID={{ $zoteroLibraryId }}
+export ZOTERO_LIBRARY_TYPE=user
+
+# Context7 API
+export CONTEXT7_API_KEY={{ $context7ApiKey }}
+
+# 禁用 claude code 自动更新
+export DISABLE_AUTOUPDATER=1
+
+# 配置 WebSeach-Tongyi mcp auth token
+export DASHSCOPE_MCP_TOKEN={{ $aliyunWebsearchMcpBearToken }}
 
 # DPI 环境变量（GTK+ 应用）
-export GDK_DPI_SCALE=1.8
+export GDK_DPI_SCALE=1.75
 
-# 浏览器配置 - 后台运行（绑定到终端，可用 jobs 管理）
-edge() {
-    microsoft-edge \
-        --force-device-scale-factor=1.75 \
-        --window-size=1600,900 \
-        "$@" >/dev/null 2>&1 &
-}
-
-edge-debug() {
-    microsoft-edge \
-        --remote-debugging-port=9222 \
-        --force-device-scale-factor=1.75 \
-        --window-size=1600,900 \
-        "$@" >/dev/null 2>&1 &
-}
-
-# ======================================================================
-
-# ======================= 机器特定工具链（自动检测）=====================
+fpath=("$HOME/.local/share/zsh/site-functions" $fpath)
+autoload -Uz compinit && compinit
 
 # TexLive 排版系统
 [[ -d /usr/local/texlive/2024/bin/x86_64-linux ]] && \
@@ -195,7 +194,7 @@ edge-debug() {
     export PATH=$PATH:/usr/local/cuda-12.4/bin
 
 # Rust Cargo 环境
-[[ -f "$HOME/.cargo/env" ]] && . "$HOME/.cargo/env"
+[[ -f "$HOME/.cargo/env" ]] && source "$HOME/.cargo/env"
 
 # Go 环境
 [[ -d "/usr/local/go/bin" ]] && export PATH=$PATH:/usr/local/go/bin
@@ -227,22 +226,32 @@ fi
 
 # ======================= NVM (Node 版本管理器) =======================
 export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+[[ -s "$NVM_DIR/nvm.sh" ]] && source "$NVM_DIR/nvm.sh"
+[[ -s "$NVM_DIR/bash_completion" ]] && source "$NVM_DIR/bash_completion"
 
 # ======================= 工具别名 ===================================
 
-# GDB 静默启动
 alias gdb='gdb -q'
-
-# 使用 Neovim 作为默认 Vim
 alias vim='nvim'
-
-# 使用 py 作为 python3 别名
 alias py='python3'
-
-# 使用 python 作为 python3 别名
 alias python='python3'
+alias ccli='claude'
+alias gpt='codex'
+alias ccr='cc-switch'
+edge() {
+    microsoft-edge \
+        --force-device-scale-factor=1.75 \
+        --window-size=1600,900 \
+        "$@" >/dev/null 2>&1 &
+}
+
+edge-debug() {
+    microsoft-edge \
+        --remote-debugging-port=9222 \
+        --force-device-scale-factor=1.75 \
+        --window-size=1600,900 \
+        "$@" >/dev/null 2>&1 &
+}
 
 # ======================= NVM 默认 Node 版本切换 =======================
 nvm use default &> /dev/null || nvm use node &> /dev/null
@@ -252,116 +261,3 @@ conda activate base &> /dev/null
 
 # ======================= Zoxide (智能 cd) ============================
 eval "$(zoxide init --cmd cd zsh)"
-
-# =====================================================
-#
-#               AI CLI 工具配置
-#
-# =====================================================
-
-# cc-switch 别名
-alias ccr='cc-switch'
-
-# 禁用 claude code 自动更新
-export DISABLE_AUTOUPDATER=1
-
-# 配置 WebSeach-Tongyi mcp auth token
-{{- if .aliyun_websearch_mcp.bear_token }}
-export DASHSCOPE_MCP_TOKEN={{ .aliyun_websearch_mcp.bear_token }}
-{{- else}}
-#警告：未配置 WebSearch-Tongyi mcp 的 authentic token
-{{- end}}
-
-# WSL GUI 应用 DPI 缩放设置（高分屏优化）
-export GDK_DPI_SCALE=1.8
-
-# ============== Claude Code 别名配置 =================================
-# 注意：API Keys 通过 chezmoi 模板变量管理
-# 变量定义在 ~/.config/chezmoi/chezmoi.toml 的 [data] 部分
-#
-# 重要：当前 API keys 已暴露，必须轮换！
-# 请在重新生成后在 chezmoi.toml 中更新 tokens
-# =====================================================================
-
-# Claude Code 别名 - 不同模型驱动
-# ------------------------------
-# 有 ClaudeCode 适配模板:
-# alias ccli-xxx="ANTHROPIC_BASE_URL=<MY_BASE_URL> \
-#     ANTHROPIC_AUTH_TOKEN=<MY_API_KEY> \
-#     claude"
-# -------------------------------
-# 无 ClaudeCode 适配模板:
-# alias ccli-kimi="ANTHROPIC_BASE_URL=<MY_BASE_URL> \
-#     ANTHROPIC_AUTH_TOKEN=<MY_API_KEY> \
-#     ANTHROPIC_MODEL=kimi-k2-turbo-preview \
-#     ANTHROPIC_SMALL_FAST_MODEL=kimi-k2-turbo-preview \
-#     claude"
-
-alias ccli='ccli-anyrouter'
-
-{{- if .anthropic.anyrouter_token }}
-alias ccli-anyrouter="ANTHROPIC_BASE_URL=https://anyrouter.top \
-    ANTHROPIC_AUTH_TOKEN={{ .anthropic.anyrouter_token }} \
-    claude"
-{{- else }}
-# 警告：anthropic.anyrouter_token 未在 chezmoi.toml 中定义
-{{- end }}
-
-{{- if .anthropic.glm_token }}
-alias ccli-glm="ANTHROPIC_BASE_URL=https://open.bigmodel.cn/api/anthropic \
-    ANTHROPIC_AUTH_TOKEN={{ .anthropic.glm_token }} \
-    claude"
-{{- else }}
-# 警告：anthropic.glm_token 未在 chezmoi.toml 中定义
-{{- end }}
-
-{{- if .anthropic.mini_token }}
-alias ccli-mini="ANTHROPIC_BASE_URL=https://api.minimaxi.com/anthropic \
-    ANTHROPIC_AUTH_TOKEN={{ .anthropic.mini_token }} \
-    claude"
-{{- else }}
-# 警告：anthropic.mini_token 未在 chezmoi.toml 中定义
-{{- end }}
-
-{{- if .anthropic.kimi_token }}
-alias ccli-kimi="ANTHROPIC_BASE_URL=https://api.kimi.com/coding/ \
-    ANTHROPIC_AUTH_TOKEN={{ .anthropic.kimi_token }} \
-    claude"
-{{- else }}
-# 警告：anthropic.kimi_token 未在 chezmoi.toml 中定义
-{{- end }}
-
-{{- if .anthropic.deepseek_token }}
-alias ccli-deepseek="ANTHROPIC_BASE_URL=https://xxx/x/ \
-    ANTHROPIC_AUTH_TOKEN={{ .anthropic.deepseek_token }} \ 
-    claude"
-{{- else }}
-# 警告：anthropic.deepseek_token 未在 chezmoi.toml 中定义
-{{- end }}
-
-# ============== Codex (OpenAI CLI) 别名配置 =========================
-
-# ============== CODEX 无配置文件启动别名 ==========
-# Codex CLI 主要支持 OpenAI，其他供应商需要通过配置文件
-
-# 基础模板 - OpenAI 直连
-# alias cdx="OPENAI_API_KEY=<YOUR_API_KEY> \
-#     OPENAI_BASE_URL=<CUSTOM_BASE_URL> \
-#     codex"
-
-# 示例 - OpenAI API
-# alias cdx="OPENAI_API_KEY=sk-YOUR_OPENAI_KEY_HERE \
-#     codex"
-
-# 自定义端点 (兼容 OpenAI API 的服务)
-# alias cdx-custom="OPENAI_API_KEY=sk-YOUR_KEY \
-#     OPENAI_BASE_URL=https://your-api-endpoint.com/v1 \
-#     codex"
-
-alias gpt='codex'
-
-# 注：Codex 主要支持 OpenAI API
-# 其他供应商（Azure OpenAI、Anthropic、Gemini 等）需要通过配置文件设置
-
-
-
