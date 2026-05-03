@@ -1,0 +1,11 @@
+[".oh-my-zsh/custom/plugins/zsh-autosuggestions"]
+type = "git-repo"
+url = "https://gitee.com/mirrors/zsh-autosuggestions.git"
+
+[".oh-my-zsh/custom/plugins/zsh-syntax-highlighting"]
+type = "git-repo"
+url = "https://gitee.com/fast-mirrors/zsh-syntax-highlighting.git"
+
+[".oh-my-zsh/custom/themes/powerlevel10k"]
+type = "git-repo"
+url = "https://gitee.com/romkatv/powerlevel10k.git"
