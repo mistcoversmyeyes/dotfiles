@@ -1,6 +1,8 @@
 alias zshrc="code ~/.zshrc"
 alias omz="code ${ZSH}"
-alias omzc="code ${ZSH_CUSTOM}/config"
+alias zshcfg="code ${ZSH_CUSTOM}/config"
+alias sshcfg='code ~/.ssh/config'
+
 
 alias gdb='gdb -q'
 alias vim='nvim'
