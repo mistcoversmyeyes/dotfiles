@@ -1,0 +1,13 @@
+[Unit]
+Description=cc-switch
+After=default.target
+
+[Service]
+ExecStart=/usr/bin/cc-switch
+Environment=DISPLAY=:0
+Environment=WAYLAND_DISPLAY=wayland-0
+Environment=GDK_DPI_SCALE=1.75
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
