@@ -42,7 +42,6 @@ Acceptance target: after signing in to 1Password, `chezmoi init && chezmoi apply
 - Add an explicit bootstrap script or Make target for plugin/tool installation outside the default `chezmoi apply` path.
 - Evaluate whether Conda channels should be switched from the default Anaconda repositories to a mainland-China optimized mirror after common Conda environments are known.
 - Template systemd user service units with per-host or WSL/desktop conditions instead of hard-coding display/session assumptions such as `DISPLAY`, `WAYLAND_DISPLAY`, and DPI scale.
-- Clean legacy `/home/mistcovers` paths from `dot_bashrc` before treating Bash as part of the first-round acceptance surface.
 
 ## Out of scope
 - `.agents`
