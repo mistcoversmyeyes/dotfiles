@@ -87,6 +87,4 @@ source "$ZSH/oh-my-zsh.sh"
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 
-for config_file in env paths tools aliases; do
-  source "$ZSH_CUSTOM/config/${config_file}.zsh"
-done
+source "$ZSH_CUSTOM/config/config.zsh"

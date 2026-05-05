@@ -43,7 +43,6 @@ Acceptance target: after signing in to 1Password, `chezmoi init && chezmoi apply
 - Evaluate whether Conda channels should be switched from the default Anaconda repositories to a mainland-China optimized mirror after common Conda environments are known.
 - Template systemd user service units with per-host or WSL/desktop conditions instead of hard-coding display/session assumptions such as `DISPLAY`, `WAYLAND_DISPLAY`, and DPI scale.
 - Clean legacy `/home/mistcovers` paths from `dot_bashrc` before treating Bash as part of the first-round acceptance surface.
-- Merge `env.zsh`, `paths.zsh`, `tools.zsh`, and `aliases.zsh` into a single private zsh config file in a later pass; non-secret shell config is allowed to share that private file boundary.
 
 ## Out of scope
 - `.agents`
