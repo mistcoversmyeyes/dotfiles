@@ -1,4 +1,4 @@
-kaoHost github.com
+Host github.com
   User git
   Hostname ssh.github.com
   Port 443
