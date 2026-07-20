@@ -9,14 +9,9 @@ Host tx1
   User ubuntu
   Hostname 119.29.203.157
 
-Host aliyun-lab
-  User root
-  Hostname 8.148.192.242
-
-Host Mcp-Server-SelfHost
-  User root
-  HostName 139.59.248.233
-  # ProxyCommand nc -X 5 -x 127.0.0.1:7890 %h %p
+Host local-laptop-rog
+  User admin
+  HostName 192.168.1.28
 
 Host *
   IdentityAgent ~/.1password/agent.sock
