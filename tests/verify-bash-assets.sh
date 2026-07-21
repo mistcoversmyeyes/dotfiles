@@ -3,6 +3,7 @@ set -euo pipefail
 
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 completion_dir="$repo_root/dot_config/bash/completions"
+fzf_integration_dir="$repo_root/dot_config/bash/integrations/fzf"
 theme="$repo_root/dot_config/oh-my-posh/powerlevel10k_modern.omp.json"
 
 for name in chezmoi codex uv uvx; do
@@ -10,8 +11,14 @@ for name in chezmoi codex uv uvx; do
     bash -n "$completion_dir/$name.bash"
 done
 
+for name in key-bindings completion; do
+    test -s "$fzf_integration_dir/$name.bash"
+    bash -n "$fzf_integration_dir/$name.bash"
+done
+
 grep -Fq 'chezmoi version v2.66.1' "$completion_dir/README.md"
 grep -Fq 'codex-cli 0.144.6' "$completion_dir/README.md"
+grep -Fq 'fzf 0.74.1' "$completion_dir/README.md"
 grep -Fq 'Claude Code 2.1.185 does not provide a usable Bash completion generator' \
     "$completion_dir/README.md"
 

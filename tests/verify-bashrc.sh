@@ -32,5 +32,7 @@ grep -Fq 'BASHRC_BASE_OK' <<<"$interactive_output"
 
 ! grep -Fq '"$HOME/.cargo/env"' "$repo_root/dot_bashrc"
 grep -Fq '[[ -x "$HOME/miniconda3/bin/conda" ]]' "$repo_root/dot_bashrc"
+grep -Fq '_ble_contrib_fzf_base="$HOME/.config/bash/integrations/fzf"' \
+  "$repo_root/dot_bashrc"
 
 echo BASHRC_TESTS_OK
