@@ -1,3 +1,4 @@
+{{ if ne .chezmoi.os "windows" }}
 [".oh-my-zsh/custom/plugins/zsh-autosuggestions"]
 type = "git-repo"
 url = "https://gitee.com/mirrors/zsh-autosuggestions.git"
@@ -9,3 +10,12 @@ url = "https://gitee.com/fast-mirrors/zsh-syntax-highlighting.git"
 [".oh-my-zsh/custom/themes/powerlevel10k"]
 type = "git-repo"
 url = "https://gitee.com/romkatv/powerlevel10k.git"
+{{ end }}
+
+[".config/bash/vendor/blesh"]
+type = "archive"
+url = "https://github.com/akinomyoga/ble.sh/releases/download/v0.4.0-devel3/ble-0.4.0-devel3.tar.xz"
+format = "tar.xz"
+stripComponents = 1
+exact = true
+checksum.sha256 = "c8612ee612bc6b10dbfd6e85c6cbdfd7caf152a12d1f9de22ea0a9d735b3080c"

@@ -1,0 +1,9 @@
+{{ if eq .chezmoi.os "windows" }}
+*
+!.bashrc
+!.config
+!.config/bash
+!.config/bash/**
+!.config/oh-my-posh
+!.config/oh-my-posh/powerlevel10k_modern.omp.json
+{{ end }}
