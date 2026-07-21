@@ -462,17 +462,23 @@ Run:
 ```bash
 test_home=$(mktemp -d)
 chezmoi --destination "$test_home" apply \
-  .bashrc .config/bash .config/oh-my-posh/powerlevel10k_modern.omp.json
-HOME="$test_home" script -qec \
-  'bash --noprofile --rcfile "$HOME/.bashrc" -i -c "alias gpt; alias ccli; complete -p codex; complete -p gpt; exit"' \
-  /dev/null
+  --parent-dirs \
+  "$test_home/.bashrc" \
+  "$test_home/.config/bash" \
+  "$test_home/.config/oh-my-posh/powerlevel10k_modern.omp.json"
+HOME="$test_home" TERM=xterm-256color \
+  bash --noprofile --rcfile "$test_home/.bashrc" -i
 ```
 
-Expected: ble.sh 加载无错误，alias 与 codex/gpt completion 存在。
+在真实交互 PTY 中逐条运行 `alias gpt`、`alias ccli`、`complete -p codex`、
+`complete -p gpt`、`printf '%s\n' "$BLE_VERSION"`、`type -t fzf-history-widget`。
+
+Expected: ble.sh 加载无错误，alias、codex/gpt completion 与 fzf integration 存在。
+不得使用 `bash -i -c` 验证 ble.sh：ble.sh 检测到 `BASH_EXECUTION_STRING` 后会主动拒绝加载。
 
 - [ ] **Step 3: 安装缺失的 Linux Oh My Posh 二进制**
 
-若 `command -v oh-my-posh` 失败，则从官方 `https://ohmyposh.dev/install.sh` 下载到 `/tmp`，先人工检查脚本，再固定安装 29.28.0 到 `$HOME/.local/bin`。安装后运行：
+若 `command -v oh-my-posh` 失败，则从官方 `https://ohmyposh.dev/install.sh` 下载到 `/tmp`，先人工检查脚本，再以参数 `-v v29.28.0` 固定安装 29.28.0 到 `$HOME/.local/bin`。安装后运行：
 
 ```bash
 oh-my-posh version
@@ -501,12 +507,14 @@ Run:
 
 ```bash
 profile_before=$(sha256sum "$HOME/.profile")
-script -qec 'bash --login -i -c "alias gpt; alias ccli; complete -p codex; complete -p gpt; printf BASH_PTY_OK\\n; exit"' /dev/null
+TERM=xterm-256color bash --login -i
 profile_after=$(sha256sum "$HOME/.profile")
 test "$profile_before" = "$profile_after"
 ```
 
-Expected: `BASH_PTY_OK`；无启动错误；`.profile` hash 不变。人工检查 inline suggestion、语法高亮、Tab menu、`Ctrl-R`、`Ctrl-T`、`Alt-C` 和 Oh My Posh 渲染。
+在该交互 shell 中逐条检查 alias、completion、`BLE_VERSION`、fzf functions 和 `oh-my-posh version` 后退出。
+
+Expected: 无启动错误；`.profile` hash 不变。人工检查 inline suggestion、语法高亮、Tab menu、`Ctrl-R`、`Ctrl-T`、`Alt-C` 和 Oh My Posh 渲染。
 
 - [ ] **Step 6: 提交 WSL 验证记录**
 
@@ -604,14 +612,16 @@ Expected: `.bash_profile` hash 不变，managed files 与 source hash 一致。
 
 - [ ] **Step 7: 直接 Git Bash 验证**
 
-Run from Pwsh:
+Run from Pwsh without `-c`:
 
 ```powershell
-& 'C:\Program Files\Git\bin\bash.exe' --login -i -c `
-  'alias gpt; alias ccli; complete -p codex; complete -p gpt; printf "GIT_BASH_OK\n"; exit'
+& 'C:\Program Files\Git\bin\bash.exe' --login -i
 ```
 
-Expected: `GIT_BASH_OK`；无启动错误。人工验证 inline suggestion、语法高亮、fzf 和 Oh My Posh。
+在打开的 Git Bash 中逐条运行 `alias gpt`、`alias ccli`、`complete -p codex`、
+`complete -p gpt`、`printf '%s\n' "$BLE_VERSION"`、`type -t fzf-history-widget`。
+
+Expected: 无启动错误。人工验证 inline suggestion、语法高亮、fzf 和 Oh My Posh。
 
 ---
 
@@ -715,8 +725,11 @@ git push origin main
 
 ## Execution Record
 
-- WSL 静态测试：尚未执行。
-- WSL 真实 PTY：尚未执行。
+- WSL 静态测试：2026-07-21 通过 `verify-chezmoi-bash-targets.sh`、`verify-bashrc.sh`、`verify-bash-assets.sh` 与 `git diff --check`。
+- WSL 临时 HOME：绝对 destination targets apply 成功；确认 `.bashrc`、completion、ble.sh 与主题均生成。发现并修正原计划误用相对 target。
+- WSL 真实 PTY：2026-07-21 通过无 `-c` 的 `bash --login -i` 验证；Oh My Posh 主题渲染正常，ble.sh 为 `0.4.0-devel3+1a5c451c`，fzf functions、alias、Codex/gpt completion 均存在。
+- WSL Oh My Posh：官方脚本以 `-v v29.28.0` 安装，`oh-my-posh version` 返回 `29.28.0`。
+- WSL apply：仅更新 `.bashrc`、`.config/bash/**` 与共享主题；`.profile` SHA-256 前后均为 `a3dd89824f306d974dc2221115711f5d604323a9dfc63ad32e7f3a1db74094e1`；备份位于 `~/.local/state/chezmoi-backups/bash-20260721-222500/`。
 - Windows chezmoi target audit：尚未执行。
 - Windows Git Bash：尚未执行。
 - Windows OpenSSH / SCP / SFTP / Pwsh：尚未执行。
