@@ -105,10 +105,6 @@ if [[ -r $__blesh_path ]]; then
         bleopt highlight_filename=1
         bleopt highlight_variable=
 
-        # complete_auto_complete is ble.sh's master suggestion switch.  Limit
-        # its sources to history so enabling it does not restore costly syntax
-        # completion on every keystroke.
-        _ble_complete_auto_source=(history)
     fi
 
     # Match the restrained zsh-syntax-highlighting defaults with static faces.
@@ -150,6 +146,10 @@ unset __omp_theme
 
 if [[ -n ${BLE_VERSION:-} ]] && declare -F ble-attach >/dev/null 2>&1; then
     ble-attach
+
+    # core-complete is loaded lazily during attach and initializes the source
+    # list, so restrict it only after attach has finished.
+    _ble_complete_auto_source=(history)
 
     # Match zsh-autosuggestions: Alt+L accepts the complete gray suggestion.
     if declare -F ble-bind >/dev/null 2>&1; then
