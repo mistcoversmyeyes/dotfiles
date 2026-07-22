@@ -1,4 +1,4 @@
-- 本仓库是 chezmoi 的dotfiles 存放仓库
-- 本仓库假定配置文件将要 apply 的目标平台是 Linux Desktop / WSL2
-- 本仓库的配置采用 chezmoi 管理非敏感部分，使用 1password 管理敏感部分
-- 将本地 dotfiles 纳入 chezmoi 管理的时候，需要将 dotfiles 中的敏感部分使用 `op` 命令行工具上传到 1password 管理，然后将敏感部分替换为借助 op 管理的模板
+- 本仓库是 chezmoi 的 dotfiles 存放仓库
+- 本仓库仅支持 Linux Server / WSL；Windows（包括 Windows Git Bash）不属于部署目标，禁止 apply
+- 本仓库的配置采用 chezmoi 管理非敏感部分，使用 1Password 管理敏感部分
+- 将本地 dotfiles 纳入 chezmoi 管理时，敏感内容必须先使用 `op` 上传到 1Password，再替换为借助 `op` 管理的模板
