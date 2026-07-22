@@ -144,6 +144,12 @@ if [[ -r $__blesh_path ]]; then
             syntax_glob=fg=blue \
             argument_option=none \
             auto_complete=fg=242
+
+        # Command classification is part of filename highlighting in ble.sh.
+        # In the MSYS low-latency branch, use green as the cheap fallback.
+        if [[ $OSTYPE == msys* ]]; then
+            ble-face syntax_command=fg=green
+        fi
     fi
 fi
 unset __blesh_path

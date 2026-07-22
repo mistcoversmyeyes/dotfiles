@@ -87,7 +87,7 @@ Linux/WSL 继续设置：
 bleopt highlight_filename=1
 ```
 
-关闭 Git Bash filename highlighting 后，外部 executable 的颜色识别可能不如 Linux 完整；alias、builtin、语法错误、字符串与 History suggestion 仍保留现有颜色。
+关闭 Git Bash filename highlighting 后，ble.sh 不再执行 command type 分类。Git Bash 将 command token 统一使用绿色 fallback，因此合法命令、alias 与 builtin 不会显示为红色，但不存在的命令也可能显示为绿色。语法错误、字符串与 History suggestion 仍保留现有颜色。
 
 ## Oh My Posh 边界
 
