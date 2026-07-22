@@ -2,8 +2,9 @@
 *
 !.bashrc
 !.config
+.config/*
 !.config/bash
-!.config/bash/**
 !.config/oh-my-posh
+.config/oh-my-posh/*
 !.config/oh-my-posh/powerlevel10k_modern.omp.json
 {{ end }}
