@@ -1,4 +1,4 @@
-# Shared interactive Bash configuration managed by chezmoi.
+# Linux Server / WSL interactive Bash configuration managed by chezmoi.
 
 case $- in
     *i*) ;;
@@ -9,12 +9,6 @@ if [[ ${__CHEZMOI_BASHRC_LOADED:-0} == 1 ]]; then
     return
 fi
 __CHEZMOI_BASHRC_LOADED=1
-
-# Windows OpenSSH starts Git Bash without the locale initialized by Git's
-# launcher.  Keep UTF-8 input and prevent ble.sh startup warnings.
-if [[ $OSTYPE == msys* && -z ${LANG:-} ]]; then
-    export LANG=C.UTF-8
-fi
 
 HISTCONTROL=ignoreboth:erasedups
 HISTSIZE=10000
@@ -62,15 +56,8 @@ if ! shopt -oq posix; then
         fi
     done
 
-    for __git_completion in \
-        /mingw64/share/git/completion/git-completion.bash \
-        /usr/share/git/completion/git-completion.bash
-    do
-        if [[ -r $__git_completion ]]; then
-            source "$__git_completion"
-            break
-        fi
-    done
+    __git_completion=/usr/share/git/completion/git-completion.bash
+    [[ -r $__git_completion ]] && source "$__git_completion"
 fi
 unset __completion_loader __git_completion
 
@@ -85,12 +72,7 @@ if declare -F _codex >/dev/null 2>&1; then
     complete -F _codex -o bashdefault -o default gpt
 fi
 
-if [[ $OSTYPE == msys* ]]; then
-    # Zero-subprocess prompt for Git Bash: user@host path ❯
-    PS1='\[\e[38;5;75m\]\u@\h\[\e[0m\] \[\e[38;5;147m\]\w\[\e[0m\] \[\e[38;5;154m\]❯\[\e[0m\] '
-else
-    PS1='\u@\h:\w\$ '
-fi
+PS1='\u@\h:\w\$ '
 
 __blesh_path="$HOME/.config/bash/vendor/blesh/ble.sh"
 if [[ -r $__blesh_path ]]; then
@@ -114,11 +96,7 @@ if [[ -r $__blesh_path ]]; then
         bleopt complete_auto_history=1
         bleopt highlight_syntax=1
         bleopt highlight_variable=
-        if [[ $OSTYPE == msys* ]]; then
-            bleopt highlight_filename=
-        else
-            bleopt highlight_filename=1
-        fi
+        bleopt highlight_filename=1
     fi
 
     # Match the restrained zsh-syntax-highlighting defaults with static faces.
@@ -144,12 +122,6 @@ if [[ -r $__blesh_path ]]; then
             syntax_glob=fg=blue \
             argument_option=none \
             auto_complete=fg=242
-
-        # Command classification is part of filename highlighting in ble.sh.
-        # In the MSYS low-latency branch, use green as the cheap fallback.
-        if [[ $OSTYPE == msys* ]]; then
-            ble-face syntax_command=fg=green
-        fi
     fi
 fi
 unset __blesh_path
@@ -159,8 +131,7 @@ if command -v zoxide >/dev/null 2>&1; then
 fi
 
 __omp_theme="$HOME/.config/oh-my-posh/powerlevel10k_modern.omp.json"
-if [[ $OSTYPE != msys* ]] && command -v oh-my-posh >/dev/null 2>&1 &&
-    [[ -r $__omp_theme ]]
+if command -v oh-my-posh >/dev/null 2>&1 && [[ -r $__omp_theme ]]
 then
     eval "$(oh-my-posh init bash --strict --config "$__omp_theme")"
 fi

@@ -18,7 +18,7 @@
 - 不再优化、测试或修复 Windows Git Bash 的 prompt、补全、语法高亮、inline history suggestion、fzf 或 ble.sh。
 - 不为 Windows 建立另一套 dotfiles、模板或安装脚本。
 - 不恢复 PowerShell 为 `laptop-rog` 的 OpenSSH 默认 shell。
-- 不删除 Git for Windows、chezmoi 程序、远端 chezmoi source 或历史备份。
+- 不删除 Git for Windows、chezmoi 程序或远端 chezmoi source。
 - 不改变 Linux Server / WSL 当前 Bash 交互功能。
 
 ## 仓库变更
@@ -60,8 +60,8 @@
 
 对 `laptop-rog` 执行以下边界明确的操作：
 
-1. 将当前 `~/.bashrc`、`~/.config/bash` 和本仓库部署的 Oh My Posh 主题复制到新的时间戳备份目录。
-2. 从 Git Bash HOME 移走这些 live 配置，使新 SSH 会话不再加载 ble.sh、补全、fzf 集成或自定义 prompt。
+1. 直接删除 Git Bash HOME 中的 `~/.bashrc` 与 `~/.config/bash`，不创建备份，使新 SSH 会话不再加载 ble.sh、补全、fzf 集成或自定义 prompt。
+2. 仅当本仓库部署的 Oh My Posh 主题没有被 PowerShell 或其他 shell 引用时才删除；存在共享引用时保留，避免误伤非 Bash 配置。
 3. 不修改现有 `.bash_profile`；它在找不到 `.bashrc` 时应保持静默。
 4. 不修改 Windows OpenSSH `DefaultShell`，新 SSH 会话仍进入 Git Bash。
 5. 保留远端 chezmoi source，仅停止后续 Windows apply；避免进行无关的破坏性清理。
@@ -81,8 +81,8 @@
 - prompt 为 Git for Windows 原生 prompt，不加载 Oh My Posh 或 ble.sh。
 - `~/.bashrc` 与 `~/.config/bash` 不再是 live 配置。
 - `ssh laptop-rog 'printf ok'` 只输出 `ok`。
-- 退役前的配置可以从时间戳备份目录恢复。
+- `~/.bashrc` 与 `~/.config/bash` 未建立备份，不能从远端备份目录恢复。
 
 ## 回滚
 
-仓库变更通过对应 Git 提交回滚。远端通过备份目录恢复 `.bashrc`、`.config/bash` 和主题文件；OpenSSH 默认 shell 未变化，无需回滚注册表。
+仓库变更可以通过对应 Git 提交回滚。远端配置按用户要求直接删除且不建立备份；如需恢复，只能重新从旧提交部署。OpenSSH 默认 shell 未变化，无需回滚注册表。

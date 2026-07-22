@@ -1,5 +1,7 @@
 # 跨平台 Bash Dotfiles 设计
 
+> **已废弃（2026-07-23）：** Windows Git Bash 已从部署目标中移除。当前决策见 [Windows Git Bash 部署目标退役设计](./2026-07-23-retire-windows-git-bash-target-design.md)。
+
 日期：2026-07-20（2026-07-21 简化修订）
 
 ## 背景

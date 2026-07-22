@@ -1,5 +1,7 @@
 # Git Bash 低延迟性能分支设计
 
+> **已废弃（2026-07-23）：** Windows Git Bash 已从部署目标中移除。当前决策见 [Windows Git Bash 部署目标退役设计](./2026-07-23-retire-windows-git-bash-target-design.md)。
+
 ## 背景
 
 本仓库继续使用一份 chezmoi source 和一份共享 `.bashrc` 管理 Linux/WSL Bash 与 Windows Git Bash。现有公共功能已经能够跨平台工作，但同一套 ble.sh 与 Oh My Posh 运行参数在 Git Bash 中产生明显延迟。
