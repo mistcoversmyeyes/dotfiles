@@ -15,6 +15,7 @@
     cmd = code --wait --diff $LOCAL $REMOTE
 [merge]
     tool = vscode-merge
+	ff = true
 [mergetool "vscode-merge"]
     cmd = code --wait $MERGED
 [i18n]
@@ -23,3 +24,11 @@
 	locale = zh_CN
 [gui]
 	encoding = utf-8
+[filter "lfs"]
+	clean = git-lfs clean -- %f
+	smudge = git-lfs smudge -- %f
+	process = git-lfs filter-process
+	required = true
+[credential "https://cnb.cool"]
+	username = cnb
+	helper = "!f() { if [ \"$1\" != get ]; then exit 0; fi; if [ -z \"${CNB_ACCESS_TOKEN:-}\" ]; then echo \"CNB_ACCESS_TOKEN is not set\" >&2; printf \"quit=1\\n\"; exit 0; fi; printf \"password=%s\\n\" \"$CNB_ACCESS_TOKEN\"; }; f"
