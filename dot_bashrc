@@ -85,7 +85,12 @@ if declare -F _codex >/dev/null 2>&1; then
     complete -F _codex -o bashdefault -o default gpt
 fi
 
-PS1='\u@\h:\w\$ '
+if [[ $OSTYPE == msys* ]]; then
+    # Zero-subprocess prompt for Git Bash: user@host path ❯
+    PS1='\[\e[38;5;75m\]\u@\h\[\e[0m\] \[\e[38;5;147m\]\w\[\e[0m\] \[\e[38;5;154m\]❯\[\e[0m\] '
+else
+    PS1='\u@\h:\w\$ '
+fi
 
 __blesh_path="$HOME/.config/bash/vendor/blesh/ble.sh"
 if [[ -r $__blesh_path ]]; then
@@ -108,9 +113,12 @@ if [[ -r $__blesh_path ]]; then
         bleopt complete_auto_complete=1
         bleopt complete_auto_history=1
         bleopt highlight_syntax=1
-        bleopt highlight_filename=1
         bleopt highlight_variable=
-
+        if [[ $OSTYPE == msys* ]]; then
+            bleopt highlight_filename=
+        else
+            bleopt highlight_filename=1
+        fi
     fi
 
     # Match the restrained zsh-syntax-highlighting defaults with static faces.
@@ -145,7 +153,9 @@ if command -v zoxide >/dev/null 2>&1; then
 fi
 
 __omp_theme="$HOME/.config/oh-my-posh/powerlevel10k_modern.omp.json"
-if command -v oh-my-posh >/dev/null 2>&1 && [[ -r $__omp_theme ]]; then
+if [[ $OSTYPE != msys* ]] && command -v oh-my-posh >/dev/null 2>&1 &&
+    [[ -r $__omp_theme ]]
+then
     eval "$(oh-my-posh init bash --strict --config "$__omp_theme")"
 fi
 unset __omp_theme
