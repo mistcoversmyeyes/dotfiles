@@ -147,8 +147,9 @@ unset __omp_theme
 if [[ -n ${BLE_VERSION:-} ]] && declare -F ble-attach >/dev/null 2>&1; then
     ble-attach
 
-    # core-complete is loaded lazily during attach and initializes the source
-    # list, so restrict it only after attach has finished.
+    # Finish the deferred completion import before overriding its source list
+    # and keymap; otherwise the lazy import resets both customizations later.
+    ble-import lib/core-complete
     _ble_complete_auto_source=(history)
 
     # Match zsh-autosuggestions: Alt+L accepts the complete gray suggestion.
