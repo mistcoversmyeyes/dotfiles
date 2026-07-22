@@ -10,6 +10,12 @@ if [[ ${__CHEZMOI_BASHRC_LOADED:-0} == 1 ]]; then
 fi
 __CHEZMOI_BASHRC_LOADED=1
 
+# Windows OpenSSH starts Git Bash without the locale initialized by Git's
+# launcher.  Keep UTF-8 input and prevent ble.sh startup warnings.
+if [[ $OSTYPE == msys* && -z ${LANG:-} ]]; then
+    export LANG=C.UTF-8
+fi
+
 HISTCONTROL=ignoreboth:erasedups
 HISTSIZE=10000
 HISTFILESIZE=20000
