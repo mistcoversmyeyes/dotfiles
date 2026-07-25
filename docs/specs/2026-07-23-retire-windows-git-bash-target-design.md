@@ -50,9 +50,9 @@
 
 以下文档在开头增加“已废弃”说明，并指向本设计：
 
-- `docs/superpowers/specs/2026-07-20-cross-platform-bash-dotfiles-design.md`
-- `docs/superpowers/specs/2026-07-22-git-bash-performance-profile-design.md`
-- `docs/superpowers/plans/2026-07-21-cross-platform-bash-dotfiles.md`
+- `docs/specs/2026-07-20-cross-platform-bash-dotfiles-design.md`
+- `docs/specs/2026-07-22-git-bash-performance-profile-design.md`
+- `docs/exec-plans/completed/2026-07-21-cross-platform-bash-dotfiles.md`
 
 历史文档不删除，以保留方案演进与远端操作记录。
 

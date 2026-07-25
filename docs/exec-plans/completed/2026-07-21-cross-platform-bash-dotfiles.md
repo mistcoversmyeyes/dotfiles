@@ -1,6 +1,6 @@
 # 跨平台 Bash Dotfiles Implementation Plan
 
-> **已废弃（2026-07-23）：** Windows Git Bash 已从部署目标中移除。当前决策见 [Windows Git Bash 部署目标退役设计](../specs/2026-07-23-retire-windows-git-bash-target-design.md)。
+> **已废弃（2026-07-23）：** Windows Git Bash 已从部署目标中移除。当前决策见 [Windows Git Bash 部署目标退役设计](../../specs/2026-07-23-retire-windows-git-bash-target-design.md)。
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -523,7 +523,7 @@ Expected: 无启动错误；`.profile` hash 不变。人工检查 inline suggest
 在计划末尾的 Execution Record 填写版本、测试命令和结果，然后提交：
 
 ```bash
-git add docs/superpowers/plans/2026-07-21-cross-platform-bash-dotfiles.md
+git add docs/exec-plans/completed/2026-07-21-cross-platform-bash-dotfiles.md
 git commit -m "test(bash): record WSL interactive verification"
 ```
 
@@ -632,7 +632,7 @@ Expected: 无启动错误。人工验证 inline suggestion、语法高亮、fzf 
 **Files:**
 - Remote registry: `HKLM\SOFTWARE\OpenSSH\DefaultShell`
 - Remote registry: `HKLM\SOFTWARE\OpenSSH\DefaultShellCommandOption`
-- Verification record: `docs/superpowers/plans/2026-07-21-cross-platform-bash-dotfiles.md`
+- Verification record: `docs/exec-plans/completed/2026-07-21-cross-platform-bash-dotfiles.md`
 
 **Interfaces:**
 - Consumes: Task 5 已通过的 Git Bash HOME。
@@ -720,7 +720,7 @@ git status --short --branch
 Expected: 全部通过；仅计划中的 Execution Record 可能待提交。填写结果后：
 
 ```bash
-git add docs/superpowers/plans/2026-07-21-cross-platform-bash-dotfiles.md
+git add docs/exec-plans/completed/2026-07-21-cross-platform-bash-dotfiles.md
 git commit -m "test(bash): record Windows SSH verification"
 git push origin main
 ```
