@@ -9,7 +9,7 @@ Host tx1
   User ubuntu
   Hostname 119.29.203.157
 
-Host local-laptop-rog
+Host laptop-rog
   User admin
   HostName 192.168.1.28
 

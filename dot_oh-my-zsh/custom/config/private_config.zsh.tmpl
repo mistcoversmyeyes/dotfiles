@@ -1,5 +1,6 @@
-{{ $cnbAccessToken := onepasswordRead "op://Dev/cnb/access_token" -}}
+{{ $cnbAccessToken := onepasswordRead "op://Dev/CNB ALL/credential" -}}
 {{- $mineruApiKey := onepasswordRead "op://Dev/mineru/api_key" -}}
+{{- $cfApiToken := onepasswordRead "op://Dev/CloudFlare API Token/credential" -}}
 {{- $zoteroApiKey := onepasswordRead "op://Dev/zotero/api_key" -}}
 {{- $zoteroLibraryId := onepasswordRead "op://Dev/zotero/library_id" -}}
 {{- $context7ApiKey := onepasswordRead "op://Dev/context7/api_key" -}}
@@ -9,9 +10,12 @@
 # env
 # =============================================================================
 
+export LANG=zh_CN.UTF-8
+
 export CNB_ACCESS_TOKEN={{ $cnbAccessToken }}
 export DRAGONOS_LOGLEVEL=4
 export MINERU_API_KEY={{ $mineruApiKey }}
+export CF_API_TOKEN={{ $cfApiToken }}
 
 export ZOTERO_API_KEY={{ $zoteroApiKey }}
 export ZOTERO_LIBRARY_ID={{ $zoteroLibraryId }}
@@ -116,6 +120,8 @@ alias gdb='gdb -q'
 alias vim='nvim'
 alias py='python3'
 alias python='python3'
+alias bat='batcat'
+alias cat='bat'
 
 alias ccli='claude'
 alias gpt='codex'
