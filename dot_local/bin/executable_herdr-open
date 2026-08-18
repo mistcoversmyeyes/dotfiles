@@ -1,0 +1,492 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+HERDR_BIN=/home/yuming/.local/bin/herdr
+WSL_EXE='C:\Windows\System32\wsl.exe'
+POWERSHELL_BIN='/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe'
+EXPLORER_BIN='/mnt/c/Windows/explorer.exe'
+WEZTERM_BIN=
+SESSION_ID=
+WORKSPACE_ID=
+PATH_HASH=
+ORIGINAL_BASENAME=
+MATCHING_PANES=()
+ATTACH_HANDOFF_DIR=
+ATTACH_SHORTCUT_PATH=
+ATTACH_HANDOFF_MARKER_PATH=
+ATTACH_HANDOFF_RETAIN=0
+WINDOWS_TEMP_DIR=
+ATTACH_NATIVE_EXIT=
+
+usage() {
+  printf 'usage: herdr-open <directory>\n'
+}
+
+die() {
+  printf 'herdr-open: %s\n' "$1" >&2
+  return 1
+}
+
+is_wsl() {
+  [[ -r /proc/sys/kernel/osrelease ]] && grep -qi microsoft /proc/sys/kernel/osrelease
+}
+
+resolve_wezterm_bin() {
+  local from_path candidate
+  from_path=$(command -v wezterm.exe 2>/dev/null || true)
+  for candidate in \
+    "$from_path" \
+    '/mnt/c/Program Files/WezTerm/wezterm.exe' \
+    '/mnt/c/Users/26677/AppData/Local/Programs/WezTerm/wezterm.exe'
+  do
+    if [[ -n "$candidate" && -f "$candidate" ]]; then
+      WEZTERM_BIN=$candidate
+      return 0
+    fi
+  done
+  die '找不到 wezterm.exe；请先安装 Windows WezTerm'
+}
+
+preflight() {
+  is_wsl || { die '只支持从 WSL 运行'; return 1; }
+  [[ ${WSL_DISTRO_NAME:-} == Ubuntu ]] || { die '当前 WSL 分发版不是 Ubuntu'; return 1; }
+  [[ $(id -un) == yuming ]] || { die '当前 WSL 用户不是 yuming'; return 1; }
+
+  local command_name
+  for command_name in realpath sha256sum flock jq timeout setsid wslpath mktemp; do
+    command -v "$command_name" >/dev/null 2>&1 || {
+      die "缺少依赖：$command_name"
+      return 1
+    }
+  done
+
+  [[ -x "$HERDR_BIN" ]] || { die "Herdr 不可执行：$HERDR_BIN"; return 1; }
+  [[ -x "$POWERSHELL_BIN" ]] || { die "Windows PowerShell 不可执行：$POWERSHELL_BIN"; return 1; }
+  [[ -x "$EXPLORER_BIN" ]] || { die "Windows Explorer 不可执行：$EXPLORER_BIN"; return 1; }
+  resolve_wezterm_bin || return 1
+  "$WEZTERM_BIN" --version >/dev/null 2>&1 || {
+    die 'Windows interop 无法执行 wezterm.exe'
+    return 1
+  }
+}
+
+canonicalize_directory() {
+  local input=$1
+  [[ -d "$input" ]] || { die "目录不存在：$input"; return 1; }
+  realpath -- "$input"
+}
+
+make_identity() {
+  local canonical=$1 slug
+  ORIGINAL_BASENAME=$(basename -- "$canonical")
+  PATH_HASH=$(printf '%s' "$canonical" | sha256sum)
+  PATH_HASH=${PATH_HASH%% *}
+
+  slug=$(printf '%s' "$ORIGINAL_BASENAME" | LC_ALL=C sed -E 's/[^A-Za-z0-9._-]+/-/g; s/^-+//; s/-+$//')
+  slug=$(printf '%s' "$slug" | LC_ALL=C cut -b 1-51)
+  [[ -n "$slug" ]] || slug=workspace
+
+  SESSION_ID="${slug}-${PATH_HASH:0:12}"
+  WORKSPACE_ID="herdr-$SESSION_ID"
+}
+
+run_wezterm() {
+  "$WEZTERM_BIN" "$@"
+}
+
+cleanup_attach_handoff() {
+  [[ -n "$ATTACH_SHORTCUT_PATH" ]] && rm -f -- "$ATTACH_SHORTCUT_PATH"
+  [[ -n "$ATTACH_HANDOFF_MARKER_PATH" ]] && rm -f -- "$ATTACH_HANDOFF_MARKER_PATH"
+  if [[ -n "$ATTACH_HANDOFF_DIR" ]]; then
+    rmdir -- "$ATTACH_HANDOFF_DIR" 2>/dev/null || true
+  fi
+  ATTACH_HANDOFF_DIR=
+  ATTACH_SHORTCUT_PATH=
+  ATTACH_HANDOFF_MARKER_PATH=
+  ATTACH_HANDOFF_RETAIN=0
+}
+
+cleanup_retained_attach_handoffs() {
+  local candidate status=0 timeout_seconds=$1
+  if [[ -z "$WINDOWS_TEMP_DIR" ]]; then
+    resolve_windows_temp_directory "$timeout_seconds" || return $?
+  fi
+  for candidate in "$WINDOWS_TEMP_DIR/herdr-open-${PATH_HASH:0:12}."??????; do
+    [[ -d "$candidate" && ! -L "$candidate" ]] || continue
+    rm -f -- "$candidate/launch.lnk" "$candidate/handoff-attempted" || status=1
+    rmdir -- "$candidate" 2>/dev/null || status=1
+  done
+  return "$status"
+}
+
+retain_attach_handoff_if_attempted() {
+  if [[ -n "$ATTACH_HANDOFF_MARKER_PATH" && -f "$ATTACH_HANDOFF_MARKER_PATH" ]]; then
+    ATTACH_HANDOFF_RETAIN=1
+    return 0
+  fi
+  cleanup_attach_handoff
+  return 1
+}
+
+cleanup_attach_handoff_on_exit() {
+  if (( ATTACH_HANDOFF_RETAIN == 1 )) \
+    || [[ -n "$ATTACH_HANDOFF_MARKER_PATH" && -f "$ATTACH_HANDOFF_MARKER_PATH" ]]; then
+    return 0
+  fi
+  cleanup_attach_handoff
+}
+
+resolve_windows_temp_directory() {
+  local output status timeout_seconds=$1
+  # shellcheck disable=SC2016
+  output=$(run_command_with_timeout "$timeout_seconds" \
+    "$POWERSHELL_BIN" -NoProfile -NonInteractive -Command \
+    '[Console]::Out.Write([IO.Path]::GetTempPath())')
+  status=$?
+  (( status == 0 )) || return "$status"
+  WINDOWS_TEMP_DIR=$(wslpath -u "$output") || return 1
+  [[ -d "$WINDOWS_TEMP_DIR" && -w "$WINDOWS_TEMP_DIR" ]]
+}
+
+prepare_attach_handoff() {
+  local status timeout_seconds=$1
+  cleanup_attach_handoff
+  if [[ -z "$WINDOWS_TEMP_DIR" ]]; then
+    resolve_windows_temp_directory "$timeout_seconds"
+    status=$?
+    (( status == 0 )) || return "$status"
+  fi
+  ATTACH_HANDOFF_DIR=$(mktemp -d "$WINDOWS_TEMP_DIR/herdr-open-${PATH_HASH:0:12}.XXXXXX") || return 1
+  ATTACH_SHORTCUT_PATH="$ATTACH_HANDOFF_DIR/launch.lnk"
+  ATTACH_HANDOFF_MARKER_PATH="$ATTACH_HANDOFF_DIR/handoff-attempted"
+  : >"$ATTACH_SHORTCUT_PATH" || {
+    cleanup_attach_handoff
+    return 1
+  }
+}
+
+run_windows_native_wezterm_attach() {
+  local deadline native_exit output payload remaining status timeout_seconds=$1 wezterm_windows
+  deadline=$((SECONDS + timeout_seconds))
+  ATTACH_NATIVE_EXIT=
+  prepare_attach_handoff "$timeout_seconds" || return $?
+  remaining=$((deadline - SECONDS))
+  (( remaining > 0 )) || return 124
+  wezterm_windows=$(wslpath -w "$WEZTERM_BIN") || return 1
+  payload=$(jq -rn \
+    --arg target "$wezterm_windows" \
+    --arg workspace "$WORKSPACE_ID" \
+    '$target + "\u0000" + $workspace | @base64') || return 1
+
+  # shellcheck disable=SC2016
+  output=$(run_command_with_timeout "$remaining" \
+    env \
+    HERDR_OPEN_LAUNCH_PAYLOAD="$payload" \
+    HERDR_OPEN_SHORTCUT_PATH="$ATTACH_SHORTCUT_PATH" \
+    HERDR_OPEN_HANDOFF_MARKER_PATH="$ATTACH_HANDOFF_MARKER_PATH" \
+    WSLENV="${WSLENV:+$WSLENV:}HERDR_OPEN_LAUNCH_PAYLOAD/w:HERDR_OPEN_SHORTCUT_PATH/p:HERDR_OPEN_HANDOFF_MARKER_PATH/p" \
+    "$POWERSHELL_BIN" -NoProfile -NonInteractive -Command '
+    $ErrorActionPreference = "Stop"
+    $decoded = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:HERDR_OPEN_LAUNCH_PAYLOAD))
+    $parts = $decoded.Split([char]0)
+    if ($parts.Count -ne 2) { throw "invalid launcher payload" }
+    $target = $parts[0]
+    $workspace = $parts[1]
+    if (-not (Test-Path -LiteralPath $target -PathType Leaf)) { throw "wezterm target missing" }
+    if ($workspace -notmatch "^[A-Za-z0-9._-]+$") { throw "invalid workspace" }
+    if ($null -eq (Get-Process explorer -ErrorAction SilentlyContinue)) { throw "Explorer is not running" }
+
+    $shortcutPath = $env:HERDR_OPEN_SHORTCUT_PATH
+    $markerPath = $env:HERDR_OPEN_HANDOFF_MARKER_PATH
+    $shell = New-Object -ComObject WScript.Shell
+    $shortcut = $shell.CreateShortcut($shortcutPath)
+    $shortcut.TargetPath = $target
+    $shortcut.Arguments = "start --domain unix --attach --workspace " + $workspace
+    $shortcut.WorkingDirectory = Split-Path -Parent $target
+    $shortcut.Save()
+    if (-not (Test-Path -LiteralPath $shortcutPath -PathType Leaf)) { throw "shortcut creation failed" }
+
+    [IO.File]::WriteAllText($markerPath, "attempted")
+    & "$env:WINDIR\explorer.exe" $shortcutPath | Out-Null
+    $nativeExit = $LASTEXITCODE
+    [pscustomobject]@{
+      handoff_attempted = $true
+      native_exit = $nativeExit
+    } | ConvertTo-Json -Compress
+  ')
+  status=$?
+  (( status == 0 )) || return "$status"
+  jq -e 'type == "object" and .handoff_attempted == true and (.native_exit | type == "number")' \
+    >/dev/null 2>&1 <<<"$output" || return 1
+  native_exit=$(jq -r '.native_exit' <<<"$output") || return 1
+  ATTACH_NATIVE_EXIT=$native_exit
+  (( native_exit == 0 )) || return 1
+}
+
+run_command_with_timeout() {
+  local timeout_seconds=$1
+  shift
+  (( timeout_seconds > 0 )) || return 124
+  # shellcheck disable=SC2016
+  timeout "$timeout_seconds" "$BASH" -c '
+    child=
+    terminate() {
+      trap - TERM
+      if [[ -n $child ]]; then
+        kill -KILL -- "-$child" 2>/dev/null || kill -KILL "$child" 2>/dev/null || true
+        wait "$child" 2>/dev/null || true
+      fi
+      exit 124
+    }
+    trap terminate TERM
+    setsid "$@" &
+    child=$!
+    wait "$child"
+  ' bash "$@"
+}
+
+run_wezterm_with_timeout() {
+  local timeout_seconds=$1
+  shift
+  run_command_with_timeout "$timeout_seconds" "$WEZTERM_BIN" "$@"
+}
+
+query_panes() {
+  local output status timeout_seconds=${1:-}
+  if [[ -n "$timeout_seconds" ]]; then
+    output=$(run_wezterm_with_timeout "$timeout_seconds" cli --prefer-mux list --format json)
+  else
+    output=$(run_wezterm cli --prefer-mux list --format json)
+  fi
+  status=$?
+  (( status == 124 )) && return 124
+  (( status == 0 )) || {
+    die '无法查询 WezTerm pane；为避免重复窗口，本次不创建窗口'
+    return 1
+  }
+  jq -e 'type == "array" and all(.[]; (.workspace | type == "string") and (.pane_id | type == "number") and (.size.dpi | type == "number"))' \
+    >/dev/null 2>&1 <<<"$output" || {
+      die 'wezterm cli list 返回了无效 JSON；为避免重复窗口，本次不创建窗口'
+      return 1
+    }
+  printf '%s\n' "$output"
+}
+
+query_clients() {
+  local timeout_seconds=${1:-} output status
+  if [[ -n "$timeout_seconds" ]]; then
+    output=$(run_wezterm_with_timeout "$timeout_seconds" cli --prefer-mux list-clients --format json)
+  else
+    output=$(run_wezterm cli --prefer-mux list-clients --format json)
+  fi
+  status=$?
+  (( status == 124 )) && return 124
+  (( status == 0 )) || {
+    die '无法查询 WezTerm GUI client；为避免重复窗口，本次不创建窗口'
+    return 1
+  }
+  jq -e 'type == "array" and all(.[]; type == "object" and has("focused_pane_id") and (.focused_pane_id == null or (.focused_pane_id | type == "number")))' \
+    >/dev/null 2>&1 <<<"$output" || {
+      die 'wezterm cli list-clients 返回了无效 JSON；为避免重复窗口，本次不创建窗口'
+      return 1
+    }
+  printf '%s\n' "$output"
+}
+
+client_focuses_pane() {
+  local json=$1 pane_id=$2
+  jq -e --argjson pane_id "$pane_id" \
+    'any(.[]; .focused_pane_id == $pane_id)' <<<"$json" >/dev/null 2>&1
+}
+
+load_matching_panes() {
+  local json=$1
+  mapfile -t MATCHING_PANES < <(
+    jq -r --arg workspace "$WORKSPACE_ID" \
+      '.[] | select(.workspace == $workspace) | .pane_id' <<<"$json"
+  )
+}
+
+activate_existing() {
+  local canonical=$1 pane_id=$2
+  printf 'herdr-open: 该目录的 Herdr 窗口已经存在，已请求激活：%s\n' "$canonical"
+  run_wezterm cli --prefer-mux activate-pane --pane-id "$pane_id" || {
+    die "窗口存在，但 WezTerm 激活请求失败：$canonical"
+    return 1
+  }
+}
+
+lock_timeout_seconds() {
+  printf '10\n'
+}
+
+registration_timeout_seconds() {
+  printf '10\n'
+}
+
+registration_timeout() {
+  die "等待 WezTerm workspace 注册超时：$WORKSPACE_ID；禁止补开第二个窗口"
+}
+
+spawn_and_register() {
+  local attach_status=0 canonical=$1 clients json deadline pane_id spawn_output title remaining status
+  deadline=$((SECONDS + $(registration_timeout_seconds)))
+  remaining=$((deadline - SECONDS))
+  cleanup_retained_attach_handoffs "$remaining" || {
+    die '无法清理已结束的 Windows-native handoff；禁止创建窗口'
+    return 1
+  }
+  remaining=$((deadline - SECONDS))
+  (( remaining > 0 )) || { registration_timeout; return 1; }
+  spawn_output=$(run_wezterm_with_timeout "$remaining" \
+    cli --prefer-mux spawn --new-window --workspace "$WORKSPACE_ID" \
+    -- \
+    "$WSL_EXE" \
+    -d Ubuntu \
+    --cd "$canonical" \
+    --exec "$HERDR_BIN" \
+    --session "$SESSION_ID")
+  status=$?
+  (( status == 124 )) && { registration_timeout; return 1; }
+  (( status == 0 )) || {
+    die 'WezTerm mux pane 创建请求失败'
+    return 1
+  }
+  [[ "$spawn_output" =~ ^[0-9]+$ ]] || {
+    die 'WezTerm mux pane 创建请求返回了无效 pane ID'
+    return 1
+  }
+  pane_id=$spawn_output
+
+  remaining=$((deadline - SECONDS))
+  (( remaining > 0 )) || { registration_timeout; return 1; }
+  run_windows_native_wezterm_attach "$remaining"
+  status=$?
+  if (( status != 0 )); then
+    if (( status == 124 )); then
+      retain_attach_handoff_if_attempted || {
+        run_wezterm cli --prefer-mux kill-pane --pane-id "$pane_id" >/dev/null 2>&1 || true
+      }
+      registration_timeout
+      return 1
+    fi
+    if [[ ! -f "$ATTACH_HANDOFF_MARKER_PATH" ]]; then
+      run_wezterm cli --prefer-mux kill-pane --pane-id "$pane_id" >/dev/null 2>&1 || true
+      cleanup_attach_handoff
+      die 'Windows-native WezTerm GUI 启动请求失败'
+      return 1
+    fi
+    attach_status=$status
+  fi
+
+  while (( SECONDS < deadline )); do
+    remaining=$((deadline - SECONDS))
+    json=$(query_panes "$remaining")
+    status=$?
+    if (( status == 124 )); then
+      retain_attach_handoff_if_attempted || true
+      registration_timeout
+      return 1
+    fi
+    if (( status != 0 )); then
+      retain_attach_handoff_if_attempted || true
+      return 1
+    fi
+    load_matching_panes "$json"
+    case ${#MATCHING_PANES[@]} in
+      0)
+        sleep 0.1
+        ;;
+      1)
+        clients=$(query_clients "$remaining")
+        status=$?
+        if (( status == 124 )); then
+          retain_attach_handoff_if_attempted || true
+          registration_timeout
+          return 1
+        fi
+        if (( status != 0 )); then
+          retain_attach_handoff_if_attempted || true
+          return 1
+        fi
+        client_focuses_pane "$clients" "${MATCHING_PANES[0]}" || {
+          sleep 0.1
+          continue
+        }
+        title="Herdr — $ORIGINAL_BASENAME"
+        run_wezterm cli --prefer-mux set-window-title --pane-id "${MATCHING_PANES[0]}" "$title" || {
+          cleanup_attach_handoff
+          die '窗口已注册，但设置窗口标题失败；禁止补开第二个窗口'
+          return 1
+        }
+        cleanup_attach_handoff
+        return 0
+        ;;
+      *)
+        retain_attach_handoff_if_attempted || true
+        die "发现多个 WezTerm pane 使用 workspace $WORKSPACE_ID；禁止继续创建"
+        return 1
+        ;;
+    esac
+  done
+
+  retain_attach_handoff_if_attempted || true
+  if (( attach_status != 0 )); then
+    die "Windows-native WezTerm GUI 请求返回 ${ATTACH_NATIVE_EXIT:-未知状态}，且在注册期限内未获 exact pane/client acceptance；workspace 已保留以禁止补开"
+    return 1
+  fi
+  registration_timeout
+}
+
+open_locked() (
+  local canonical=$1 clients json lock_file lock_fd
+  trap cleanup_attach_handoff_on_exit EXIT
+  lock_file="/tmp/herdr-open-$PATH_HASH.lock"
+  exec {lock_fd}>"$lock_file"
+  flock -w "$(lock_timeout_seconds)" "$lock_fd" || {
+    die "等待目录启动锁超时：$canonical；禁止补开第二个窗口"
+    return 1
+  }
+
+  json=$(query_panes) || return 1
+  load_matching_panes "$json"
+  case ${#MATCHING_PANES[@]} in
+    0)
+      spawn_and_register "$canonical"
+      ;;
+    1)
+      clients=$(query_clients) || return 1
+      client_focuses_pane "$clients" "${MATCHING_PANES[0]}" || {
+        die "WezTerm workspace $WORKSPACE_ID 已存在但 GUI 尚不可查询；禁止补开第二个窗口"
+        return 1
+      }
+      cleanup_retained_attach_handoffs "$(registration_timeout_seconds)" || {
+        die '无法清理已接受的 Windows-native handoff；禁止继续激活'
+        return 1
+      }
+      activate_existing "$canonical" "${MATCHING_PANES[0]}"
+      ;;
+    *)
+      die "发现多个 WezTerm pane 使用 workspace $WORKSPACE_ID；禁止继续创建"
+      return 1
+      ;;
+  esac
+)
+
+main() {
+  if (( $# != 1 )); then
+    usage >&2
+    return 64
+  fi
+
+  preflight || return 1
+
+  local canonical
+  canonical=$(canonicalize_directory "$1") || return 1
+  make_identity "$canonical"
+  open_locked "$canonical"
+}
+
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+  main "$@"
+fi
