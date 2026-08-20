@@ -1,0 +1,76 @@
+param([Parameter(Mandatory = $true)][string]$HelperPath)
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+
+function Assert-Equal($Expected, $Actual, [string]$Label) {
+  if ($Expected -ne $Actual) {
+    throw "$Label expected <$Expected>, got <$Actual>"
+  }
+}
+
+function Assert-Throws([scriptblock]$Action, [string]$Label) {
+  try {
+    & $Action
+  } catch {
+    return
+  }
+  throw "$Label expected an exception"
+}
+
+if (-not (Test-Path -LiteralPath $HelperPath -PathType Leaf)) {
+  throw "helper missing: $HelperPath"
+}
+. $HelperPath -LibraryOnly
+
+$cases = @(
+  @{ Name = 'absent'; Processes = @(); Windows = @(); Expected = 'absent' },
+  @{ Name = 'launching'; Processes = @(@{ pid = 11 }); Windows = @(); Expected = 'launching' },
+  @{ Name = 'active'; Processes = @(@{ pid = 11 }); Windows = @(@{ pid = 11; hwnd = 21 }); Expected = 'active' },
+  @{ Name = 'orphan-class'; Processes = @(); Windows = @(@{ pid = 99; hwnd = 29 }); Expected = 'abnormal' },
+  @{ Name = 'duplicate-process'; Processes = @(@{ pid = 11 }, @{ pid = 12 }); Windows = @(); Expected = 'abnormal' },
+  @{ Name = 'duplicate-window'; Processes = @(@{ pid = 11 }); Windows = @(@{ pid = 11; hwnd = 21 }, @{ pid = 11; hwnd = 22 }); Expected = 'abnormal' }
+)
+foreach ($case in $cases) {
+  $state = Resolve-HerdrWindowState -Processes $case.Processes -Windows $case.Windows
+  Assert-Equal $case.Expected $state.kind $case.Name
+}
+
+$argv = @(
+  'start', '--always-new-process', '--no-auto-connect',
+  '--class', 'herdr-a1b2c3d4e5f6', '--workspace', 'herdr-project-a1b2c3d4e5f6', '--',
+  'C:\Windows\System32\wsl.exe', '-d', 'Ubuntu', '--cd',
+  '/mnt/c/Users/26677/项目 space''quote"tail\end', '--exec',
+  '/home/yuming/.local/bin/herdr', '--session', 'project-a1b2c3d4e5f6'
+)
+$roundTrip = Split-WindowsCommandLine (Join-WindowsCommandLine $argv)
+Assert-Equal ($argv -join "`0") ($roundTrip -join "`0") 'CommandLineToArgvW round trip'
+
+$invalidJson = '{"schema_version":2,"action":"open"}'
+$invalidPayload = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($invalidJson))
+$invalidOutput = & "$PSHOME\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass `
+  -File $HelperPath -PayloadBase64 $invalidPayload
+Assert-Equal 70 $LASTEXITCODE 'invalid payload exit'
+$invalidResult = $invalidOutput | ConvertFrom-Json
+Assert-Equal 'error' $invalidResult.outcome 'invalid payload outcome'
+Assert-Equal 'query_failed' $invalidResult.code 'invalid payload code'
+
+$validPayload = [pscustomobject]@{
+  schema_version = 1
+  action = 'open'
+  window_class = 'herdr-cf6297e82dd8'
+  workspace = 'herdr-chezmoi-cf6297e82dd8'
+  title = 'Herdr — chezmoi'
+  wezterm_gui = 'C:\Program Files\WezTerm\wezterm-gui.exe'
+  wsl_exe = 'C:\Windows\System32\wsl.exe'
+  distro = 'Ubuntu'
+  directory = '/mnt/c/Users/26677/.local/share/chezmoi'
+  herdr_bin = '/home/yuming/.local/bin/herdr'
+  session_id = 'chezmoi-cf6297e82dd8'
+  registration_timeout_ms = 10000
+}
+Test-HerdrPayload $validPayload
+$validPayload.session_id = ('a' * 52) + '-cf6297e82dd8'
+$validPayload.workspace = "herdr-$($validPayload.session_id)"
+Assert-Throws { Test-HerdrPayload $validPayload } '65-byte session_id'
+
+Write-Output 'HERDR_WINDOWS_CONTROLLER_TESTS_OK'
