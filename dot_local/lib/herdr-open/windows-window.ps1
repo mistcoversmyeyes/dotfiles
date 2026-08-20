@@ -178,8 +178,10 @@ function Get-HerdrProcessCandidates($Payload) {
   $processes = @(Get-CimInstance Win32_Process -Filter "Name='wezterm-gui.exe'")
   foreach ($process in $processes) {
     if ([string]::IsNullOrEmpty([string]$process.ExecutablePath) -or
-        [string]::IsNullOrEmpty([string]$process.CommandLine) -or
-        -not [string]::Equals(
+        [string]::IsNullOrEmpty([string]$process.CommandLine)) {
+      throw "wezterm-gui.exe process metadata is unavailable for PID $($process.ProcessId)"
+    }
+    if (-not [string]::Equals(
           [string]$process.ExecutablePath,
           [string]$Payload.wezterm_gui,
           [StringComparison]::OrdinalIgnoreCase

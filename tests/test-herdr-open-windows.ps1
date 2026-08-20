@@ -69,6 +69,63 @@ $validPayload = [pscustomobject]@{
   registration_timeout_ms = 10000
 }
 Test-HerdrPayload $validPayload
+
+$probePayload = [Convert]::ToBase64String(
+  [Text.Encoding]::UTF8.GetBytes(($validPayload | ConvertTo-Json -Compress))
+)
+$probeScriptTemplate = @'
+. '__HELPER__' -LibraryOnly
+$recordJson = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('__RECORD__'))
+$record = $recordJson | ConvertFrom-Json
+function Get-CimInstance {
+  param([string]$ClassName, [string]$Filter)
+  return $record
+}
+function Get-HerdrTopLevelWindows {
+  param([string]$Class)
+  return @()
+}
+function Start-Process {
+  param($FilePath, $ArgumentList, [switch]$PassThru)
+  throw 'START_PROCESS_REACHED'
+}
+$json = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('__PAYLOAD__'))
+$payload = $json | ConvertFrom-Json
+Invoke-HerdrWindowTransaction $payload
+'@
+$metadataCases = @(
+  @{
+    Name = 'missing executable path'
+    Record = [pscustomobject]@{
+      ProcessId = 4242
+      ExecutablePath = $null
+      CommandLine = 'wezterm-gui.exe start'
+    }
+  },
+  @{
+    Name = 'missing command line'
+    Record = [pscustomobject]@{
+      ProcessId = 4242
+      ExecutablePath = 'C:\Program Files\WezTerm\wezterm-gui.exe'
+      CommandLine = $null
+    }
+  }
+)
+foreach ($metadataCase in $metadataCases) {
+  $recordPayload = [Convert]::ToBase64String(
+    [Text.Encoding]::UTF8.GetBytes(($metadataCase.Record | ConvertTo-Json -Compress))
+  )
+  $probeScript = $probeScriptTemplate.Replace('__HELPER__', $HelperPath.Replace("'", "''"))
+  $probeScript = $probeScript.Replace('__PAYLOAD__', $probePayload)
+  $probeScript = $probeScript.Replace('__RECORD__', $recordPayload)
+  $probeOutput = & "$PSHOME\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass `
+    -Command $probeScript
+  Assert-Equal 70 $LASTEXITCODE "$($metadataCase.Name) exit"
+  $probeResult = $probeOutput | ConvertFrom-Json
+  Assert-Equal 'error' $probeResult.outcome "$($metadataCase.Name) outcome"
+  Assert-Equal 'query_failed' $probeResult.code "$($metadataCase.Name) code"
+}
+
 $validPayload.session_id = ('a' * 52) + '-cf6297e82dd8'
 $validPayload.workspace = "herdr-$($validPayload.session_id)"
 Assert-Throws { Test-HerdrPayload $validPayload } '65-byte session_id'
