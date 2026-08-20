@@ -6,7 +6,7 @@
 
 **Architecture:** Bash 入口只负责路径规范化、确定性身份、每目录锁、全局 Windows interop 锁和结果呈现；一个由 chezmoi 部署到 WSL 的固定 PowerShell helper 在单次 Windows 调用内完成健康检查、进程/顶层窗口枚举、已有窗口恢复置前、新 GUI 启动和 HWND 注册等待。Herdr named session 是唯一持久状态；WezTerm workspace 仅作为诊断参数，任何 mux pane、GUI socket 或 `wezterm cli` 结果都不参与窗口查重。
 
-**Tech Stack:** Bash 5、PowerShell 5.1、Win32 User32/Shell32 P/Invoke、CIM 只读进程查询、jq、coreutils、util-linux `flock`、shellcheck、chezmoi 2.66.1、Herdr 0.8.0、WezTerm stable `20240203-110809-5046fc22`。
+**Tech Stack:** Bash 5、PowerShell 5.1、Win32 User32/Shell32 P/Invoke、CIM 只读进程查询、jq、coreutils、util-linux `flock`、shellcheck、chezmoi 2.66.1、Herdr 0.8.2、WezTerm stable `20240203-110809-5046fc22`。
 
 **Spec:** `docs/specs/2026-08-17-herdr-wezterm-cli-launcher-design.md`
 
@@ -882,7 +882,7 @@ git diff --check
 git status --short --branch
 ```
 
-Expected: all automated checks pass；除本计划的 progress/verification edits 外没有未提交 implementation/config 变更。若 product debt tracker 被更新，它必须与真实 OSC 证据一起提交。
+Expected: all automated checks pass；除本计划的 progress/verification、accepted technical-debt tracker 与 design limitation edits 外没有未提交 implementation/config 变更。
 
 - [x] **Step 4: 归档计划并提交证据**
 
@@ -891,12 +891,13 @@ git mv \
   docs/exec-plans/active/2026-08-17-herdr-wezterm-cli-launcher.md \
   docs/exec-plans/completed/2026-08-17-herdr-wezterm-cli-launcher.md
 git add docs/exec-plans/completed/2026-08-17-herdr-wezterm-cli-launcher.md \
-  docs/exec-plans/product-debt-tracker.md
+  docs/exec-plans/tech-debt-tracker.md \
+  docs/specs/2026-08-17-herdr-wezterm-cli-launcher-design.md
 git commit -m "docs(plan): complete herdr Win32 launcher rollout"
 git status --short --branch
 ```
 
-Expected: plan 位于 `completed/`；工作树 clean。停止在 topic branch，等待用户单独授权 push 或 merge。
+Expected: plan 位于 `completed/`；提交包含 completed plan、technical-debt tracker 与 design spec 三个实际文档路径；工作树 clean。停止在 topic branch，等待用户单独授权 push 或 merge。
 
 ## Verification Record
 
@@ -906,6 +907,7 @@ Expected: plan 位于 `completed/`；工作树 clean。停止在 topic branch，
 - 用户对 OSC 修复的原话：“我这边显示没有问题了，应该是修复了”。Herdr 0.8.2 的两次真实 pane read 均未出现 palette index、`rgb:` 或截断 OSC 残片；OSC blocker 已解除。
 - 用户对正式入口的原话：“可以了，只是目前这个tab快捷键没有办法切换标签页”。这接受除 direct Tab 快捷键外的现场核心工作流；该缺陷已记录为 `TD-2026-08-20-01`，可靠退路是 `prefix+n` / `prefix+p`。
 - 用户随后明确接受以该残余技术债结束当前 spec。此接受不把 direct `Ctrl+Tab` / `Ctrl+Shift+Tab` 标为通过，也不把未执行的计划探针改写为已执行。
+- 用户最终裁决（2026-08-21）：“算了，能用就别改了，将其记为技术债然后结束当前轮次迭代。”因此 lifecycle review 的两个实现风险分别以 `TD-2026-08-21-01` 和 `TD-2026-08-21-02` 接受并延后，本轮不修改实现。
 
 ### 已通过的自动与静态证据
 
@@ -931,8 +933,10 @@ Expected: plan 位于 `completed/`；工作树 clean。停止在 topic branch，
 - 因早期 OSC blocker，原计划的五次 PID→HWND registration、同目录并发 Start-Process 计数、CS229 现场窗口、foreground accepted/denied 与独立错误窗口 probe 未继续执行。
 - 最终用户验收没有附带上述逐项 PID/HWND/elapsed 数据；这些历史缺口在用户明确接受残余技术债并结束 spec 的裁决下作为 verification limitation 保留，不予伪造。
 - direct Tab 故障的只读诊断确认：正式 WSL 启动路径未传递 WezTerm host-detection 环境，外部配置未启用 Kitty keyboard protocol；legacy `Ctrl+Shift+Tab` 编码 `CSI 1;5Z` 不被 Herdr 0.8.2 parser 接受。用户原话未区分两个 direct chord，故二者均不标为已通过。
+- Lifecycle read-only implementation review 在 `68560cd` 快照上的原 verdict 为 `REJECT`：正常 Herdr named-session/pane persistence 属于有明确 stop/delete 边界的设计行为；但精确匹配 WezTerm PID 在 registration deadline 后仍无可见 HWND 时，代码可持续返回 `launching` 并永久 veto replacement（`TD-2026-08-21-01`）。最终 Windows snapshot 没有匹配 `wezterm-gui.exe`，因此这是 code-reachable risk，不是 active leaked GUI 的现场复现；用户已明确接受将其延后，而非推翻 review 结论。
+- 同一 review 未发现 lock-order cycle、永久 waiter 或已证明的 lock leak；10 秒 acquisition wait 短于合法最长 15 秒 controller critical section，只构成有界 false-timeout/starvation 风险（`TD-2026-08-21-02`）。正常已观察 registration 约 1–2 秒，未观察到用户可见 occurrence。
 - 未修改 launcher、zsh、Herdr/WezTerm/Windows Terminal 配置；未发送 synthetic keystrokes，未创建或关闭 GUI，未 stop/delete named session。
 
 ### 归档裁决
 
-Step 1 按用户总体接受与明确 close-spec 裁决完成，保留 `TD-2026-08-20-01`；Step 2 如实记录；Step 3 在文档编辑后完整重跑；Step 4 将本计划移入 `completed/` 并以原子文档提交归档。规格索引继续使用 `Current`：仓库的 `Current` 表示当前有效设计，并非 active execution plan 状态，因此无需改为不存在的 completed spec 状态。
+Step 1 按用户总体接受与明确 close-spec 裁决完成，保留 `TD-2026-08-20-01`、`TD-2026-08-21-01` 与 `TD-2026-08-21-02`；Step 2 如实记录；Step 3 在文档编辑后完整重跑；Step 4 将本计划移入 `completed/` 并以原子文档提交归档。规格索引继续使用 `Current`：仓库的 `Current` 表示当前有效设计，并非 active execution plan 状态，因此无需改为不存在的 completed spec 状态。
