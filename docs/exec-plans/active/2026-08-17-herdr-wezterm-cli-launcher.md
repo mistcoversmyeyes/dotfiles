@@ -1,1000 +1,900 @@
-# Herdr 专用 WezTerm 与目录级 CLI 启动器实施计划
+# Herdr 目录级 Win32 窗口启动器实施计划
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 安装并配置一个只承载 Herdr 的 Windows WezTerm，同时从 WSL 提供 `herdr-open <directory>`，保证一个规范化目录只对应一个 WezTerm 窗口和一个 Herdr named session。
+**Goal:** 把现有 mux-first `herdr-open` 替换为 Win32 窗口控制器，使一个规范目录确定性对应一个持久 Herdr named session，并且该 session 同一时间最多拥有一个独立 WezTerm GUI 窗口。
 
-**Architecture:** WSL Bash 启动器负责路径规范化、确定性 ID、`flock` 并发控制以及 WezTerm mux 查询；WezTerm 只提供 Windows 窗口、渲染、输入和剪贴板；Herdr named session 是实际的持久化与隔离边界。Herdr 配置和启动器由当前 Linux/WSL chezmoi source 管理，Windows `%USERPROFILE%\.wezterm.lua` 直接部署但不进入 chezmoi target。
+**Architecture:** Bash 入口只负责路径规范化、确定性身份、每目录锁、全局 Windows interop 锁和结果呈现；一个由 chezmoi 部署到 WSL 的固定 PowerShell helper 在单次 Windows 调用内完成健康检查、进程/顶层窗口枚举、已有窗口恢复置前、新 GUI 启动和 HWND 注册等待。Herdr named session 是唯一持久状态；WezTerm workspace 仅作为诊断参数，任何 mux pane、GUI socket 或 `wezterm cli` 结果都不参与窗口查重。
 
-**Tech Stack:** Bash 5、coreutils、util-linux `flock`、jq、shellcheck、chezmoi 2.66.1、Herdr 0.8.0、WezTerm stable `20240203-110809-5046fc22`、Windows Package Manager 1.11。
+**Tech Stack:** Bash 5、PowerShell 5.1、Win32 User32/Shell32 P/Invoke、CIM 只读进程查询、jq、coreutils、util-linux `flock`、shellcheck、chezmoi 2.66.1、Herdr 0.8.0、WezTerm stable `20240203-110809-5046fc22`。
+
+**Spec:** `docs/specs/2026-08-17-herdr-wezterm-cli-launcher-design.md`
 
 ## Global Constraints
 
-- 权威设计是 `docs/specs/2026-08-17-herdr-wezterm-cli-launcher-design.md`。
 - 当前仓库只 apply 到 Linux Server / WSL；Windows（包括 Git Bash）继续被 `.chezmoiignore` 全量排除。
 - WSL 分发版固定为 `Ubuntu`，用户固定为 `yuming`，Herdr 固定路径为 `/home/yuming/.local/bin/herdr`。
-- `herdr-open` 始终使用调用者传入目录的 `realpath` 结果，不提升到 Git root。
-- 一个规范路径确定性映射到一个 Herdr session ID 和一个 `herdr-<session-id>` WezTerm workspace ID，不建立永久映射数据库。
-- 同一目录串行启动，不同目录并行；锁等待和窗口注册各自最多 10 秒，超时禁止补开第二个窗口。
-- 已有 workspace 只激活；重复 workspace、无效 JSON 或未知 WezTerm 查询失败都禁止新建窗口。
-- `activate-pane` 不承诺跨 Windows 虚拟桌面切换，不实现 HWND 或虚拟桌面辅助程序。
-- Herdr/WSL 非零退出时保留错误窗口，不自动重启、杀进程或替换窗口。
-- Windows `.wezterm.lua` 不提交到仓库；复制前若目标已存在，必须保留带时间戳的同目录备份。
-- 不执行 `herdr session stop/delete`，不删除任何已有 session、socket、日志或恢复状态。
-- 不修改 Windows Terminal `settings.json`。
-- 不 push、不 merge；这两项仍需用户明确授权。
+- Windows WezTerm 固定为 stable `20240203-110809-5046fc22`；GUI 可执行文件固定解析为已安装目录中的 `wezterm-gui.exe`。
+- `herdr-open` 接受且只接受一个已经存在的目录，始终使用该目录的 `realpath`，不提升到 Git root。
+- 第一版不额外统一 `/mnt/c` 路径字母大小写；使用正常 WSL shell 补全产生的路径，符号链接按 `realpath` 指向同一身份。
+- 一个规范目录确定性映射到一个 Herdr session ID、`herdr-<12-hex>` Win32 class 和诊断用 WezTerm workspace；不建立持久映射数据库。
+- Herdr named session 存在但没有匹配 GUI 进程/窗口时，必须启动新 GUI 并把同一 `--session` 传给 Herdr。
+- 匹配 GUI 已活跃或正在注册 HWND 时，禁止启动第二个 GUI；多个匹配对象或查询失败时 fail closed。
+- 每个活跃 Herdr 窗口必须使用独立 `wezterm-gui.exe --always-new-process --no-auto-connect` 进程。
+- 目录锁与 HWND 注册等待各自最多 10 秒；锁顺序固定为目录锁在前、全局 Windows interop 锁在后。
+- 所有 Windows interop 子调用串行；PowerShell helper 的一次事务持有全局 interop 锁直至返回。
+- Windows 拒绝 `SetForegroundWindow` 时报告窗口已存在和置前未确认，返回非零，禁止补开窗口。
+- Herdr/WSL 非零退出时由 `CloseOnCleanExit` 保留窗口；启动器不自动重启、杀进程或替换窗口。
+- Windows `.wezterm.lua` 不进入 Git 或 chezmoi target；修改前必须创建带时间戳备份。
+- 不执行 `herdr session stop/delete`，不删除任何 Herdr session、socket、日志或恢复状态。
+- 新 launcher 未通过候选目录真实环境验收前，不得覆盖 `~/.local/bin/herdr-open`。
+- 不修改 Windows Terminal `settings.json`，不实现跨虚拟桌面切换，不 push、不 merge。
 
 ## File Map
 
-- Create: `dot_config/herdr/config.toml` — Herdr 全局 UI 与双绑定快捷键。
-- Create: `dot_local/bin/executable_herdr-open` — WSL CLI 唯一受支持的目录启动入口。
-- Create: `tests/verify-herdr-config.sh` — Herdr TOML 结构、官方校验器和 chezmoi 渲染验证。
-- Create: `tests/test-herdr-open.sh` — 启动器的路径、ID、查重、异常查询、注册、标题、锁和超时测试。
-- External create/backup: `C:\Users\26677\.wezterm.lua` — 不进入 Git 和 chezmoi target 的 Windows 宿主配置。
-- Update during execution: `docs/exec-plans/active/2026-08-17-herdr-wezterm-cli-launcher.md` — 勾选步骤并记录真实验证结果；人工验收后移动到 `completed/`。
+- Create: `dot_local/lib/herdr-open/windows-window.ps1` — 固定的 Windows 事务、Win32 P/Invoke、进程命令行解析和结构化 JSON 结果。
+- Create: `tests/test-herdr-open-windows.ps1` — PowerShell 纯函数、fixture 分类、argv round-trip 和结果 schema 测试。
+- Rewrite: `dot_local/bin/executable_herdr-open` — WSL CLI、确定性身份、两级锁、payload 编码和结果呈现。
+- Rewrite: `tests/test-herdr-open.sh` — Bash 路径/身份/锁/JSON 协议测试，删除全部 mux-first mock。
+- Preserve: `dot_config/herdr/config.toml`、`tests/verify-herdr-config.sh` — 已通过验证的 Herdr 快捷键配置，不在本轮改写。
+- External modify/backup: `C:\Users\26677\.wezterm.lua` — 删除动态 title handler，继续保留宿主尺寸、字体、剪贴板键和 `CloseOnCleanExit`。
+- Update during execution: `docs/exec-plans/active/2026-08-17-herdr-wezterm-cli-launcher.md` — 勾选步骤并记录真实证据；最终验收后移动到 `completed/`。
 
-## Verified Upstream Facts
+## Stable Controller Contract
 
-- Herdr 0.8.0 的一个 action 可使用字符串数组保留多个快捷键；官方示例明确同时配置 prefix 和直接按键：[Herdr configuration](https://herdr.dev/docs/configuration/#keybindings)。本机目标 TOML 已用 `herdr config check` 验证为 `config: ok`。
-- WezTerm stable 支持 `disable_default_key_bindings`、`CloseOnCleanExit`、JSON `cli list`、`activate-pane --pane-id` 和 `set-window-title --pane-id`：[default keys](https://wezterm.org/config/default-keys.html)、[exit behavior](https://wezterm.org/config/lua/config/exit_behavior.html)、[CLI list](https://wezterm.org/cli/cli/list.html)、[set-window-title](https://wezterm.org/cli/cli/set-window-title.html)。
-- `wezterm start` 不加 `--always-new-process` 时会委托已有 GUI 创建新窗口；`--workspace` 指定可查询的 mux workspace：[wezterm start](https://wezterm.org/cli/start.html)。
+Bash 使用 UTF-8 JSON 构造 payload，再以 base64 ASCII 参数传给 PowerShell helper。payload schema 固定为：
+
+```json
+{
+  "schema_version": 1,
+  "action": "open",
+  "window_class": "herdr-cf6297e82dd8",
+  "workspace": "herdr-chezmoi-cf6297e82dd8",
+  "title": "Herdr — chezmoi",
+  "wezterm_gui": "C:\\Program Files\\WezTerm\\wezterm-gui.exe",
+  "wsl_exe": "C:\\Windows\\System32\\wsl.exe",
+  "distro": "Ubuntu",
+  "directory": "/mnt/c/Users/26677/.local/share/chezmoi",
+  "herdr_bin": "/home/yuming/.local/bin/herdr",
+  "session_id": "chezmoi-cf6297e82dd8",
+  "registration_timeout_ms": 10000
+}
+```
+
+PowerShell stdout 必须只有一行 JSON：
+
+```json
+{
+  "schema_version": 1,
+  "outcome": "launched",
+  "code": "window_registered",
+  "pid": 1234,
+  "hwnd": 5678,
+  "foreground": true,
+  "title_set": true,
+  "elapsed_ms": 742,
+  "message": ""
+}
+```
+
+允许的结果和进程退出码：
+
+| Exit | `outcome` | `code` | 含义 |
+|---:|---|---|---|
+| 0 | `launched` | `window_registered` | 新 GUI 的 PID/HWND 已精确注册 |
+| 0 | `existing` | `window_activated` | 已有 HWND 已恢复且成为 foreground |
+| 69 | `existing` | `foreground_denied` | 窗口存在，但 Windows 未接受置前请求 |
+| 75 | `launching` | `registration_timeout` | 唯一精确进程仍存活但 HWND 未在期限内出现 |
+| 70 | `error` | `interop_unhealthy`、`query_failed`、`ambiguous_state`、`launch_failed` 或 `process_exited` | 未创建窗口或无法安全确认状态 |
+
+`pid`、`hwnd`、`foreground` 和 `title_set` 在不适用时为 JSON `null`。Bash 必须同时验证 exit code、schema 和枚举值；未知组合按 `query_failed` 处理，禁止创建额外窗口。
+
+## Superseded Implementation Record
+
+- Herdr 快捷键配置已实现、测试并纳入 chezmoi；整理后的提交为 `00f0350`。
+- 旧 launcher 及测试整理后的提交为 `660bf79`，但其 headless mux pane、unix domain、GUI socket、`list-clients`、Explorer `.lnk` handoff 和 workspace guard 均被新 spec 明确废弃。
+- WezTerm stable 已安装到 `C:\Program Files\WezTerm`；当前 `.wezterm.lua` SHA-256 为 `5df1c4f2ef5a468319e61088681706444e5277b1ecc57e2853184c934121e540`。
+- 旧 launcher 已部署到 `~/.local/bin/herdr-open`。它必须保留到候选实现通过真实环境 gate，不能被边写边覆盖。
+- 旧路径的关键失败是 GUI socket 无法查询、冷启动注册超过 10 秒，以及“session 存在但 GUI 已关闭”被 mux workspace 错误阻止重连。
+- 2026-08-19 探测已证明独立 GUI 的 HWND/PID 可区分；单窗口典型 Working Set 106–109 MiB、Private Memory 193–196 MiB，资源成本已被规格接受。
+- Herdr 0.8.0 的 OSC palette reply 泄漏是独立兼容性风险；本轮只复测和记录，不得用 launcher 补丁掩盖。
 
 ---
 
-### Task 1: 纳管并验证 Herdr 快捷键配置
+### Task 1: 以 TDD 建立 Win32 窗口控制器
 
 **Files:**
-- Create: `tests/verify-herdr-config.sh`
-- Create: `dot_config/herdr/config.toml`
+- Create: `tests/test-herdr-open-windows.ps1`
+- Create: `dot_local/lib/herdr-open/windows-window.ps1`
 
 **Interfaces:**
-- Consumes: `/home/yuming/.local/bin/herdr config check`、chezmoi source naming。
-- Produces: 可渲染为 `~/.config/herdr/config.toml` 的有效 Herdr 0.8.0 配置。
+- Consumes: 上述 base64 JSON payload；Windows PowerShell 5.1；`wezterm-gui.exe`；`wsl.exe`。
+- Produces: `Split-WindowsCommandLine`、`Join-WindowsCommandLine`、`Resolve-HerdrWindowState`、`Get-HerdrWindowSnapshot`、`Invoke-HerdrWindowTransaction`；stdout/exit code 严格符合 Stable Controller Contract。
 
-- [ ] **Step 1: 写失败的配置验证脚本**
+- [ ] **Step 1: 写失败的 PowerShell fixture 与 argv 测试**
 
-创建 `tests/verify-herdr-config.sh`：
+创建 `tests/test-herdr-open-windows.ps1`，使用自带断言而不引入 Pester：
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
+```powershell
+param([Parameter(Mandatory = $true)][string]$HelperPath)
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
 
-repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-config="$repo_root/dot_config/herdr/config.toml"
-
-test -f "$config"
-
-python3 - "$config" <<'PY'
-import sys
-import tomllib
-from pathlib import Path
-
-data = tomllib.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-assert data["ui"]["agent_panel_sort"] == "spaces"
-
-expected = {
-    "focus_pane_left": ["prefix+h", "alt+left"],
-    "focus_pane_down": ["prefix+j", "alt+down"],
-    "focus_pane_up": ["prefix+k", "alt+up"],
-    "focus_pane_right": ["prefix+l", "alt+right"],
-    "split_vertical": ["prefix+v", "ctrl+alt+right"],
-    "split_horizontal": ["prefix+minus", "ctrl+alt+down"],
-    "close_pane": ["prefix+x", "ctrl+w"],
-    "previous_tab": ["prefix+p", "ctrl+shift+tab"],
-    "next_tab": ["prefix+n", "ctrl+tab"],
-    "switch_tab": ["prefix+1..9", "ctrl+alt+1..9"],
+function Assert-Equal($Expected, $Actual, [string]$Label) {
+  if ($Expected -ne $Actual) {
+    throw "$Label expected <$Expected>, got <$Actual>"
+  }
 }
-assert data["keys"] == expected
-PY
 
-HERDR_CONFIG_PATH="$config" /home/yuming/.local/bin/herdr config check
+if (-not (Test-Path -LiteralPath $HelperPath -PathType Leaf)) {
+  throw "helper missing: $HelperPath"
+}
+. $HelperPath -LibraryOnly
 
-rendered=$(chezmoi --source "$repo_root" cat ~/.config/herdr/config.toml)
-expected=$(<"$config")
-test "$rendered" = "$expected"
+$cases = @(
+  @{ Name = 'absent'; Processes = @(); Windows = @(); Expected = 'absent' },
+  @{ Name = 'launching'; Processes = @(@{ pid = 11 }); Windows = @(); Expected = 'launching' },
+  @{ Name = 'active'; Processes = @(@{ pid = 11 }); Windows = @(@{ pid = 11; hwnd = 21 }); Expected = 'active' },
+  @{ Name = 'orphan-class'; Processes = @(); Windows = @(@{ pid = 99; hwnd = 29 }); Expected = 'abnormal' },
+  @{ Name = 'duplicate-process'; Processes = @(@{ pid = 11 }, @{ pid = 12 }); Windows = @(); Expected = 'abnormal' },
+  @{ Name = 'duplicate-window'; Processes = @(@{ pid = 11 }); Windows = @(@{ pid = 11; hwnd = 21 }, @{ pid = 11; hwnd = 22 }); Expected = 'abnormal' }
+)
+foreach ($case in $cases) {
+  $state = Resolve-HerdrWindowState -Processes $case.Processes -Windows $case.Windows
+  Assert-Equal $case.Expected $state.kind $case.Name
+}
 
-echo HERDR_CONFIG_OK
+$argv = @(
+  'start', '--always-new-process', '--no-auto-connect',
+  '--class', 'herdr-a1b2c3d4e5f6', '--workspace', 'herdr-project-a1b2c3d4e5f6', '--',
+  'C:\Windows\System32\wsl.exe', '-d', 'Ubuntu', '--cd',
+  '/mnt/c/Users/26677/项目 space''quote"tail\end', '--exec',
+  '/home/yuming/.local/bin/herdr', '--session', 'project-a1b2c3d4e5f6'
+)
+$roundTrip = Split-WindowsCommandLine (Join-WindowsCommandLine $argv)
+Assert-Equal ($argv -join "`0") ($roundTrip -join "`0") 'CommandLineToArgvW round trip'
+
+$invalidJson = '{"schema_version":2,"action":"open"}'
+$invalidPayload = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($invalidJson))
+$invalidOutput = & "$PSHOME\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass `
+  -File $HelperPath -PayloadBase64 $invalidPayload
+Assert-Equal 70 $LASTEXITCODE 'invalid payload exit'
+$invalidResult = $invalidOutput | ConvertFrom-Json
+Assert-Equal 'error' $invalidResult.outcome 'invalid payload outcome'
+Assert-Equal 'query_failed' $invalidResult.code 'invalid payload code'
+
+Write-Output 'HERDR_WINDOWS_CONTROLLER_TESTS_OK'
 ```
 
-- [ ] **Step 2: 运行测试并确认失败**
-
-Run: `bash tests/verify-herdr-config.sh`
-
-Expected: FAIL at `test -f` because `dot_config/herdr/config.toml` does not exist.
-
-- [ ] **Step 3: 创建最小 Herdr 配置**
-
-创建 `dot_config/herdr/config.toml`：
-
-```toml
-[keys]
-focus_pane_left = ["prefix+h", "alt+left"]
-focus_pane_down = ["prefix+j", "alt+down"]
-focus_pane_up = ["prefix+k", "alt+up"]
-focus_pane_right = ["prefix+l", "alt+right"]
-split_vertical = ["prefix+v", "ctrl+alt+right"]
-split_horizontal = ["prefix+minus", "ctrl+alt+down"]
-close_pane = ["prefix+x", "ctrl+w"]
-previous_tab = ["prefix+p", "ctrl+shift+tab"]
-next_tab = ["prefix+n", "ctrl+tab"]
-switch_tab = ["prefix+1..9", "ctrl+alt+1..9"]
-
-[ui]
-agent_panel_sort = "spaces"
-```
-
-- [ ] **Step 4: 验证配置和测试脚本**
+- [ ] **Step 2: 运行 RED，确认缺少 helper 而失败**
 
 Run:
 
 ```bash
-bash tests/verify-herdr-config.sh
-shellcheck tests/verify-herdr-config.sh
+test_win=$(wslpath -w "$PWD/tests/test-herdr-open-windows.ps1")
+helper_win=$(wslpath -w "$PWD/dot_local/lib/herdr-open/windows-window.ps1")
+powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass \
+  -File "$test_win" -HelperPath "$helper_win"
+```
+
+Expected: nonzero with `helper missing`; if WSL interop itself reports `UtilAcceptVsock ... failed 110`, record `interop_unhealthy` and stop without writing implementation code until the same no-op command succeeds.
+
+- [ ] **Step 3: 实现命令行 round-trip、Win32 枚举和纯状态分类**
+
+创建 `dot_local/lib/herdr-open/windows-window.ps1`。文件顶部参数和 Win32 声明固定为：
+
+```powershell
+param(
+  [switch]$LibraryOnly,
+  [string]$PayloadBase64
+)
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+
+Add-Type @'
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+
+public static class HerdrNativeWindow {
+  public delegate bool EnumWindowsProc(IntPtr hwnd, IntPtr lParam);
+
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hwnd);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hwnd);
+  [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr hwnd, int command);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr hwnd, StringBuilder value, int length);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool SetWindowText(IntPtr hwnd, string value);
+  [DllImport("shell32.dll", SetLastError = true)] public static extern IntPtr CommandLineToArgvW(string commandLine, out int argc);
+  [DllImport("kernel32.dll")] public static extern IntPtr LocalFree(IntPtr memory);
+}
+'@
+```
+
+函数接口固定为：`Split-WindowsCommandLine(string) -> string[]`、`Join-WindowsCommandLine(string[]) -> string`、`Test-HerdrPayload(payload) -> void/throw`、`Get-HerdrProcessCandidates(payload) -> object[]`、`Get-HerdrTopLevelWindows(class) -> object[]`、`Get-HerdrWindowSnapshot(payload) -> {processes,windows}`、`Resolve-HerdrWindowState(processes,windows) -> {kind,process,window}`、`Set-HerdrWindowForeground(hwnd) -> bool`、`Start-HerdrWindow(payload) -> Process`、`Invoke-HerdrWindowTransaction(payload)` 和 `Write-HerdrResult(result,exitCode)`。
+
+`Split-WindowsCommandLine` 必须调用 `CommandLineToArgvW` 并在 `finally` 中 `LocalFree`；测试不能用同一个自写 parser 自证正确。`Join-WindowsCommandLine` 对每个参数执行以下规则：无空白且无双引号时原样返回；否则外包双引号，普通反斜杠原样保留，引号前的连续反斜杠数变为 `2n+1`，结尾连续反斜杠数变为 `2n`，再用单个空格连接所有参数。
+
+`Resolve-HerdrWindowState` 使用以下完整分类，不增加第五种正常状态：
+
+```powershell
+function Resolve-HerdrWindowState([object[]]$Processes, [object[]]$Windows) {
+  if ($Processes.Count -eq 0 -and $Windows.Count -eq 0) {
+    return [pscustomobject]@{ kind = 'absent'; process = $null; window = $null }
+  }
+  if ($Processes.Count -eq 1 -and $Windows.Count -eq 0) {
+    return [pscustomobject]@{ kind = 'launching'; process = $Processes[0]; window = $null }
+  }
+  if ($Processes.Count -eq 1 -and $Windows.Count -eq 1 -and
+      [int]$Processes[0].pid -eq [int]$Windows[0].pid) {
+    return [pscustomobject]@{ kind = 'active'; process = $Processes[0]; window = $Windows[0] }
+  }
+  return [pscustomobject]@{ kind = 'abnormal'; process = $null; window = $null }
+}
+```
+
+payload validation 必须拒绝以下任一情况：schema 不是整数 1、action 不是 `open`、class 不匹配 `^herdr-[0-9a-f]{12}$`、session/workspace 含非 `[A-Za-z0-9._-]` 字符、workspace 不等于 `herdr-<session_id>`、class 或 session hash 后缀不等于 directory UTF-8 SHA-256 前 12 位、distro 不是 `Ubuntu`、Herdr/WSL 路径不是固定值、WezTerm GUI 不在两个批准安装路径之一、directory 不是绝对 Linux 路径、字符串含 NUL、timeout 不是整数 10000。validation 失败返回 exit 70/code `query_failed`，且不得调用 `Start-Process`。
+
+进程候选必须同时满足：镜像路径与 payload `wezterm_gui` 大小写不敏感相等；解析后的 argv 包含独立的 `--always-new-process`、`--class <exact>`、`--workspace <exact>`；`--` 后的子命令 argv 与 payload 中 `wsl_exe`、distro、directory、herdr_bin、session_id 全部精确相等。只读进程命令行可使用 `Get-CimInstance Win32_Process -Filter "Name='wezterm-gui.exe'"`；禁止用 CIM/WMI 创建进程。
+
+顶层窗口候选必须 `IsWindowVisible`，`HerdrNativeWindow.GetClassName` 的 Unicode 结果精确等于 payload class，并保留 HWND 与 PID。任何 class window 无法映射到精确进程候选都会由分类进入 `abnormal`。
+
+- [ ] **Step 4: 实现单次 Windows 事务和严格 JSON 结果**
+
+`Invoke-HerdrWindowTransaction` 按固定顺序执行：
+
+```text
+验证 payload 字段和 allowlist
+-> 在 2 秒内运行 wsl.exe -d Ubuntu --exec /usr/bin/true
+-> 枚举精确进程与 HWND
+-> absent: Start-Process -PassThru 后轮询该精确 PID/HWND
+-> launching: 不 Start-Process，轮询现有精确 PID/HWND
+-> active: ShowWindowAsync(SW_RESTORE) + SetWindowText + SetForegroundWindow
+-> abnormal/query exception: exit 70，禁止启动
+```
+
+Windows -> WSL health gate 使用 `ProcessStartInfo`，不经 shell：
+
+```powershell
+$healthInfo = [Diagnostics.ProcessStartInfo]::new()
+$healthInfo.FileName = $Payload.wsl_exe
+$healthInfo.Arguments = Join-WindowsCommandLine @('-d', 'Ubuntu', '--exec', '/usr/bin/true')
+$healthInfo.UseShellExecute = $false
+$healthInfo.CreateNoWindow = $true
+$health = [Diagnostics.Process]::Start($healthInfo)
+if (-not $health.WaitForExit(2000)) {
+  $health.Kill()
+  throw 'Windows to WSL health check timed out'
+}
+if ($health.ExitCode -ne 0) {
+  throw "Windows to WSL health check exited $($health.ExitCode)"
+}
+```
+
+该异常在任何 GUI 查询/创建前映射为 exit 70/code `interop_unhealthy`，不能被外层通用 catch 改写成 `query_failed`。
+
+启动 argv 必须精确为：
+
+```powershell
+$argv = @(
+  'start', '--always-new-process', '--no-auto-connect',
+  '--class', $Payload.window_class,
+  '--workspace', $Payload.workspace,
+  '--', $Payload.wsl_exe,
+  '-d', $Payload.distro,
+  '--cd', $Payload.directory,
+  '--exec', $Payload.herdr_bin,
+  '--session', $Payload.session_id
+)
+$process = Start-Process -FilePath $Payload.wezterm_gui -ArgumentList (Join-WindowsCommandLine $argv) -PassThru
+```
+
+轮询间隔 50ms，deadline 使用 `Stopwatch` 与 `registration_timeout_ms`；进程提前退出返回 `process_exited`，进程仍存活但 HWND 超时返回 `registration_timeout`。发现 HWND 后用 `HerdrNativeWindow.SetWindowText` 尽力设置标题；失败只令 `title_set=false`，不改变 launched/existing 主结果。`Write-HerdrResult` 使用 `ConvertTo-Json -Compress -Depth 4` 和 `[Console]::Out.WriteLine()` 输出一行后 `exit $ExitCode`，不得在 stdout 写诊断文本。
+
+主入口必须只接受 base64 JSON，不把动态字段当 PowerShell 源码：
+
+```powershell
+if (-not $LibraryOnly) {
+  try {
+    $json = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($PayloadBase64))
+    $payload = $json | ConvertFrom-Json
+    Invoke-HerdrWindowTransaction $payload
+  } catch {
+    Write-HerdrResult ([pscustomobject]@{
+      schema_version = 1; outcome = 'error'; code = 'query_failed'
+      pid = $null; hwnd = $null; foreground = $null; title_set = $null
+      elapsed_ms = 0; message = $_.Exception.Message
+    }) 70
+  }
+}
+```
+
+- [ ] **Step 5: 运行 GREEN、语法检查和禁用项扫描**
+
+Run:
+
+```bash
+test_win=$(wslpath -w "$PWD/tests/test-herdr-open-windows.ps1")
+helper_win=$(wslpath -w "$PWD/dot_local/lib/herdr-open/windows-window.ps1")
+powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass \
+  -File "$test_win" -HelperPath "$helper_win"
+rg -n 'CreateShortcut|WScript\.Shell|--domain|--attach|wezterm cli|list-clients|gui-sock' \
+  dot_local/lib/herdr-open/windows-window.ps1 tests/test-herdr-open-windows.ps1
 git diff --check
 ```
 
-Expected: `config: ok` and `HERDR_CONFIG_OK`; shellcheck and whitespace checks exit 0.
+Expected: `HERDR_WINDOWS_CONTROLLER_TESTS_OK`; `rg` exits 1 with no matches; whitespace check exits 0.
 
-- [ ] **Step 5: 提交原子变更**
+- [ ] **Step 6: 提交 Win32 控制器原子变更**
 
 ```bash
-git add dot_config/herdr/config.toml tests/verify-herdr-config.sh
-git commit -m "feat(herdr): manage ergonomic keybindings"
+git add dot_local/lib/herdr-open/windows-window.ps1 tests/test-herdr-open-windows.ps1
+git commit -m "feat(herdr): add Win32 window controller"
 ```
 
 ---
 
-### Task 2: 以 TDD 实现 `herdr-open`
+### Task 2: 以 TDD 重写 Bash CLI 编排层
 
 **Files:**
-- Create: `tests/test-herdr-open.sh`
-- Create: `dot_local/bin/executable_herdr-open`
+- Rewrite: `tests/test-herdr-open.sh`
+- Rewrite: `dot_local/bin/executable_herdr-open`
 
 **Interfaces:**
-- Consumes: one directory argument; WSL `Ubuntu`; `realpath`, `sha256sum`, `flock`, `jq`; WezTerm CLI JSON rows containing `workspace` and numeric `pane_id`。
-- Produces: `~/.local/bin/herdr-open`; deterministic globals `SESSION_ID`, `WORKSPACE_ID`, `PATH_HASH`; exact argv launch of `wsl.exe ... herdr --session`。
+- Consumes: one directory argument；Task 1 helper；Stable Controller Contract；`realpath`、`sha256sum`、`flock`、`jq`、`timeout`、`setsid`、`wslpath`。
+- Produces: globals `PATH_HASH`、`SESSION_ID`、`WORKSPACE_ID`、`WINDOW_CLASS`、`ORIGINAL_BASENAME`；base64 payload；用户可见 stdout/stderr/exit code。
 
-- [ ] **Step 1: 写失败的启动器测试**
+- [ ] **Step 1: 用新协议重写 shell RED 测试**
 
-创建 `tests/test-herdr-open.sh`。测试通过 source guard 直接验证函数，并用共享临时文件模拟 WezTerm；不得在生产脚本中增加测试模式：
+保留现有 `mktemp`、`fail`、`assert_eq` 和 source guard 测试结构，但删除所有 WezTerm CLI、mux、pane、client、shortcut 和 handoff mock。新 `tests/test-herdr-open.sh` 必须覆盖：
+
+```text
+现有目录、符号链接、Unicode/空格/单引号路径和不存在目录
+SESSION_ID=<slug>-<12hex>、WORKSPACE_ID=herdr-<session>、WINDOW_CLASS=herdr-<12hex>
+payload 解码后 11 个字段和值精确匹配，特殊目录仍是一个 JSON 字符串
+launched/window_registered -> exit 0，stdout 报告新窗口和绝对目录
+existing/window_activated -> exit 0，stdout 报告已有窗口已请求激活
+launched 或 existing 且 title_set=false -> 保持主 exit code，stderr 追加“标题设置失败但窗口身份不受影响”警告
+existing/foreground_denied + exit 69 -> stdout 报告已有窗口，stderr 报告置前未确认
+launching/registration_timeout + exit 75 -> stderr 报告精确进程仍在启动，禁止补开
+error 五种 code + exit 70 -> stderr 保留 controller message，禁止重试
+无效 JSON、未知 schema、exit/result 不一致 -> fail closed
+同目录两个调用串行；不同目录的 controller mock 同时活动数始终 <= 1
+目录锁与全局锁各自在 1 秒测试 override 下超时并给出不同错误
+生产脚本不包含旧 mux/shortcut token
+```
+
+controller mock 接收 `-PayloadBase64`，解码后把调用记录到共享目录，并按 `FAKE_CONTROLLER_RESULT` 输出一行 JSON。并发测试用 `mkdir "$fake_dir/controller-active"` 作为原子占用标志；若第二个 mock 在标志存在时进入，则写入 `controller-overlap`，最终断言该文件不存在。
+
+身份与协议测试至少包含以下实际断言：
 
 ```bash
-#!/usr/bin/env bash
-set -uo pipefail
-
-repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-script="$repo_root/dot_local/bin/executable_herdr-open"
-test_root=$(mktemp -d)
-trap 'rm -rf -- "$test_root"' EXIT
-
-failures=0
-
-fail() {
-  printf 'FAIL: %s\n' "$1" >&2
-  failures=$((failures + 1))
-}
-
-assert_eq() {
-  local expected=$1 actual=$2 label=$3
-  [[ "$actual" == "$expected" ]] || fail "$label: expected <$expected>, got <$actual>"
-}
-
-assert_file_contains() {
-  local file=$1 needle=$2 label=$3
-  grep -Fq -- "$needle" "$file" || fail "$label: missing <$needle>"
-}
-
-test -f "$script" || {
-  printf 'expected implementation to be absent for the red run: %s\n' "$script" >&2
-  exit 1
-}
-
-# shellcheck source=../dot_local/bin/executable_herdr-open
-source "$script"
-production_preflight=$(declare -f preflight)
-production_is_wsl=$(declare -f is_wsl)
-
-mkdir -p "$test_root/repo/nested" "$test_root/项目 空间"
-ln -s "$test_root/repo/nested" "$test_root/nested-link"
-
 canonical=$(canonicalize_directory "$test_root/repo/nested") || fail 'canonicalize existing directory'
-assert_eq "$(realpath "$test_root/repo/nested")" "$canonical" 'keep passed directory itself'
 make_identity "$canonical"
 expected_hash=$(printf '%s' "$canonical" | sha256sum)
 expected_hash=${expected_hash%% *}
-assert_eq "nested-${expected_hash:0:12}" "$SESSION_ID" 'ascii session id'
+assert_eq "nested-${expected_hash:0:12}" "$SESSION_ID" 'session id'
 assert_eq "herdr-$SESSION_ID" "$WORKSPACE_ID" 'workspace id'
+assert_eq "herdr-${expected_hash:0:12}" "$WINDOW_CLASS" 'window class'
 
-linked=$(canonicalize_directory "$test_root/nested-link") || fail 'canonicalize symlink'
-assert_eq "$canonical" "$linked" 'symlink identity'
-
-unicode=$(canonicalize_directory "$test_root/项目 空间") || fail 'canonicalize unicode path'
-make_identity "$unicode"
-unicode_hash=$(printf '%s' "$unicode" | sha256sum)
-unicode_hash=${unicode_hash%% *}
-assert_eq "workspace-${unicode_hash:0:12}" "$SESSION_ID" 'unicode fallback slug'
-
-long_name=abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghij
-mkdir -p "$test_root/$long_name"
-make_identity "$(realpath "$test_root/$long_name")"
-(( ${#SESSION_ID} <= 64 )) || fail 'session id exceeds 64 ASCII bytes'
-
-if canonicalize_directory "$test_root/missing" >/dev/null 2>&1; then
-  fail 'missing directory accepted'
-fi
-
-fake_dir="$test_root/fake-wezterm"
-mkdir -p "$fake_dir"
-calls="$fake_dir/calls"
-: >"$calls"
-FAKE_MODE=existing
-
-preflight() { return 0; }
-lock_timeout_seconds() { printf '10\n'; }
-registration_timeout_seconds() { printf '10\n'; }
-
-run_wezterm() {
-  printf '%s\n' "$*" >>"$calls"
-  case "$1 $2" in
-    'cli list')
-      case "$FAKE_MODE" in
-        existing|activation-error)
-          jq -cn --arg ws "$WORKSPACE_ID" '[{workspace:$ws,pane_id:7}]'
-          ;;
-        duplicate)
-          jq -cn --arg ws "$WORKSPACE_ID" '[{workspace:$ws,pane_id:7},{workspace:$ws,pane_id:8}]'
-          ;;
-        invalid)
-          printf '{not-json\n'
-          ;;
-        query-error)
-          return 9
-          ;;
-        create|title-error)
-          if [[ -f "$fake_dir/registered" ]]; then
-            jq -cn --arg ws "$WORKSPACE_ID" '[{workspace:$ws,pane_id:9}]'
-          else
-            printf '[]\n'
-          fi
-          ;;
-        timeout)
-          printf '[]\n'
-          ;;
-      esac
-      ;;
-    'cli activate-pane')
-      [[ "$FAKE_MODE" != activation-error ]]
-      ;;
-    'cli set-window-title')
-      printf '%s\n' "$@" >"$fake_dir/title-argv"
-      [[ "$FAKE_MODE" != title-error ]]
-      ;;
-    'start --workspace')
-      printf '%s\n' "$@" >"$fake_dir/start-argv"
-      printf 'start\n' >>"$fake_dir/start-events"
-      [[ "$FAKE_MODE" == create || "$FAKE_MODE" == title-error ]] && : >"$fake_dir/registered"
-      return 0
-      ;;
-    *)
-      fail "unexpected fake wezterm call: $*"
-      return 99
-      ;;
-  esac
-}
-
-existing_dir="$test_root/existing"
-mkdir -p "$existing_dir"
-existing_output=$(main "$existing_dir") || fail 'existing workspace activation failed'
-assert_eq "herdr-open: 该目录的 Herdr 窗口已经存在，已请求激活：$(realpath "$existing_dir")" "$existing_output" 'existing stdout'
-assert_file_contains "$calls" 'cli activate-pane --pane-id 7' 'activate existing pane'
-
-FAKE_MODE=activation-error
-: >"$calls"
-if main "$existing_dir" >"$fake_dir/activation.out" 2>"$fake_dir/activation.err"; then
-  fail 'activation failure accepted'
-fi
-assert_file_contains "$fake_dir/activation.out" '窗口已经存在，已请求激活' 'activation failure stdout'
-assert_file_contains "$fake_dir/activation.err" '窗口存在，但 WezTerm 激活请求失败' 'activation failure diagnostic'
-if grep -Fq 'start --workspace' "$calls"; then
-  fail 'activation failure spawned another window'
-fi
-
-FAKE_MODE=duplicate
-: >"$calls"
-if main "$existing_dir" >/dev/null 2>"$fake_dir/duplicate.err"; then
-  fail 'duplicate workspace accepted'
-fi
-assert_file_contains "$fake_dir/duplicate.err" '发现多个 WezTerm pane' 'duplicate diagnostic'
-if grep -Fq 'start --workspace' "$calls"; then
-  fail 'duplicate workspace spawned another window'
-fi
-
-FAKE_MODE=invalid
-if main "$existing_dir" >/dev/null 2>"$fake_dir/invalid.err"; then
-  fail 'invalid JSON accepted'
-fi
-assert_file_contains "$fake_dir/invalid.err" '返回了无效 JSON' 'invalid JSON diagnostic'
-
-FAKE_MODE=query-error
-if main "$existing_dir" >/dev/null 2>"$fake_dir/query.err"; then
-  fail 'query failure accepted'
-fi
-assert_file_contains "$fake_dir/query.err" '无法查询 WezTerm pane' 'query failure diagnostic'
-
-FAKE_MODE=create
-rm -f -- "$fake_dir/registered" "$fake_dir/start-events"
-: >"$calls"
-create_dir="$test_root/concurrent"
-mkdir -p "$create_dir"
-main "$create_dir" >"$fake_dir/first.out" 2>"$fake_dir/first.err" &
-first_pid=$!
-main "$create_dir" >"$fake_dir/second.out" 2>"$fake_dir/second.err" &
-second_pid=$!
-wait "$first_pid" || fail 'first concurrent invocation failed'
-wait "$second_pid" || fail 'second concurrent invocation failed'
-start_count=$(grep -c '^start$' "$fake_dir/start-events" || true)
-assert_eq '1' "$start_count" 'one spawn for concurrent same-directory calls'
-assert_file_contains "$calls" 'cli set-window-title --pane-id 9 Herdr — concurrent' 'set registered window title'
-activation_count=$(grep -c 'cli activate-pane --pane-id 9' "$calls" || true)
-assert_eq '1' "$activation_count" 'second caller activates registered pane'
-
-FAKE_MODE=create
-rm -f -- "$fake_dir/registered" "$fake_dir/start-events"
-main "$unicode" >/dev/null 2>"$fake_dir/unicode.err" || fail 'unicode and space launch failed'
-mapfile -t start_argv <"$fake_dir/start-argv"
-mapfile -t title_argv <"$fake_dir/title-argv"
-assert_eq "$unicode" "${start_argv[8]}" 'unicode directory remains one --cd argv'
-assert_eq 'Herdr — 项目 空间' "${title_argv[4]}" 'unicode basename remains one title argv'
-
-FAKE_MODE=title-error
-rm -f -- "$fake_dir/registered" "$fake_dir/start-events"
-: >"$calls"
-title_error_dir="$test_root/title-error"
-mkdir -p "$title_error_dir"
-if main "$title_error_dir" >/dev/null 2>"$fake_dir/title.err"; then
-  fail 'title failure accepted'
-fi
-assert_file_contains "$fake_dir/title.err" '窗口已注册，但设置窗口标题失败' 'title failure diagnostic'
-FAKE_MODE=existing
-main "$title_error_dir" >/dev/null 2>"$fake_dir/title-retry.err" || fail 'title failure retry did not activate existing window'
-title_start_count=$(grep -c '^start$' "$fake_dir/start-events" || true)
-assert_eq '1' "$title_start_count" 'title failure retry does not spawn another window'
-
-FAKE_MODE=timeout
-rm -f -- "$fake_dir/registered" "$fake_dir/start-events"
-registration_timeout_seconds() { printf '1\n'; }
-timeout_dir="$test_root/registration-timeout"
-mkdir -p "$timeout_dir"
-if main "$timeout_dir" >/dev/null 2>"$fake_dir/timeout.err"; then
-  fail 'registration timeout accepted'
-fi
-assert_file_contains "$fake_dir/timeout.err" '等待 WezTerm workspace 注册超时' 'registration timeout diagnostic'
-registration_timeout_seconds() { printf '10\n'; }
-
-lock_dir="$test_root/lock-timeout"
-mkdir -p "$lock_dir"
-make_identity "$(realpath "$lock_dir")"
-exec {held_lock}>"/tmp/herdr-open-$PATH_HASH.lock"
-flock "$held_lock"
-lock_timeout_seconds() { printf '1\n'; }
-if main "$lock_dir" >/dev/null 2>"$fake_dir/lock.err"; then
-  fail 'lock timeout accepted'
-fi
-assert_file_contains "$fake_dir/lock.err" '等待目录启动锁超时' 'lock timeout diagnostic'
-flock -u "$held_lock"
-exec {held_lock}>&-
-
-eval "$production_preflight"
-is_wsl() { return 1; }
-if preflight >/dev/null 2>"$fake_dir/non-wsl.err"; then
-  fail 'non-WSL preflight accepted'
-fi
-assert_file_contains "$fake_dir/non-wsl.err" '只支持从 WSL 运行' 'non-WSL diagnostic'
-eval "$production_is_wsl"
-
-if (( failures > 0 )); then
-  printf '%d herdr-open test(s) failed\n' "$failures" >&2
-  exit 1
-fi
-
-echo HERDR_OPEN_TESTS_OK
+payload_base64=$(make_payload "$canonical") || fail 'make payload'
+payload=$(printf '%s' "$payload_base64" | base64 --decode)
+assert_eq '1' "$(jq -r '.schema_version' <<<"$payload")" 'payload schema'
+assert_eq 'open' "$(jq -r '.action' <<<"$payload")" 'payload action'
+assert_eq "$canonical" "$(jq -r '.directory' <<<"$payload")" 'directory stays one JSON string'
+assert_eq "$SESSION_ID" "$(jq -r '.session_id' <<<"$payload")" 'payload session'
+assert_eq "$WINDOW_CLASS" "$(jq -r '.window_class' <<<"$payload")" 'payload class'
 ```
 
-- [ ] **Step 2: 运行测试并确认失败**
-
-Run: `bash tests/test-herdr-open.sh`
-
-Expected: FAIL because `dot_local/bin/executable_herdr-open` does not exist.
-
-- [ ] **Step 3: 实现启动器**
-
-创建 `dot_local/bin/executable_herdr-open`：
+结果分类使用表驱动测试，不允许模糊接受未知结果：
 
 ```bash
-#!/usr/bin/env bash
-set -uo pipefail
+assert_result 0  '{"schema_version":1,"outcome":"launched","code":"window_registered","pid":41,"hwnd":51,"foreground":true,"title_set":true,"elapsed_ms":80,"message":""}' 0
+assert_result 0  '{"schema_version":1,"outcome":"launched","code":"window_registered","pid":41,"hwnd":51,"foreground":false,"title_set":false,"elapsed_ms":80,"message":"title failed"}' 0
+assert_result 0  '{"schema_version":1,"outcome":"existing","code":"window_activated","pid":41,"hwnd":51,"foreground":true,"title_set":true,"elapsed_ms":20,"message":""}' 0
+assert_result 69 '{"schema_version":1,"outcome":"existing","code":"foreground_denied","pid":41,"hwnd":51,"foreground":false,"title_set":true,"elapsed_ms":20,"message":"denied"}' 69
+assert_result 75 '{"schema_version":1,"outcome":"launching","code":"registration_timeout","pid":41,"hwnd":null,"foreground":null,"title_set":null,"elapsed_ms":10000,"message":"registering"}' 75
+assert_result 70 '{"schema_version":1,"outcome":"error","code":"ambiguous_state","pid":null,"hwnd":null,"foreground":null,"title_set":null,"elapsed_ms":4,"message":"two candidates"}' 70
+assert_result 0  '{"schema_version":2,"outcome":"launched","code":"window_registered"}' 1
+```
 
+这里的 `assert_result <controller-exit> <json> <expected-main-exit>` 把 mock 结果送入 `handle_controller_result`，捕获真实返回码；最后一项必须 fail closed。
+
+- [ ] **Step 2: 运行 RED，证明旧 launcher 不符合新协议**
+
+Run:
+
+```bash
+bash tests/test-herdr-open.sh
+```
+
+Expected: nonzero；至少失败于缺少 `WINDOW_CLASS` 或发现 `--prefer-mux`。记录首个真实失败，不在 RED 阶段兼容旧函数。
+
+- [ ] **Step 3: 删除旧 mux-first 分支并实现确定性身份与依赖预检**
+
+从生产脚本删除 `run_wezterm*`、handoff/shortcut、pane/client 查询、workspace guard 和 Explorer 逻辑。新的固定常量与身份函数为：
+
+```bash
 HERDR_BIN=/home/yuming/.local/bin/herdr
+POWERSHELL_BIN=/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
 WSL_EXE='C:\Windows\System32\wsl.exe'
-WEZTERM_BIN=
+PATH_HASH=
 SESSION_ID=
 WORKSPACE_ID=
-PATH_HASH=
+WINDOW_CLASS=
 ORIGINAL_BASENAME=
-MATCHING_PANES=()
-
-usage() {
-  printf 'usage: herdr-open <directory>\n'
-}
-
-die() {
-  printf 'herdr-open: %s\n' "$1" >&2
-  return 1
-}
-
-is_wsl() {
-  [[ -r /proc/sys/kernel/osrelease ]] && grep -qi microsoft /proc/sys/kernel/osrelease
-}
-
-resolve_wezterm_bin() {
-  local from_path candidate
-  from_path=$(command -v wezterm.exe 2>/dev/null || true)
-  for candidate in \
-    "$from_path" \
-    '/mnt/c/Program Files/WezTerm/wezterm.exe' \
-    '/mnt/c/Users/26677/AppData/Local/Programs/WezTerm/wezterm.exe'
-  do
-    if [[ -n "$candidate" && -f "$candidate" ]]; then
-      WEZTERM_BIN=$candidate
-      return 0
-    fi
-  done
-  die '找不到 wezterm.exe；请先安装 Windows WezTerm'
-}
-
-preflight() {
-  is_wsl || { die '只支持从 WSL 运行'; return 1; }
-  [[ ${WSL_DISTRO_NAME:-} == Ubuntu ]] || { die '当前 WSL 分发版不是 Ubuntu'; return 1; }
-  [[ $(id -un) == yuming ]] || { die '当前 WSL 用户不是 yuming'; return 1; }
-
-  local command_name
-  for command_name in realpath sha256sum flock jq; do
-    command -v "$command_name" >/dev/null 2>&1 || {
-      die "缺少依赖：$command_name"
-      return 1
-    }
-  done
-
-  [[ -x "$HERDR_BIN" ]] || { die "Herdr 不可执行：$HERDR_BIN"; return 1; }
-  resolve_wezterm_bin || return 1
-  "$WEZTERM_BIN" --version >/dev/null 2>&1 || {
-    die 'Windows interop 无法执行 wezterm.exe'
-    return 1
-  }
-}
-
-canonicalize_directory() {
-  local input=$1
-  [[ -d "$input" ]] || { die "目录不存在：$input"; return 1; }
-  realpath -- "$input"
-}
 
 make_identity() {
   local canonical=$1 slug
   ORIGINAL_BASENAME=$(basename -- "$canonical")
   PATH_HASH=$(printf '%s' "$canonical" | sha256sum)
   PATH_HASH=${PATH_HASH%% *}
-
-  slug=$(printf '%s' "$ORIGINAL_BASENAME" | LC_ALL=C sed -E 's/[^A-Za-z0-9._-]+/-/g; s/^-+//; s/-+$//')
-  slug=$(printf '%s' "$slug" | LC_ALL=C cut -b 1-51)
+  slug=$(printf '%s' "$ORIGINAL_BASENAME" | LC_ALL=C \
+    sed -E 's/[^A-Za-z0-9._-]+/-/g; s/^-+//; s/-+$//' | LC_ALL=C cut -b 1-51)
   [[ -n "$slug" ]] || slug=workspace
-
   SESSION_ID="${slug}-${PATH_HASH:0:12}"
   WORKSPACE_ID="herdr-$SESSION_ID"
+  WINDOW_CLASS="herdr-${PATH_HASH:0:12}"
 }
-
-run_wezterm() {
-  "$WEZTERM_BIN" "$@"
-}
-
-query_panes() {
-  local output
-  output=$(run_wezterm cli list --format json) || {
-    die '无法查询 WezTerm pane；为避免重复窗口，本次不创建窗口'
-    return 1
-  }
-  jq -e 'type == "array" and all(.[]; (.workspace | type == "string") and (.pane_id | type == "number"))' \
-    >/dev/null 2>&1 <<<"$output" || {
-      die 'wezterm cli list 返回了无效 JSON；为避免重复窗口，本次不创建窗口'
-      return 1
-    }
-  printf '%s\n' "$output"
-}
-
-load_matching_panes() {
-  local json=$1
-  mapfile -t MATCHING_PANES < <(
-    jq -r --arg workspace "$WORKSPACE_ID" \
-      '.[] | select(.workspace == $workspace) | .pane_id' <<<"$json"
-  )
-}
-
-activate_existing() {
-  local canonical=$1 pane_id=$2
-  printf 'herdr-open: 该目录的 Herdr 窗口已经存在，已请求激活：%s\n' "$canonical"
-  run_wezterm cli activate-pane --pane-id "$pane_id" || {
-    die "窗口存在，但 WezTerm 激活请求失败：$canonical"
-    return 1
-  }
-}
-
-lock_timeout_seconds() {
-  printf '10\n'
-}
-
-registration_timeout_seconds() {
-  printf '10\n'
-}
-
-spawn_and_register() {
-  local canonical=$1 json deadline title
-  run_wezterm start \
-    --workspace "$WORKSPACE_ID" \
-    -- \
-    "$WSL_EXE" \
-    -d Ubuntu \
-    --cd "$canonical" \
-    --exec "$HERDR_BIN" \
-    --session "$SESSION_ID" || {
-      die 'WezTerm 窗口创建请求失败'
-      return 1
-    }
-
-  deadline=$((SECONDS + $(registration_timeout_seconds)))
-  while (( SECONDS < deadline )); do
-    json=$(query_panes) || return 1
-    load_matching_panes "$json"
-    case ${#MATCHING_PANES[@]} in
-      0)
-        sleep 0.1
-        ;;
-      1)
-        title="Herdr — $ORIGINAL_BASENAME"
-        run_wezterm cli set-window-title --pane-id "${MATCHING_PANES[0]}" "$title" || {
-          die '窗口已注册，但设置窗口标题失败；禁止补开第二个窗口'
-          return 1
-        }
-        return 0
-        ;;
-      *)
-        die "发现多个 WezTerm pane 使用 workspace $WORKSPACE_ID；禁止继续创建"
-        return 1
-        ;;
-    esac
-  done
-
-  die "等待 WezTerm workspace 注册超时：$WORKSPACE_ID；禁止补开第二个窗口"
-}
-
-open_locked() (
-  local canonical=$1 json lock_file lock_fd
-  lock_file="/tmp/herdr-open-$PATH_HASH.lock"
-  exec {lock_fd}>"$lock_file"
-  flock -w "$(lock_timeout_seconds)" "$lock_fd" || {
-    die "等待目录启动锁超时：$canonical；禁止补开第二个窗口"
-    return 1
-  }
-
-  json=$(query_panes) || return 1
-  load_matching_panes "$json"
-  case ${#MATCHING_PANES[@]} in
-    0)
-      spawn_and_register "$canonical"
-      ;;
-    1)
-      activate_existing "$canonical" "${MATCHING_PANES[0]}"
-      ;;
-    *)
-      die "发现多个 WezTerm pane 使用 workspace $WORKSPACE_ID；禁止继续创建"
-      return 1
-      ;;
-  esac
-)
-
-main() {
-  if (( $# != 1 )); then
-    usage >&2
-    return 64
-  fi
-
-  preflight || return 1
-
-  local canonical
-  canonical=$(canonicalize_directory "$1") || return 1
-  make_identity "$canonical"
-  open_locked "$canonical"
-}
-
-if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
-  main "$@"
-fi
 ```
 
-- [ ] **Step 4: 运行测试并只修复真实失败**
+`resolve_wezterm_gui` 只接受 `C:\Program Files\WezTerm\wezterm-gui.exe` 或 `C:\Users\26677\AppData\Local\Programs\WezTerm\wezterm-gui.exe` 对应的 WSL 文件；`resolve_controller` 从 launcher 自身路径解析 `../lib/herdr-open/windows-window.ps1`，再用 `wslpath -w` 转成 PowerShell `-File` 参数。preflight 不调用 Windows 程序，只验证 WSL/distro/user、本地命令、Herdr、PowerShell、helper 和 GUI 文件；interop health 由 controller 在任何 GUI 副作用前完成。
+
+- [ ] **Step 4: 实现 payload、两级锁和 controller 结果分类**
+
+payload 使用 `jq -cn` 构造并用 `jq -r '@base64'` 编码。核心调用顺序必须为：
+
+```bash
+open_locked() (
+  local canonical=$1 path_fd interop_fd payload output status
+  exec {path_fd}>"/tmp/herdr-open-$PATH_HASH.lock"
+  flock -w "$(lock_timeout_seconds)" "$path_fd" ||
+    die "等待目录启动锁超时：$canonical；禁止补开第二个窗口"
+
+  exec {interop_fd}>/tmp/herdr-open-windows-interop.lock
+  flock -w "$(interop_lock_timeout_seconds)" "$interop_fd" ||
+    die '等待 Windows interop 锁超时；尚未查询或创建窗口'
+
+  payload=$(make_payload "$canonical") || return 1
+  output=$(run_controller_with_timeout "$payload")
+  status=$?
+  handle_controller_result "$canonical" "$status" "$output"
+)
+```
+
+`run_controller_with_timeout` 使用现有已验证的 `timeout` + `setsid` 进程组终止模式，hard timeout 设为 15 秒，用于覆盖 controller 内 2 秒 health gate、10 秒 HWND 注册和固定开销；被 hard timeout 杀死时返回 124，并报告“Windows controller 超出总期限，状态未知，禁止补开”。不得自动杀 controller 已经创建的 GUI PID。
+
+`handle_controller_result` 先用 jq 验证 Stable Controller Contract 的字段类型，再严格匹配 exit/outcome/code。它不得自行查询 Herdr session；`launched` 只表示 GUI 注册，Herdr 的同一 `--session` 参数负责创建或连接 named session。
+
+用户可见输出固定包含可审计字段：
+
+```text
+herdr-open: 已打开 Herdr 窗口：<absolute-path> (pid=<pid>, hwnd=<hwnd>, registration=<elapsed_ms>ms)
+herdr-open: 该目录的 Herdr 窗口已经存在，已请求激活：<absolute-path> (pid=<pid>, hwnd=<hwnd>)
+```
+
+`foreground_denied` 使用第二行 stdout，再在 stderr 输出“窗口存在，但 Windows 未确认置前”；`registration_timeout` 在 stderr 包含 PID。`title_set=false` 在主结果之外追加 warning，不改变主退出码。
+
+- [ ] **Step 5: 运行 GREEN、并发测试和旧逻辑扫描**
 
 Run:
 
 ```bash
 bash tests/test-herdr-open.sh
 shellcheck dot_local/bin/executable_herdr-open tests/test-herdr-open.sh
+rg -n -- '--prefer-mux|list-clients|gui-sock|CreateShortcut|WScript\.Shell|--domain unix|--attach|\.lnk|herdr session list' \
+  dot_local/bin/executable_herdr-open tests/test-herdr-open.sh
 git diff --check
 ```
 
-Expected: `HERDR_OPEN_TESTS_OK`; shellcheck and whitespace checks exit 0. If the red test itself contains a wrong mock assumption, correct the test and record the exact reason in this plan before changing production behavior.
+Expected: `HERDR_OPEN_TESTS_OK`; shellcheck exits 0；`rg` exits 1 with no matches；whitespace check exits 0。
 
-- [ ] **Step 5: 提交原子变更**
+- [ ] **Step 6: 运行两层完整自动测试并提交**
+
+Run:
+
+```bash
+test_win=$(wslpath -w "$PWD/tests/test-herdr-open-windows.ps1")
+helper_win=$(wslpath -w "$PWD/dot_local/lib/herdr-open/windows-window.ps1")
+powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass \
+  -File "$test_win" -HelperPath "$helper_win"
+bash tests/test-herdr-open.sh
+bash tests/verify-herdr-config.sh
+shellcheck dot_local/bin/executable_herdr-open tests/test-herdr-open.sh tests/verify-herdr-config.sh
+git diff --check
+```
+
+Expected: three success markers、shellcheck 和 whitespace 全部通过。
+
+Commit:
 
 ```bash
 git add dot_local/bin/executable_herdr-open tests/test-herdr-open.sh
-git commit -m "feat(herdr): add directory window launcher"
+git commit -m "refactor(herdr): use Win32 window lifecycle"
 ```
 
 ---
 
-### Task 3: 安装 WezTerm 并部署专用 Windows 配置
+### Task 3: 修正并验证 Windows WezTerm 宿主配置
 
 **Files:**
-- External create: `C:\Users\26677\.wezterm.lua`
-- External backup when needed: `C:\Users\26677\.wezterm.lua.before-herdr-<yyyyMMdd-HHmmss>`
-- Temporary staging: `/tmp/herdr-wezterm-config/.wezterm.lua`
+- External backup: `C:\Users\26677\.wezterm.lua.before-herdr-win32-<yyyyMMdd-HHmmss>`
+- External modify: `C:\Users\26677\.wezterm.lua`
+- Temporary staging: `/tmp/herdr-wezterm-win32/.wezterm.lua`
 
 **Interfaces:**
-- Consumes: winget package `wez.wezterm`; `MesloLGS NF`; WSL Herdr absolute path。
-- Produces: WezTerm stable executable and a host config that leaves only copy/paste bindings enabled。
+- Consumes: 已安装 WezTerm stable；当前 config SHA-256 `5df1c4f2ef5a468319e61088681706444e5277b1ecc57e2853184c934121e540`。
+- Produces: 无 mux/domain/动态 title handler 的 Herdr 专用宿主配置；Windows target 仍不进入 chezmoi。
 
-- [ ] **Step 1: 再次确认安装输入没有漂移**
-
-Run:
-
-```bash
-winget.exe show --id wez.wezterm --exact --source winget --accept-source-agreements
-```
-
-Expected: package ID `wez.wezterm`, publisher `Wez Furlong`, version `20240203-110809-5046fc22`. If the stable package version changed, stop this task and refresh the WezTerm CLI/config compatibility checks in the active plan before installation.
-
-- [ ] **Step 2: 安装 WezTerm stable**
+- [ ] **Step 1: 只读确认当前配置和 WezTerm 版本**
 
 Run:
 
 ```bash
-winget.exe install \
-  --id wez.wezterm \
-  --exact \
-  --source winget \
-  --silent \
-  --disable-interactivity \
-  --accept-package-agreements \
-  --accept-source-agreements
+sha256sum /mnt/c/Users/26677/.wezterm.lua
+'/mnt/c/Program Files/WezTerm/wezterm.exe' --version
+rg -n 'unix_domains|default_gui_startup_args|gui-startup|format-window-title|disable_default_key_bindings|exit_behavior' \
+  /mnt/c/Users/26677/.wezterm.lua
 ```
 
-Expected: winget reports a successful install. Then locate and verify the binary without requiring a WSL restart:
+Expected: hash 与已记录值一致；版本为 `20240203-110809-5046fc22`；当前只命中 `format-window-title`、`disable_default_key_bindings` 和 `exit_behavior`。若 hash 漂移，先展示 diff 并保留现场，不能用计划内旧内容覆盖用户新改动。
 
-```bash
-find '/mnt/c/Program Files/WezTerm' \
-     '/mnt/c/Users/26677/AppData/Local/Programs/WezTerm' \
-     -maxdepth 2 -type f -iname wezterm.exe -print
-source dot_local/bin/executable_herdr-open
-resolve_wezterm_bin
-wezterm_bin=$WEZTERM_BIN
-"$wezterm_bin" --version
-```
+- [ ] **Step 2: 在临时目录生成修订配置**
 
-Expected: the search prints one executable path and `--version` contains `20240203-110809-5046fc22`.
-
-- [ ] **Step 3: 验证字体前提**
-
-```bash
-source dot_local/bin/executable_herdr-open
-resolve_wezterm_bin
-wezterm_bin=$WEZTERM_BIN
-"$wezterm_bin" ls-fonts --list-system | rg -F 'MesloLGS NF'
-```
-
-Expected: at least one matching system font. A missing font blocks config deployment because the approved config does not include a font fallback.
-
-- [ ] **Step 4: 在临时目录生成完整 Lua 配置**
-
-Create `/tmp/herdr-wezterm-config/.wezterm.lua` with `apply_patch`:
+使用 `apply_patch` 创建 `/tmp/herdr-wezterm-win32/.wezterm.lua`，内容等于当前配置但完整删除：
 
 ```lua
-local wezterm = require 'wezterm'
-local config = wezterm.config_builder()
-
-config.default_prog = {
-  'C:\\Windows\\System32\\wsl.exe',
-  '-d',
-  'Ubuntu',
-  '--cd',
-  '~',
-  '--exec',
-  '/home/yuming/.local/bin/herdr',
-}
-
-config.initial_cols = 160
-config.initial_rows = 48
-config.font = wezterm.font 'MesloLGS NF'
-config.font_size = 14.0
-config.enable_tab_bar = false
-config.disable_default_key_bindings = true
-config.exit_behavior = 'CloseOnCleanExit'
-
-config.keys = {
-  {
-    key = 'C',
-    mods = 'CTRL|SHIFT',
-    action = wezterm.action.CopyTo 'Clipboard',
-  },
-  {
-    key = 'V',
-    mods = 'CTRL|SHIFT',
-    action = wezterm.action.PasteFrom 'Clipboard',
-  },
-}
-
 wezterm.on('format-window-title', function(tab)
   if tab.window_title and tab.window_title ~= '' then
     return tab.window_title
   end
   return 'Herdr'
 end)
-
-return config
 ```
 
-- [ ] **Step 5: 在复制前验证临时配置**
+保留 `default_prog`、160×48、`MesloLGS NF` 14、隐藏 tab bar、禁用默认键、仅复制粘贴键和 `CloseOnCleanExit`。不得新增 `unix_domains`、`default_gui_startup_args` 或 `gui-startup`。
+
+- [ ] **Step 3: 验证 staged config**
+
+Run:
 
 ```bash
-source dot_local/bin/executable_herdr-open
-resolve_wezterm_bin
-wezterm_bin=$WEZTERM_BIN
-staged_config=$(wslpath -w /tmp/herdr-wezterm-config/.wezterm.lua)
-"$wezterm_bin" --config-file "$staged_config" show-keys --lua
-"$wezterm_bin" --config-file "$staged_config" ls-fonts --text Herdr
+staged_win=$(wslpath -w /tmp/herdr-wezterm-win32/.wezterm.lua)
+'/mnt/c/Program Files/WezTerm/wezterm.exe' --config-file "$staged_win" show-keys --lua
+'/mnt/c/Program Files/WezTerm/wezterm.exe' --config-file "$staged_win" ls-fonts --text Herdr
+rg -n 'unix_domains|default_gui_startup_args|gui-startup|format-window-title' \
+  /tmp/herdr-wezterm-win32/.wezterm.lua
 ```
 
-Expected: both commands exit 0; keyboard output contains only the two explicit clipboard key assignments and no WezTerm pane/tab/window shortcut; font resolution uses `MesloLGS NF`.
+Expected: config 命令 exit 0；仅有两项显式 clipboard 绑定；字体解析为 `MesloLGS NF`；最终 `rg` exits 1。
 
-- [ ] **Step 6: 备份并复制到 Windows 用户目录**
+- [ ] **Step 4: 备份、复制并核验 Windows target**
+
+用固定 PowerShell script block 的 `param($source)` 传递 staged Windows 路径；先复制现有 target 到 `.before-herdr-win32-<timestamp>`，再复制 staged 文件：
 
 ```bash
-staged_config=$(wslpath -w /tmp/herdr-wezterm-config/.wezterm.lua)
-powershell.exe -NoProfile -Command '
-$source = $args[0]
-$target = Join-Path $HOME ".wezterm.lua"
-if (Test-Path -LiteralPath $target) {
-  $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
-  Copy-Item -LiteralPath $target -Destination "$target.before-herdr-$stamp"
-}
-Copy-Item -LiteralPath $source -Destination $target
-' "$staged_config"
+staged_win=$(wslpath -w /tmp/herdr-wezterm-win32/.wezterm.lua)
+backup_win=$(powershell.exe -NoProfile -NonInteractive -Command \
+  '& { param($source)
+     $ErrorActionPreference = "Stop"
+     $target = Join-Path $HOME ".wezterm.lua"
+     $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+     $backup = "$target.before-herdr-win32-$stamp"
+     Copy-Item -LiteralPath $target -Destination $backup
+     Copy-Item -LiteralPath $source -Destination $target
+     [Console]::Out.Write($backup)
+   }' "$staged_win")
+printf '%s\n' "$backup_win" | tee /tmp/herdr-wezterm-win32/backup-path.txt
 ```
 
-Expected: `C:\Users\26677\.wezterm.lua` exists. If a previous config existed, exactly one timestamped backup from this run exists beside it.
-
-- [ ] **Step 7: 验证真实目标配置和 WSL 可发现性**
+完成后运行：
 
 ```bash
-source dot_local/bin/executable_herdr-open
-resolve_wezterm_bin
-wezterm_bin=$WEZTERM_BIN
-"$wezterm_bin" --config-file 'C:\Users\26677\.wezterm.lua' show-keys --lua
-bash tests/test-herdr-open.sh
+cmp /tmp/herdr-wezterm-win32/.wezterm.lua /mnt/c/Users/26677/.wezterm.lua
+sha256sum /mnt/c/Users/26677/.wezterm.lua
+'/mnt/c/Program Files/WezTerm/wezterm.exe' --config-file 'C:\Users\26677\.wezterm.lua' show-keys --lua
 ```
 
-Expected: config loads; the launcher test still passes; `resolve_wezterm_bin` finds either the refreshed PATH entry or one of the two approved installation paths.
-
-No Git commit is created for this task: the only persistent changes are the installed Windows package and the deliberately untracked Windows user config. Record the installed binary path, version, target config SHA-256 and any backup path in this active plan.
+Expected: byte-for-byte 相同，config loads，记录新 hash 和唯一备份路径。此 task 不创建 Git commit。
 
 ---
 
-### Task 4: 精确 apply WSL targets
+### Task 4: 在临时候选目录完成真实 Win32 技术验收
 
 **Files:**
-- Deploy: `~/.config/herdr/config.toml`
-- Deploy: `~/.local/bin/herdr-open`
+- Temporary render: `/tmp/herdr-open-candidate/.local/bin/herdr-open`
+- Temporary render: `/tmp/herdr-open-candidate/.local/lib/herdr-open/windows-window.ps1`
+- Runtime only: 精确识别的 WezTerm GUI PID/HWND 和现有 Herdr named sessions。
 
 **Interfaces:**
-- Consumes: the two verified chezmoi source files from Tasks 1 and 2。
-- Produces: executable WSL CLI and active Herdr keymap; no Windows target。
+- Consumes: Tasks 1–3；未部署的 chezmoi source；用户指定的 chezmoi 与 CS229 两个目录。
+- Produces: 不覆盖正式 launcher 的真实进程/HWND/重连/并发证据；用户人工验收入口。
 
-- [ ] **Step 1: 运行仓库测试和渲染预检**
+- [ ] **Step 1: 确认 interop 健康且没有任务遗留 probe**
+
+依次执行，不并行：
 
 ```bash
-bash tests/verify-herdr-config.sh
+powershell.exe -NoProfile -NonInteractive -Command '[Console]::Out.Write("WSL_TO_WINDOWS_OK")'
+powershell.exe -NoProfile -NonInteractive -Command \
+  '& "$env:WINDIR\System32\wsl.exe" -d Ubuntu --exec /usr/bin/true; exit $LASTEXITCODE'
+```
+
+Expected: marker 输出且两个命令 exit 0。随后只读列出 WezTerm HWND、对应 PID/image/command line，并检查 argv 中的 `--class herdr-*`，同时列出 Windows TEMP 中 `herdr-open-*`。旧 mux window 由用户手动关闭；不得停止 Herdr sessions。若出现 `UtilAcceptVsock ... failed 110`，Task 4 停止，禁止启动 GUI。
+
+只读进程清单命令为：
+
+```bash
+powershell.exe -NoProfile -NonInteractive -Command '
+  $rows = foreach ($p in (Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "wezterm-gui.exe" })) {
+    $gui = Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue
+    [pscustomobject]@{
+      pid = $p.ProcessId
+      hwnd = if ($null -eq $gui) { 0 } else { $gui.MainWindowHandle.ToInt64() }
+      image = $p.ExecutablePath
+      command_line = $p.CommandLine
+    }
+  }
+  $rows | ConvertTo-Json -Compress
+  Get-ChildItem -LiteralPath ([IO.Path]::GetTempPath()) -Filter "herdr-open-*" -ErrorAction SilentlyContinue |
+    Select-Object -ExpandProperty FullName
+'
+```
+
+- [ ] **Step 2: 渲染候选布局并验证 source 一致性**
+
+Run:
+
+```bash
+candidate=/tmp/herdr-open-candidate
+mkdir -p "$candidate/.local/bin" "$candidate/.local/lib/herdr-open"
+chezmoi --source "$PWD" cat ~/.local/bin/herdr-open \
+  --output "$candidate/.local/bin/herdr-open"
+chezmoi --source "$PWD" cat ~/.local/lib/herdr-open/windows-window.ps1 \
+  --output "$candidate/.local/lib/herdr-open/windows-window.ps1"
+chmod 755 "$candidate/.local/bin/herdr-open"
+cmp dot_local/bin/executable_herdr-open "$candidate/.local/bin/herdr-open"
+cmp dot_local/lib/herdr-open/windows-window.ps1 \
+  "$candidate/.local/lib/herdr-open/windows-window.ps1"
+```
+
+Expected: both `cmp` exit 0；正式 `~/.local/bin/herdr-open` 仍与旧 deployed source 对应，没有被本 task 覆盖。
+
+- [ ] **Step 3: 验证首次启动、Win32 精确注册和性能**
+
+从没有活跃目标 GUI 的 chezmoi 目录运行候选入口五次冷启动；每次在成功后记录 PID、HWND、class、完整 process argv、`elapsed_ms`，然后由用户正常 detach 或手动关闭 GUI，确认 named session 仍存在再进行下一次：
+
+```bash
+/tmp/herdr-open-candidate/.local/bin/herdr-open \
+  /mnt/c/Users/26677/.local/share/chezmoi
+/home/yuming/.local/bin/herdr session list
+```
+
+Expected: 每次返回 `window_registered`；GUI PID/HWND 每次更新；class 始终 `herdr-cf6297e82dd8`；Herdr session 始终 `chezmoi-cf6297e82dd8`；单次 PID 到 HWND 注册不超过 10 秒。记录五次典型耗时，不能只记录最快值。
+
+- [ ] **Step 4: 验证同 session 单窗口和已有窗口激活**
+
+保持 chezmoi GUI 打开，再运行同一候选命令。运行前后分别记录匹配 class 的 PID/HWND 数量。
+
+Expected: 始终为一个 PID、一个 HWND；不产生新 GUI；若 `SetForegroundWindow` 被接受则 exit 0/`window_activated`，被 Windows 拒绝则 exit 69/`foreground_denied`，两者都满足“不补开窗口”。不把跨虚拟桌面切换列为通过条件。
+
+- [ ] **Step 5: 验证同目录并发与不同目录隔离**
+
+在目标没有活跃 GUI 时，同时启动两个同目录候选调用；等待两者结束并保留各自输出：
+
+```bash
+candidate=/tmp/herdr-open-candidate/.local/bin/herdr-open
+probe_dir=$(mktemp -d)
+"$candidate" /mnt/c/Users/26677/.local/share/chezmoi \
+  >"$probe_dir/first.out" 2>"$probe_dir/first.err" &
+first_pid=$!
+"$candidate" /mnt/c/Users/26677/.local/share/chezmoi \
+  >"$probe_dir/second.out" 2>"$probe_dir/second.err" &
+second_pid=$!
+wait "$first_pid"; first_status=$?
+wait "$second_pid"; second_status=$?
+printf 'first=%s second=%s\n' "$first_status" "$second_status"
+sed -n '1,20p' "$probe_dir/first.out" "$probe_dir/first.err" \
+  "$probe_dir/second.out" "$probe_dir/second.err"
+```
+
+确认两个结果分别为 launched 与 existing/activated，且只存在一个精确 PID/HWND。随后启动 CS229：
+
+```bash
+/tmp/herdr-open-candidate/.local/bin/herdr-open /home/yuming/self_study/CS229
+```
+
+Expected: 同目录并发只触发一次 `Start-Process`；chezmoi 与 CS229 分别拥有不同 PID、HWND、class、workspace 和 named session。检查日志时间戳，任何两个 PowerShell controller 事务都没有重叠。
+
+- [ ] **Step 6: 验证 session 存在但 GUI 不存在时重新连接**
+
+在 Herdr TUI 中使用 `prefix+q` 正常 detach，确认对应 GUI PID/HWND 消失且 `herdr session list` 仍保留同一 session。再次运行同一路径候选入口。
+
+Expected: 创建新 GUI PID/HWND，命令行仍传入同一 `--session`，恢复原 Herdr workspace。此步骤是本次架构修正的核心 gate；失败时不得部署。
+
+- [ ] **Step 7: 验证故障窗口、快捷键与 OSC 风险**
+
+用户手工检查：窗口约 160×48、字体 MesloLGS NF 14、tab bar 隐藏；Herdr pane/tab/split 快捷键按 spec 工作；WezTerm 只截获 `Ctrl+Shift+C/V`。另用独立 class 启动失败探针：
+
+```bash
+powershell.exe -NoProfile -NonInteractive -Command '
+  $exe = "C:\Program Files\WezTerm\wezterm-gui.exe"
+  $arguments = "start --always-new-process --no-auto-connect --class herdr-exit-probe --workspace herdr-exit-probe -- C:\Windows\System32\wsl.exe -d Ubuntu --exec /bin/sh -c `"exit 23`""
+  $process = Start-Process -FilePath $exe -ArgumentList $arguments -PassThru
+  [Console]::Out.Write($process.Id)
+'
+```
+
+Expected: `CloseOnCleanExit` 保留错误窗口；检查后由用户手动关闭。
+
+观察 Herdr 首屏是否再次出现 OSC `rgb:` 残片。若出现：保留窗口和只读证据，在 `docs/exec-plans/product-debt-tracker.md` 记录 Herdr 0.8.0 兼容性阻塞，本 task 不修改 launcher，也不宣称产品验收通过。
+
+- [ ] **Step 8: 获取用户对候选实现的手工验收**
+
+向用户报告 PID/HWND、重复调用、detach/reconnect、性能、快捷键和 OSC 结果。只有用户明确确认候选行为符合预期，Task 5 才能覆盖正式入口；否则正式 deployed launcher 保持不变。
+
+若用户拒绝候选实现，恢复 Task 3 的宿主配置并验证：
+
+```bash
+backup_win=$(</tmp/herdr-wezterm-win32/backup-path.txt)
+powershell.exe -NoProfile -NonInteractive -Command \
+  '& { param($backup)
+     $ErrorActionPreference = "Stop"
+     $target = Join-Path $HOME ".wezterm.lua"
+     Copy-Item -LiteralPath $backup -Destination $target -Force
+   }' "$backup_win"
+'/mnt/c/Program Files/WezTerm/wezterm.exe' --config-file 'C:\Users\26677\.wezterm.lua' show-keys --lua
+```
+
+不得删除 named session；候选目录留到证据记录完成后再按精确路径清理。
+
+---
+
+### Task 5: 精确 apply 新的 WSL launcher targets
+
+**Files:**
+- Deploy: `~/.local/bin/herdr-open`
+- Deploy: `~/.local/lib/herdr-open/windows-window.ps1`
+- Preserve deployed: `~/.config/herdr/config.toml`
+
+**Interfaces:**
+- Consumes: 用户已验收的 Task 4 candidate；当前 checkout 作为权威 chezmoi source。
+- Produces: 正式 `herdr-open` 与其 Win32 helper；不产生 Windows chezmoi target。
+
+- [ ] **Step 1: 重新运行自动验证和精确渲染检查**
+
+Run:
+
+```bash
+test_win=$(wslpath -w "$PWD/tests/test-herdr-open-windows.ps1")
+helper_win=$(wslpath -w "$PWD/dot_local/lib/herdr-open/windows-window.ps1")
+powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass \
+  -File "$test_win" -HelperPath "$helper_win"
 bash tests/test-herdr-open.sh
-shellcheck tests/verify-herdr-config.sh tests/test-herdr-open.sh dot_local/bin/executable_herdr-open
-chezmoi cat ~/.config/herdr/config.toml
-chezmoi cat ~/.local/bin/herdr-open
+bash tests/verify-herdr-config.sh
+shellcheck dot_local/bin/executable_herdr-open tests/test-herdr-open.sh tests/verify-herdr-config.sh
+chezmoi --source "$PWD" cat ~/.local/bin/herdr-open
+chezmoi --source "$PWD" cat ~/.local/lib/herdr-open/windows-window.ps1
+git diff --check
 ```
 
-Expected: both test success markers; shellcheck exits 0; both target files render. Confirm `.chezmoiignore` still contains the Windows full-ignore rule.
+Expected: three success markers；shellcheck 和 whitespace 通过；两个 target 均能从当前 checkout 渲染。
 
-- [ ] **Step 2: 审查精确 target diff**
+- [ ] **Step 2: 审查并 apply 精确两个 target**
+
+先为当前正式入口创建只读回滚副本并记录路径：
 
 ```bash
-chezmoi diff --no-pager ~/.config/herdr/config.toml ~/.local/bin/herdr-open
+rollback_dir=$(mktemp -d /tmp/herdr-open-before-win32.XXXXXX)
+cp --preserve=mode,timestamps ~/.local/bin/herdr-open "$rollback_dir/herdr-open"
+sha256sum "$rollback_dir/herdr-open"
 ```
 
-Expected: only the approved Herdr config and new launcher. Existing `[ui] agent_panel_sort = "spaces"` remains present.
-
-- [ ] **Step 3: 只 apply 两个 WSL target**
+再审查和 apply：
 
 ```bash
-chezmoi apply --verbose ~/.config/herdr/config.toml ~/.local/bin/herdr-open
+chezmoi --source "$PWD" diff --no-pager --use-builtin-diff \
+  ~/.local/bin/herdr-open ~/.local/lib/herdr-open/windows-window.ps1
+chezmoi --source "$PWD" apply --verbose --force --no-tty --use-builtin-diff \
+  ~/.local/bin/herdr-open ~/.local/lib/herdr-open/windows-window.ps1
 ```
 
-Expected: `~/.local/bin/herdr-open` is executable; no Windows target appears.
+Expected: diff/apply 只涉及上述两个 WSL target；没有 Windows path，没有 Herdr session/runtime path。
 
-- [ ] **Step 4: 验证部署结果并刷新当前 Herdr 配置**
+- [ ] **Step 3: 验证 deployed bytes、权限与入口行为**
+
+Run:
 
 ```bash
 test -x ~/.local/bin/herdr-open
 test "$(command -v herdr-open)" = /home/yuming/.local/bin/herdr-open
-cmp dot_config/herdr/config.toml ~/.config/herdr/config.toml
 cmp dot_local/bin/executable_herdr-open ~/.local/bin/herdr-open
-/home/yuming/.local/bin/herdr config check
-/home/yuming/.local/bin/herdr server reload-config
+cmp dot_local/lib/herdr-open/windows-window.ps1 \
+  ~/.local/lib/herdr-open/windows-window.ps1
+chezmoi --source "$PWD" diff --no-pager --use-builtin-diff \
+  ~/.local/bin/herdr-open ~/.local/lib/herdr-open/windows-window.ps1
+herdr-open /mnt/c/Users/26677/.local/share/chezmoi
 ```
 
-Expected: both `cmp` commands exit 0; `config: ok`; the running default session accepts the reload. New named sessions will load the same config on creation.
+Expected: both `cmp` exit 0；post-apply diff empty；正式入口重复打开已验收目录时不增加 PID/HWND，并准确报告 activation 结果。
 
-No Git commit is created because this task only deploys already committed source files.
+若 post-apply 验证失败，立即恢复 launcher 文件而不触碰任何 session：
+
+```bash
+install -m 755 "$rollback_dir/herdr-open" ~/.local/bin/herdr-open
+cmp "$rollback_dir/herdr-open" ~/.local/bin/herdr-open
+```
+
+随后读取 `/tmp/herdr-wezterm-win32/backup-path.txt` 并执行 Task 4 Step 8 的固定恢复命令，保留 Win32 helper 文件但不调用它；在计划 execution record 中写明失败证据和回滚 hash。不要执行 `herdr session stop/delete`。
+
+此 task 不创建 Git commit；source 已由 Tasks 1–2 的原子提交保存。
 
 ---
 
-### Task 5: 真实窗口验证和用户人工验收
+### Task 6: 最终人工验收与计划归档
 
 **Files:**
-- Runtime only: WezTerm windows and Herdr named sessions for the two selected directories。
+- Move after acceptance: `docs/exec-plans/active/2026-08-17-herdr-wezterm-cli-launcher.md` -> `docs/exec-plans/completed/2026-08-17-herdr-wezterm-cli-launcher.md`
+- Update only if OSC leak reproduced: `docs/exec-plans/product-debt-tracker.md`
 
 **Interfaces:**
-- Consumes: installed WezTerm, deployed `.wezterm.lua`, deployed `herdr-open`。
-- Produces: technical evidence plus the user's manual acceptance decision。
+- Consumes: deployed Task 5；Task 4/5 自动证据；用户的手工验收结论。
+- Produces: 完整 verification record 和已归档计划；不 push、不 merge。
 
-- [ ] **Step 1: 验证首次无 GUI 查询行为**
+- [ ] **Step 1: 让用户用正式入口重复核心工作流**
 
-Ensure no WezTerm GUI window is open, then run:
+用户从至少两个目录运行正式 `herdr-open`，手工完成：已有窗口激活、pane/tab/split 快捷键、正常 detach、同 session 新 GUI 重连、错误窗口保留。记录用户原话、日期和任何不符合项。自动检查不能替代此步骤。
 
-```bash
-source ~/.local/bin/herdr-open
-resolve_wezterm_bin
-wezterm_bin=$WEZTERM_BIN
-"$wezterm_bin" cli list --format json
-```
+- [ ] **Step 2: 记录最终 Verification Record**
 
-Expected for the pinned stable build: exit 0 and valid JSON, normally `[]` because the CLI may auto-start an empty mux service. Any nonzero result blocks the launch test; capture stderr and update the query classifier before proceeding rather than treating the error as “no windows.”
-
-- [ ] **Step 2: 从两个真实目录启动两个独立窗口**
-
-```bash
-herdr-open /mnt/c/Users/26677/.local/share/chezmoi
-herdr-open /home/yuming/self_study/CS229
-```
-
-Expected: two WezTerm windows, two distinct `herdr-*` workspaces, two distinct Herdr named sessions, titles respectively containing `chezmoi` and `CS229`.
-
-Collect structural evidence:
-
-```bash
-"$wezterm_bin" cli list --format json | jq '[.[] | select(.workspace | startswith("herdr-")) | {window_id,pane_id,workspace,window_title,cwd}]'
-/home/yuming/.local/bin/herdr session list
-```
-
-- [ ] **Step 3: 验证同目录查重和激活**
-
-```bash
-herdr-open /mnt/c/Users/26677/.local/share/chezmoi
-```
-
-Expected stdout:
+在本计划末尾追加 `## Verification Record`，记录：
 
 ```text
-herdr-open: 该目录的 Herdr 窗口已经存在，已请求激活：/mnt/c/Users/26677/.local/share/chezmoi
+Win32 helper 与 Bash tests 的 success markers
+WezTerm version、config hash 和 backup path
+两个目录的规范路径/session/workspace/class/PID/HWND
+五次 PID->HWND registration elapsed_ms
+同目录并发 Start-Process 次数
+detach 前后 session ID 与新旧 PID/HWND
+foreground accepted/denied 的真实结果
+interop health 与 OSC palette leak 结果
+精确 chezmoi diff/apply/post-diff
+用户手工验收原话和日期
 ```
 
-Expected: WezTerm window count does not increase; the existing pane receives the activation request. Cross-virtual-desktop switching is not judged.
+- [ ] **Step 3: 运行交付前完整验证**
 
-- [ ] **Step 4: 用户人工验证窗口与快捷键**
-
-The user manually checks in either Herdr window:
-
-- Initial size is approximately 160×48, font is MesloLGS NF 14, WezTerm tab bar is hidden.
-- `Alt+Left/Down/Up/Right` moves Herdr pane focus.
-- `Ctrl+Alt+Right` and `Ctrl+Alt+Down` create right/down Herdr splits.
-- `Ctrl+W` closes the focused Herdr pane.
-- `Ctrl+Shift+Tab`, `Ctrl+Tab`, and `Ctrl+Alt+1..9` navigate Herdr tabs.
-- Existing `prefix+h/j/k/l`, `prefix+v`, `prefix+minus`, `prefix+x`, `prefix+p/n`, and `prefix+1..9` still work.
-- `Ctrl+Shift+C` and `Ctrl+Shift+V` are handled by WezTerm; Herdr direct shortcuts are not intercepted by WezTerm.
-
-- [ ] **Step 5: 用户人工验证正常 detach 与重新连接**
-
-In one window, use `prefix+q` to detach.
-
-Expected: the WezTerm window closes because Herdr exits cleanly; the named session remains in `herdr session list`. Run the same `herdr-open` command again; expected: a new window attaches to the existing named session and restores its Herdr workspace state.
-
-- [ ] **Step 6: 用户人工验证异常退出保留故障现场**
-
-Launch an isolated failure probe that uses the same WezTerm config but no Herdr session:
+Run:
 
 ```bash
-"$wezterm_bin" start \
-  --workspace herdr-exit-behavior-probe \
-  -- \
-  'C:\Windows\System32\wsl.exe' \
-  -d Ubuntu \
-  --exec /bin/sh \
-  -c 'exit 23'
-```
-
-Expected: the window remains open and shows the failed process status because `exit_behavior = 'CloseOnCleanExit'`. The user manually closes this probe after inspection.
-
-- [ ] **Step 7: 等待用户验收结论**
-
-Do not mark the plan complete from automated evidence alone. Ask the user whether the real window behavior and shortcuts pass. If any item fails, keep the plan under `active/`, reproduce the exact failing layer (Windows → WezTerm → Herdr), and use `superpowers:systematic-debugging` before changing config.
-
----
-
-### Task 6: 归档实施证据
-
-**Files:**
-- Move: `docs/exec-plans/active/2026-08-17-herdr-wezterm-cli-launcher.md` -> `docs/exec-plans/completed/2026-08-17-herdr-wezterm-cli-launcher.md`
-
-**Interfaces:**
-- Consumes: all automated evidence and explicit user acceptance from Task 5。
-- Produces: completed execution record without changing the approved design scope。
-
-- [ ] **Step 1: 记录最终验证事实**
-
-Append a `## Verification Record` section before moving the file. Record exact commands and outcomes for:
-
-- installed WezTerm version and executable path;
-- Windows `.wezterm.lua` SHA-256 and backup path, or “no previous file”;
-- both repository test success markers and shellcheck;
-- `herdr config check` and exact chezmoi target diff/apply;
-- two real directory/workspace/session identities;
-- same-directory no-duplicate result;
-- normal detach/reattach and failure-hold observations;
-- user's manual acceptance statement and date.
-
-- [ ] **Step 2: 运行交付前完整验证**
-
-```bash
-bash tests/verify-herdr-config.sh
+test_win=$(wslpath -w "$PWD/tests/test-herdr-open-windows.ps1")
+helper_win=$(wslpath -w "$PWD/dot_local/lib/herdr-open/windows-window.ps1")
+powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass \
+  -File "$test_win" -HelperPath "$helper_win"
 bash tests/test-herdr-open.sh
-shellcheck tests/verify-herdr-config.sh tests/test-herdr-open.sh dot_local/bin/executable_herdr-open
+bash tests/verify-herdr-config.sh
+shellcheck dot_local/bin/executable_herdr-open tests/test-herdr-open.sh tests/verify-herdr-config.sh
 /home/yuming/.local/bin/herdr config check
 git diff --check main...HEAD
 git diff --check
 git status --short --branch
 ```
 
-Expected: all checks exit 0; before archival, status shows only the tracked progress edits in this active plan and no uncommitted implementation/config files.
+Expected: all automated checks pass；除本计划的 progress/verification edits 外没有未提交 implementation/config 变更。若 product debt tracker 被更新，它必须与真实 OSC 证据一起提交。
 
-- [ ] **Step 3: 移动计划并提交证据**
+- [ ] **Step 4: 归档计划并提交证据**
 
 ```bash
 git mv \
   docs/exec-plans/active/2026-08-17-herdr-wezterm-cli-launcher.md \
   docs/exec-plans/completed/2026-08-17-herdr-wezterm-cli-launcher.md
-git add docs/exec-plans/completed/2026-08-17-herdr-wezterm-cli-launcher.md
-git commit -m "docs(plan): complete herdr wezterm rollout"
-```
-
-- [ ] **Step 4: 最终状态检查**
-
-```bash
-git log --oneline --decorate main..HEAD
+git add docs/exec-plans/completed/2026-08-17-herdr-wezterm-cli-launcher.md \
+  docs/exec-plans/product-debt-tracker.md
+git commit -m "docs(plan): complete herdr Win32 launcher rollout"
 git status --short --branch
 ```
 
-Expected: implementation commits are atomic and the worktree is clean. Stop before push or merge and report the topic branch for user review.
+Expected: plan 位于 `completed/`；工作树 clean。停止在 topic branch，等待用户单独授权 push 或 merge。
