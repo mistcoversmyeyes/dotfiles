@@ -22,6 +22,13 @@ if (-not (Test-Path -LiteralPath $HelperPath -PathType Leaf)) {
 }
 . $HelperPath -LibraryOnly
 
+# Exercise the real native callback path against the Windows shell. The call must
+# not fail while writing the process ID returned by GetWindowThreadProcessId.
+$shellWindows = @(Get-HerdrTopLevelWindows 'Shell_TrayWnd')
+if ($shellWindows.Count -lt 1) {
+  throw 'Shell_TrayWnd test prerequisite not met: no matching visible top-level window; native callback path was not exercised'
+}
+
 $cases = @(
   @{ Name = 'absent'; Processes = @(); Windows = @(); Expected = 'absent' },
   @{ Name = 'launching'; Processes = @(@{ pid = 11 }); Windows = @(); Expected = 'launching' },

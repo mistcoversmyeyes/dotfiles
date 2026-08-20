@@ -231,9 +231,9 @@ function Get-HerdrTopLevelWindows([string]$Class) {
         $className.ToString() -cne $Class) {
       return $true
     }
-    [uint32]$pid = 0
-    [void][HerdrNativeWindow]::GetWindowThreadProcessId($hwnd, [ref]$pid)
-    $windows.Add([pscustomobject]@{ pid = [int]$pid; hwnd = $hwnd.ToInt64() })
+    [uint32]$windowProcessId = 0
+    [void][HerdrNativeWindow]::GetWindowThreadProcessId($hwnd, [ref]$windowProcessId)
+    $windows.Add([pscustomobject]@{ pid = [int]$windowProcessId; hwnd = $hwnd.ToInt64() })
     return $true
   }
   if (-not [HerdrNativeWindow]::EnumWindows($callback, [IntPtr]::Zero)) {
