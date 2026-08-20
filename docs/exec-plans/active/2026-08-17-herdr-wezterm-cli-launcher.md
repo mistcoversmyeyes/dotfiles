@@ -97,7 +97,7 @@ PowerShell stdout 必须只有一行 JSON：
 - 旧 launcher 已部署到 `~/.local/bin/herdr-open`。它必须保留到候选实现通过真实环境 gate，不能被边写边覆盖。
 - 旧路径的关键失败是 GUI socket 无法查询、冷启动注册超过 10 秒，以及“session 存在但 GUI 已关闭”被 mux workspace 错误阻止重连。
 - 2026-08-19 探测已证明独立 GUI 的 HWND/PID 可区分；单窗口典型 Working Set 106–109 MiB、Private Memory 193–196 MiB，资源成本已被规格接受。
-- Herdr 0.8.0 的 OSC palette reply 泄漏是独立兼容性风险；本轮只复测和记录，不得用 launcher 补丁掩盖。
+- Herdr 最低版本为 0.8.2；该版本已修复 WSL/ConPTY 下 OSC palette reply 泄漏。不得用 launcher、zsh 启动时序或输入过滤补丁掩盖同类故障。
 
 ---
 
@@ -111,7 +111,7 @@ PowerShell stdout 必须只有一行 JSON：
 - Consumes: 上述 base64 JSON payload；Windows PowerShell 5.1；`wezterm-gui.exe`；`wsl.exe`。
 - Produces: `Split-WindowsCommandLine`、`Join-WindowsCommandLine`、`Resolve-HerdrWindowState`、`Get-HerdrWindowSnapshot`、`Invoke-HerdrWindowTransaction`；stdout/exit code 严格符合 Stable Controller Contract。
 
-- [ ] **Step 1: 写失败的 PowerShell fixture 与 argv 测试**
+- [x] **Step 1: 写失败的 PowerShell fixture 与 argv 测试**
 
 创建 `tests/test-herdr-open-windows.ps1`，使用自带断言而不引入 Pester：
 
@@ -166,7 +166,7 @@ Assert-Equal 'query_failed' $invalidResult.code 'invalid payload code'
 Write-Output 'HERDR_WINDOWS_CONTROLLER_TESTS_OK'
 ```
 
-- [ ] **Step 2: 运行 RED，确认缺少 helper 而失败**
+- [x] **Step 2: 运行 RED，确认缺少 helper 而失败**
 
 Run:
 
@@ -179,7 +179,7 @@ powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass \
 
 Expected: nonzero with `helper missing`; if WSL interop itself reports `UtilAcceptVsock ... failed 110`, record `interop_unhealthy` and stop without writing implementation code until the same no-op command succeeds.
 
-- [ ] **Step 3: 实现命令行 round-trip、Win32 枚举和纯状态分类**
+- [x] **Step 3: 实现命令行 round-trip、Win32 枚举和纯状态分类**
 
 创建 `dot_local/lib/herdr-open/windows-window.ps1`。文件顶部参数和 Win32 声明固定为：
 
@@ -242,7 +242,7 @@ payload validation 必须拒绝以下任一情况：schema 不是整数 1、acti
 
 顶层窗口候选必须 `IsWindowVisible`，`HerdrNativeWindow.GetClassName` 的 Unicode 结果精确等于 payload class，并保留 HWND 与 PID。任何 class window 无法映射到精确进程候选都会由分类进入 `abnormal`。
 
-- [ ] **Step 4: 实现单次 Windows 事务和严格 JSON 结果**
+- [x] **Step 4: 实现单次 Windows 事务和严格 JSON 结果**
 
 `Invoke-HerdrWindowTransaction` 按固定顺序执行：
 
@@ -312,7 +312,7 @@ if (-not $LibraryOnly) {
 }
 ```
 
-- [ ] **Step 5: 运行 GREEN、语法检查和禁用项扫描**
+- [x] **Step 5: 运行 GREEN、语法检查和禁用项扫描**
 
 Run:
 
@@ -328,12 +328,14 @@ git diff --check
 
 Expected: `HERDR_WINDOWS_CONTROLLER_TESTS_OK`; `rg` exits 1 with no matches; whitespace check exits 0.
 
-- [ ] **Step 6: 提交 Win32 控制器原子变更**
+- [x] **Step 6: 提交 Win32 控制器原子变更**
 
 ```bash
 git add dot_local/lib/herdr-open/windows-window.ps1 tests/test-herdr-open-windows.ps1
 git commit -m "feat(herdr): add Win32 window controller"
 ```
+
+Execution record (2026-08-20): RED proved the helper was absent, then exposed Unicode `CommandLineToArgvW` marshaling and the 64-byte session boundary. GREEN printed `HERDR_WINDOWS_CONTROLLER_TESTS_OK`; syntax, Win32 enumeration, forbidden-token and diff checks passed. Initial commit `4938b76`; task review found unreadable CIM process metadata could be skipped and misclassified as `absent`. Fix round 1 added a transaction-level no-start regression and commit `3ee9602`; scoped re-review marked the finding ADDRESSED with no new breakage. Deferred Minor: broaden controller outcome/nullability and health/candidate coverage during final whole-branch review if it becomes merge-blocking.
 
 ---
 
@@ -347,14 +349,14 @@ git commit -m "feat(herdr): add Win32 window controller"
 - Consumes: one directory argument；Task 1 helper；Stable Controller Contract；`realpath`、`sha256sum`、`flock`、`jq`、`timeout`、`setsid`、`wslpath`。
 - Produces: globals `PATH_HASH`、`SESSION_ID`、`WORKSPACE_ID`、`WINDOW_CLASS`、`ORIGINAL_BASENAME`；base64 payload；用户可见 stdout/stderr/exit code。
 
-- [ ] **Step 1: 用新协议重写 shell RED 测试**
+- [x] **Step 1: 用新协议重写 shell RED 测试**
 
 保留现有 `mktemp`、`fail`、`assert_eq` 和 source guard 测试结构，但删除所有 WezTerm CLI、mux、pane、client、shortcut 和 handoff mock。新 `tests/test-herdr-open.sh` 必须覆盖：
 
 ```text
 现有目录、符号链接、Unicode/空格/单引号路径和不存在目录
 SESSION_ID=<slug>-<12hex>、WORKSPACE_ID=herdr-<session>、WINDOW_CLASS=herdr-<12hex>
-payload 解码后 11 个字段和值精确匹配，特殊目录仍是一个 JSON 字符串
+payload 解码后 12 个字段和值精确匹配，特殊目录仍是一个 JSON 字符串
 launched/window_registered -> exit 0，stdout 报告新窗口和绝对目录
 existing/window_activated -> exit 0，stdout 报告已有窗口已请求激活
 launched 或 existing 且 title_set=false -> 保持主 exit code，stderr 追加“标题设置失败但窗口身份不受影响”警告
@@ -403,7 +405,7 @@ assert_result 0  '{"schema_version":2,"outcome":"launched","code":"window_regist
 
 这里的 `assert_result <controller-exit> <json> <expected-main-exit>` 把 mock 结果送入 `handle_controller_result`，捕获真实返回码；最后一项必须 fail closed。
 
-- [ ] **Step 2: 运行 RED，证明旧 launcher 不符合新协议**
+- [x] **Step 2: 运行 RED，证明旧 launcher 不符合新协议**
 
 Run:
 
@@ -413,7 +415,7 @@ bash tests/test-herdr-open.sh
 
 Expected: nonzero；至少失败于缺少 `WINDOW_CLASS` 或发现 `--prefer-mux`。记录首个真实失败，不在 RED 阶段兼容旧函数。
 
-- [ ] **Step 3: 删除旧 mux-first 分支并实现确定性身份与依赖预检**
+- [x] **Step 3: 删除旧 mux-first 分支并实现确定性身份与依赖预检**
 
 从生产脚本删除 `run_wezterm*`、handoff/shortcut、pane/client 查询、workspace guard 和 Explorer 逻辑。新的固定常量与身份函数为：
 
@@ -443,7 +445,7 @@ make_identity() {
 
 `resolve_wezterm_gui` 只接受 `C:\Program Files\WezTerm\wezterm-gui.exe` 或 `C:\Users\26677\AppData\Local\Programs\WezTerm\wezterm-gui.exe` 对应的 WSL 文件；`resolve_controller` 从 launcher 自身路径解析 `../lib/herdr-open/windows-window.ps1`，再用 `wslpath -w` 转成 PowerShell `-File` 参数。preflight 不调用 Windows 程序，只验证 WSL/distro/user、本地命令、Herdr、PowerShell、helper 和 GUI 文件；interop health 由 controller 在任何 GUI 副作用前完成。
 
-- [ ] **Step 4: 实现 payload、两级锁和 controller 结果分类**
+- [x] **Step 4: 实现 payload、两级锁和 controller 结果分类**
 
 payload 使用 `jq -cn` 构造并用 `jq -r '@base64'` 编码。核心调用顺序必须为：
 
@@ -478,7 +480,7 @@ herdr-open: 该目录的 Herdr 窗口已经存在，已请求激活：<absolute-
 
 `foreground_denied` 使用第二行 stdout，再在 stderr 输出“窗口存在，但 Windows 未确认置前”；`registration_timeout` 在 stderr 包含 PID。`title_set=false` 在主结果之外追加 warning，不改变主退出码。
 
-- [ ] **Step 5: 运行 GREEN、并发测试和旧逻辑扫描**
+- [x] **Step 5: 运行 GREEN、并发测试和旧逻辑扫描**
 
 Run:
 
@@ -492,7 +494,7 @@ git diff --check
 
 Expected: `HERDR_OPEN_TESTS_OK`; shellcheck exits 0；`rg` exits 1 with no matches；whitespace check exits 0。
 
-- [ ] **Step 6: 运行两层完整自动测试并提交**
+- [x] **Step 6: 运行两层完整自动测试并提交**
 
 Run:
 
@@ -516,6 +518,8 @@ git add dot_local/bin/executable_herdr-open tests/test-herdr-open.sh
 git commit -m "refactor(herdr): use Win32 window lifecycle"
 ```
 
+Execution record (2026-08-20): RED failed at missing `WINDOW_CLASS` against the untouched mux-first launcher. GREEN printed `HERDR_OPEN_TESTS_OK`; Task 1 controller tests and Herdr config tests also passed, alongside ShellCheck, forbidden-token scan and diff check. The implementation enforces the corrected exact 12-field payload, strict nine-field result schema, directory-then-global lock order and 15-second hard controller bound. Commit `d759240`; task review found no Critical, Important or Minor issues and explicitly kept live GUI acceptance outside this task.
+
 ---
 
 ### Task 3: 修正并验证 Windows WezTerm 宿主配置
@@ -529,7 +533,7 @@ git commit -m "refactor(herdr): use Win32 window lifecycle"
 - Consumes: 已安装 WezTerm stable；当前 config SHA-256 `5df1c4f2ef5a468319e61088681706444e5277b1ecc57e2853184c934121e540`。
 - Produces: 无 mux/domain/动态 title handler 的 Herdr 专用宿主配置；Windows target 仍不进入 chezmoi。
 
-- [ ] **Step 1: 只读确认当前配置和 WezTerm 版本**
+- [x] **Step 1: 只读确认当前配置和 WezTerm 版本**
 
 Run:
 
@@ -542,7 +546,7 @@ rg -n 'unix_domains|default_gui_startup_args|gui-startup|format-window-title|dis
 
 Expected: hash 与已记录值一致；版本为 `20240203-110809-5046fc22`；当前只命中 `format-window-title`、`disable_default_key_bindings` 和 `exit_behavior`。若 hash 漂移，先展示 diff 并保留现场，不能用计划内旧内容覆盖用户新改动。
 
-- [ ] **Step 2: 在临时目录生成修订配置**
+- [x] **Step 2: 在临时目录生成修订配置**
 
 使用 `apply_patch` 创建 `/tmp/herdr-wezterm-win32/.wezterm.lua`，内容等于当前配置但完整删除：
 
@@ -557,7 +561,7 @@ end)
 
 保留 `default_prog`、160×48、`MesloLGS NF` 14、隐藏 tab bar、禁用默认键、仅复制粘贴键和 `CloseOnCleanExit`。不得新增 `unix_domains`、`default_gui_startup_args` 或 `gui-startup`。
 
-- [ ] **Step 3: 验证 staged config**
+- [x] **Step 3: 验证 staged config**
 
 Run:
 
@@ -571,7 +575,7 @@ rg -n 'unix_domains|default_gui_startup_args|gui-startup|format-window-title' \
 
 Expected: config 命令 exit 0；仅有两项显式 clipboard 绑定；字体解析为 `MesloLGS NF`；最终 `rg` exits 1。
 
-- [ ] **Step 4: 备份、复制并核验 Windows target**
+- [x] **Step 4: 备份、复制并核验 Windows target**
 
 用固定 PowerShell script block 的 `param($source)` 传递 staged Windows 路径；先复制现有 target 到 `.before-herdr-win32-<timestamp>`，再复制 staged 文件：
 
@@ -600,6 +604,8 @@ sha256sum /mnt/c/Users/26677/.wezterm.lua
 
 Expected: byte-for-byte 相同，config loads，记录新 hash 和唯一备份路径。此 task 不创建 Git commit。
 
+Execution record (2026-08-20): Windows WezTerm `20240203-110809-5046fc22` 与预检 hash 匹配。只删除了动态 `format-window-title` handler；新 target SHA-256 为 `e50e6766a2d1240c370cf07c479dce85736c527ce8740e90d4547fb02f0d79b7`。备份 `C:\Users\26677\.wezterm.lua.before-herdr-win32-20260820-172700` 的 SHA-256 为原始值 `5df1c4f2ef5a468319e61088681706444e5277b1ecc57e2853184c934121e540`。staged/target byte-for-byte 相同，配置加载、字体解析和禁用项扫描均通过；独立 task review 为零 findings。本 task 未创建 Git commit、窗口或 Herdr runtime 变更。
+
 ---
 
 ### Task 4: 在临时候选目录完成真实 Win32 技术验收
@@ -613,7 +619,7 @@ Expected: byte-for-byte 相同，config loads，记录新 hash 和唯一备份�
 - Consumes: Tasks 1–3；未部署的 chezmoi source；用户指定的 chezmoi 与 CS229 两个目录。
 - Produces: 不覆盖正式 launcher 的真实进程/HWND/重连/并发证据；用户人工验收入口。
 
-- [ ] **Step 1: 确认 interop 健康且没有任务遗留 probe**
+- [x] **Step 1: 确认 interop 健康且没有任务遗留 probe**
 
 依次执行，不并行：
 
@@ -644,7 +650,7 @@ powershell.exe -NoProfile -NonInteractive -Command '
 '
 ```
 
-- [ ] **Step 2: 渲染候选布局并验证 source 一致性**
+- [x] **Step 2: 渲染候选布局并验证 source 一致性**
 
 Run:
 
@@ -709,7 +715,7 @@ sed -n '1,20p' "$probe_dir/first.out" "$probe_dir/first.err" \
 
 Expected: 同目录并发只触发一次 `Start-Process`；chezmoi 与 CS229 分别拥有不同 PID、HWND、class、workspace 和 named session。检查日志时间戳，任何两个 PowerShell controller 事务都没有重叠。
 
-- [ ] **Step 6: 验证 session 存在但 GUI 不存在时重新连接**
+- [x] **Step 6: 验证 session 存在但 GUI 不存在时重新连接**
 
 在 Herdr TUI 中使用 `prefix+q` 正常 detach，确认对应 GUI PID/HWND 消失且 `herdr session list` 仍保留同一 session。再次运行同一路径候选入口。
 
@@ -751,9 +757,11 @@ powershell.exe -NoProfile -NonInteractive -Command \
 
 不得删除 named session；候选目录留到证据记录完成后再按精确路径清理。
 
+Execution record (2026-08-20): interop、候选渲染与 source byte identity 均通过，正式 launcher 未被覆盖。现场验证先后发现并以 TDD 修复 PowerShell `$PID` 变量冲突（`00db985`）和 argv parser 嵌套数组（`aefee61`），两轮独立 review 均归零。修复后首次有效冷启动为 PID `36148` / HWND `2233920`，controller `1256ms`、wall `1702ms`；用户使用 `prefix+q` 后 GUI 消失而 session 保持 running。再次启动为 PID `47320` / HWND `2430752`，controller `1251ms`、wall `1766ms`，精确恢复同一 `chezmoi-cf6297e82dd8` session 和原 Herdr workspace；再次 detach 后 GUI 为 0、session 仍 running。与此同时，用户截图复现大量 palette index/`rgb:` OSC reply 残片，因此 Step 7 和候选产品验收被 `PD-2026-08-20-01` 阻塞；为避免重复产生损坏窗口，五轮冷启动、activation、并发、CS229 与 failure-probe 未继续。随后用户显式授权仅为继续人工检验而执行 Task 5 pilot apply；该授权不解除 OSC 产品阻塞，也不构成候选验收。
+
 ---
 
-### Task 5: 精确 apply 新的 WSL launcher targets
+### Task 5: 精确 apply 新的 WSL launcher targets 作为人工测试 pilot
 
 **Files:**
 - Deploy: `~/.local/bin/herdr-open`
@@ -761,10 +769,10 @@ powershell.exe -NoProfile -NonInteractive -Command \
 - Preserve deployed: `~/.config/herdr/config.toml`
 
 **Interfaces:**
-- Consumes: 用户已验收的 Task 4 candidate；当前 checkout 作为权威 chezmoi source。
-- Produces: 正式 `herdr-open` 与其 Win32 helper；不产生 Windows chezmoi target。
+- Consumes: 用户显式授权在 Task 4 产品验收仍被 OSC 阻塞时部署核心 launcher 供人工测试；当前 checkout 作为权威 chezmoi source。
+- Produces: 可直接调用的 `herdr-open` pilot 与其 Win32 helper；不产生 Windows chezmoi target，不代表产品验收通过。
 
-- [ ] **Step 1: 重新运行自动验证和精确渲染检查**
+- [x] **Step 1: 重新运行自动验证和精确渲染检查**
 
 Run:
 
@@ -783,17 +791,9 @@ git diff --check
 
 Expected: three success markers；shellcheck 和 whitespace 通过；两个 target 均能从当前 checkout 渲染。
 
-- [ ] **Step 2: 审查并 apply 精确两个 target**
+- [x] **Step 2: 审查并 apply 精确两个 target**
 
-先为当前正式入口创建只读回滚副本并记录路径：
-
-```bash
-rollback_dir=$(mktemp -d /tmp/herdr-open-before-win32.XXXXXX)
-cp --preserve=mode,timestamps ~/.local/bin/herdr-open "$rollback_dir/herdr-open"
-sha256sum "$rollback_dir/herdr-open"
-```
-
-再审查和 apply：
+用户已明确要求不备份旧入口。不得创建回滚副本；直接审查和 apply：
 
 ```bash
 chezmoi --source "$PWD" diff --no-pager --use-builtin-diff \
@@ -804,7 +804,7 @@ chezmoi --source "$PWD" apply --verbose --force --no-tty --use-builtin-diff \
 
 Expected: diff/apply 只涉及上述两个 WSL target；没有 Windows path，没有 Herdr session/runtime path。
 
-- [ ] **Step 3: 验证 deployed bytes、权限与入口行为**
+- [x] **Step 3: 验证 deployed bytes、权限与入口行为**
 
 Run:
 
@@ -816,21 +816,17 @@ cmp dot_local/lib/herdr-open/windows-window.ps1 \
   ~/.local/lib/herdr-open/windows-window.ps1
 chezmoi --source "$PWD" diff --no-pager --use-builtin-diff \
   ~/.local/bin/herdr-open ~/.local/lib/herdr-open/windows-window.ps1
-herdr-open /mnt/c/Users/26677/.local/share/chezmoi
 ```
 
-Expected: both `cmp` exit 0；post-apply diff empty；正式入口重复打开已验收目录时不增加 PID/HWND，并准确报告 activation 结果。
+Expected: both `cmp` exit 0；post-apply diff empty。此 task 不自动调用正式入口，窗口行为由用户随后手工检验。
 
-若 post-apply 验证失败，立即恢复 launcher 文件而不触碰任何 session：
-
-```bash
-install -m 755 "$rollback_dir/herdr-open" ~/.local/bin/herdr-open
-cmp "$rollback_dir/herdr-open" ~/.local/bin/herdr-open
-```
-
-随后读取 `/tmp/herdr-wezterm-win32/backup-path.txt` 并执行 Task 4 Step 8 的固定恢复命令，保留 Win32 helper 文件但不调用它；在计划 execution record 中写明失败证据和回滚 hash。不要执行 `herdr session stop/delete`。
+若 post-apply 验证失败，立即停止并保留失败证据；未经用户新的明确授权，不恢复 Windows 配置、不覆盖 WSL target，也不执行 `herdr session stop/delete`。
 
 此 task 不创建 Git commit；source 已由 Tasks 1–2 的原子提交保存。
+
+Execution record (2026-08-20): fresh controller、launcher、config tests 与 render/diff gate 全部通过。首次 exact two-target apply 在 launcher 已写入后因 helper 父目录不存在而 fail-stop；未调用入口、未回滚、未触碰 session/config。随后只创建精确目录 `/home/yuming/.local/lib/herdr-open`（755）并只 apply 缺失 helper。最终 launcher SHA-256 `beb76b57d381215785df2efa2ceaeee6e1618d9d8ff1cb7094a1ab76be55f3e8`、mode 755、PATH 正确；helper SHA-256 `cfacefebd66f52456771d7d64242ff91141bf65d126e75e15e5ac83e07e04665`、mode 644；双 target post-diff 为空，Herdr config hash 保持 `a2380a826f1bf2d6528a90e48388cdf689d6e32d2c569697b0db910a13623046`。用户要求的不备份边界得到遵守，独立 review 零 findings。该结果在执行当时仅表示 pilot ready，OSC blocker 尚未解除；后续解决记录见下一段。
+
+OSC resolution record (2026-08-20): 用户授权中断开发期 server 后，官方 stable updater 将 Herdr 0.8.0 升级到 0.8.2；所有 named session 仅停止、未删除。0.8.2 server 以 protocol 20 恢复原 `chezmoi-cf6297e82dd8` session，两次真实 pane read 均无 palette index、`rgb:` 或截断 OSC 残片，用户独立测试后确认显示没有问题。`PD-2026-08-20-01` 因此解除产品验收阻塞。
 
 ---
 

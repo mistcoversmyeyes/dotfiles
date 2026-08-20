@@ -53,12 +53,18 @@ Herdr 负责持久化终端 pane、Agent 进程和工作区状态，但它需要
 ## 固定约束
 
 - WSL 分发版固定为 `Ubuntu`，默认用户为 `yuming`。
-- Herdr 0.8.0 位于 `/home/yuming/.local/bin/herdr`。
+- Herdr 位于 `/home/yuming/.local/bin/herdr`，最低支持版本为 0.8.2。
 - Windows 侧使用已安装的 WezTerm stable `20240203-110809-5046fc22`。
 - Windows 发起的 Herdr 启动必须使用 `wsl.exe` 和 Herdr 绝对路径，不能依赖交互式 shell PATH。
 - 当前 chezmoi source 只支持 Linux Server / WSL。Windows `.wezterm.lua` 可以创建和验证，但不进入仓库 target，也不通过 chezmoi apply。
 - Herdr session 运行状态、socket、日志和恢复数据不纳入版本控制。
 - 所有 Windows interop 调用必须串行；并行 Win32/PowerShell 探测会放大 WSL vsock 争用，不得用作生产启动路径。
+
+### Herdr 版本与 OSC 兼容性
+
+Herdr 0.8.0 会在 WSL 下发送完整 OSC 4 调色板查询；WezTerm 经 ConPTY 返回的分片可能被错误转发到 Herdr pane 内的 shell，表现为随机的 palette index、`rgb:` 或截断控制序列。Herdr 0.8.2 已在上游修复该问题：<https://github.com/herdrdev/herdr/releases/tag/v0.8.2>。
+
+这是 Herdr 运行时依赖约束，不是 launcher 时序问题。不得通过先启动交互式 zsh、增加固定延时、过滤终端输入或修改 WezTerm pane 生命周期来掩盖故障。升级可以停止 Herdr server，但不得删除 named session 或其恢复数据；升级后由下一次 `herdr-open` 启动新 server 并连接原 session。
 
 ## 组件职责
 
