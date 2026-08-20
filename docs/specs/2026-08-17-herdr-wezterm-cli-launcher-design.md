@@ -303,6 +303,8 @@ WSL 全局 Herdr 配置由 chezmoi 管理在 `dot_config/herdr/config.toml`，�
 
 Herdr 只原生创建 right/down split，因此不伪造 left split。pane resize 继续使用 `prefix+r`，detach 继续使用 `prefix+q`。
 
+`Ctrl+Tab` / `Ctrl+Shift+Tab` 仍是预期的 direct bindings，但当前 WezTerm → WSL → Herdr 0.8.2 键盘编码边界尚未通过人工验收；在 [TD-2026-08-20-01](../exec-plans/tech-debt-tracker.md#td-2026-08-20-01--wezterm-路径的-direct-tab-快捷键编码不可靠) 关闭前，使用已可靠工作的 `prefix+n` / `prefix+p` 切换 tab。本规格不包含该技术债的未来修复。
+
 ## 独立进程资源成本
 
 2026-08-19 在当前机器和固定 WezTerm 版本上的空闲窗口探测结果：

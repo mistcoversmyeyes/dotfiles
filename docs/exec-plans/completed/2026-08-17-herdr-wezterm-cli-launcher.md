@@ -834,17 +834,20 @@ OSC resolution record (2026-08-20): 用户授权中断开发期 server 后，官
 
 **Files:**
 - Move after acceptance: `docs/exec-plans/active/2026-08-17-herdr-wezterm-cli-launcher.md` -> `docs/exec-plans/completed/2026-08-17-herdr-wezterm-cli-launcher.md`
-- Update only if OSC leak reproduced: `docs/exec-plans/product-debt-tracker.md`
+- Update for accepted residual keyboard limitation: `docs/exec-plans/tech-debt-tracker.md`
+- Clarify intended versus verified Tab bindings: `docs/specs/2026-08-17-herdr-wezterm-cli-launcher-design.md`
 
 **Interfaces:**
 - Consumes: deployed Task 5；Task 4/5 自动证据；用户的手工验收结论。
 - Produces: 完整 verification record 和已归档计划；不 push、不 merge。
 
-- [ ] **Step 1: 让用户用正式入口重复核心工作流**
+- [x] **Step 1: 让用户用正式入口重复核心工作流**
 
 用户从至少两个目录运行正式 `herdr-open`，手工完成：已有窗口激活、pane/tab/split 快捷键、正常 detach、同 session 新 GUI 重连、错误窗口保留。记录用户原话、日期和任何不符合项。自动检查不能替代此步骤。
 
-- [ ] **Step 2: 记录最终 Verification Record**
+Execution record (2026-08-20): 用户对正式入口的总体现场结论为“可以了，只是目前这个tab快捷键没有办法切换标签页”，随后明确要求把问题记录到技术债并结束当前 spec。该裁决接受核心工作流与 OSC 修复，同时把 direct `Ctrl+Tab` / `Ctrl+Shift+Tab` 缺陷作为 `TD-2026-08-20-01` 延后；不表示两个 direct chord 已通过，也不补造未采集的逐项 PID/HWND、foreground、并发、五轮 registration 或错误窗口 probe 证据。
+
+- [x] **Step 2: 记录最终 Verification Record**
 
 在本计划末尾追加 `## Verification Record`，记录：
 
@@ -861,7 +864,7 @@ interop health 与 OSC palette leak 结果
 用户手工验收原话和日期
 ```
 
-- [ ] **Step 3: 运行交付前完整验证**
+- [x] **Step 3: 运行交付前完整验证**
 
 Run:
 
@@ -881,7 +884,7 @@ git status --short --branch
 
 Expected: all automated checks pass；除本计划的 progress/verification edits 外没有未提交 implementation/config 变更。若 product debt tracker 被更新，它必须与真实 OSC 证据一起提交。
 
-- [ ] **Step 4: 归档计划并提交证据**
+- [x] **Step 4: 归档计划并提交证据**
 
 ```bash
 git mv \
@@ -894,3 +897,42 @@ git status --short --branch
 ```
 
 Expected: plan 位于 `completed/`；工作树 clean。停止在 topic branch，等待用户单独授权 push 或 merge。
+
+## Verification Record
+
+### 结论与用户验收
+
+- 日期：2026-08-20（Asia/Shanghai）。
+- 用户对 OSC 修复的原话：“我这边显示没有问题了，应该是修复了”。Herdr 0.8.2 的两次真实 pane read 均未出现 palette index、`rgb:` 或截断 OSC 残片；OSC blocker 已解除。
+- 用户对正式入口的原话：“可以了，只是目前这个tab快捷键没有办法切换标签页”。这接受除 direct Tab 快捷键外的现场核心工作流；该缺陷已记录为 `TD-2026-08-20-01`，可靠退路是 `prefix+n` / `prefix+p`。
+- 用户随后明确接受以该残余技术债结束当前 spec。此接受不把 direct `Ctrl+Tab` / `Ctrl+Shift+Tab` 标为通过，也不把未执行的计划探针改写为已执行。
+
+### 已通过的自动与静态证据
+
+- Win32 helper tests：`HERDR_WINDOWS_CONTROLLER_TESTS_OK`。
+- Bash launcher tests：`HERDR_OPEN_TESTS_OK`。
+- Herdr config verification：`config: ok`、`HERDR_CONFIG_OK`；deployed `herdr config check` 也通过。
+- `shellcheck`、`git diff --check main...HEAD` 和 `git diff --check` 均通过。
+- WezTerm：`20240203-110809-5046fc22`；Windows config SHA-256 `e50e6766a2d1240c370cf07c479dce85736c527ce8740e90d4547fb02f0d79b7`。
+- Windows config backup：`C:\Users\26677\.wezterm.lua.before-herdr-win32-20260820-172700`，SHA-256 `5df1c4f2ef5a468319e61088681706444e5277b1ecc57e2853184c934121e540`。
+- Deployed Herdr config SHA-256 `a2380a826f1bf2d6528a90e48388cdf689d6e32d2c569697b0db910a13623046`；launcher SHA-256 `beb76b57d381215785df2efa2ceaeee6e1618d9d8ff1cb7094a1ab76be55f3e8`；helper SHA-256 `cfacefebd66f52456771d7d64242ff91141bf65d126e75e15e5ac83e07e04665`。
+- Launcher/helper source 与 deployed bytes 的 `cmp` 均 exit 0；精确两个 target 的 chezmoi post-diff 为空。
+
+### 已取得的真实窗口与 session 证据
+
+- `/mnt/c/Users/26677/.local/share/chezmoi` → session `chezmoi-cf6297e82dd8`、workspace `herdr-chezmoi-cf6297e82dd8`、class `herdr-cf6297e82dd8`。
+- 有效 cold start：PID `36148` / HWND `2233920`，controller `1256ms`、wall `1702ms`。
+- 用户以 `prefix+q` detach 后该 GUI 消失，`chezmoi-cf6297e82dd8` session 仍为 running。
+- 同目录 reconnect：新 PID `47320` / HWND `2430752`，controller `1251ms`、wall `1766ms`，连接同一 session/workspace；再次 detach 后 GUI 为 0、session 仍为 running。
+- `/home/yuming/self_study/CS229` 的确定性身份为 session `CS229-fb344ed69a1c`、workspace `herdr-CS229-fb344ed69a1c`、class `herdr-fb344ed69a1c`；最终 Task 6 未采集该目录的 PID/HWND。
+
+### 明确未执行或未采集的计划证据
+
+- 因早期 OSC blocker，原计划的五次 PID→HWND registration、同目录并发 Start-Process 计数、CS229 现场窗口、foreground accepted/denied 与独立错误窗口 probe 未继续执行。
+- 最终用户验收没有附带上述逐项 PID/HWND/elapsed 数据；这些历史缺口在用户明确接受残余技术债并结束 spec 的裁决下作为 verification limitation 保留，不予伪造。
+- direct Tab 故障的只读诊断确认：正式 WSL 启动路径未传递 WezTerm host-detection 环境，外部配置未启用 Kitty keyboard protocol；legacy `Ctrl+Shift+Tab` 编码 `CSI 1;5Z` 不被 Herdr 0.8.2 parser 接受。用户原话未区分两个 direct chord，故二者均不标为已通过。
+- 未修改 launcher、zsh、Herdr/WezTerm/Windows Terminal 配置；未发送 synthetic keystrokes，未创建或关闭 GUI，未 stop/delete named session。
+
+### 归档裁决
+
+Step 1 按用户总体接受与明确 close-spec 裁决完成，保留 `TD-2026-08-20-01`；Step 2 如实记录；Step 3 在文档编辑后完整重跑；Step 4 将本计划移入 `completed/` 并以原子文档提交归档。规格索引继续使用 `Current`：仓库的 `Current` 表示当前有效设计，并非 active execution plan 状态，因此无需改为不存在的 completed spec 状态。
