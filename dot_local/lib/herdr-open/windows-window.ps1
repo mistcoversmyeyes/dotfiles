@@ -45,7 +45,7 @@ function Split-WindowsCommandLine([string]$CommandLine) {
       )
       $arguments += [Runtime.InteropServices.Marshal]::PtrToStringUni($valuePointer)
     }
-    return ,$arguments
+    return $arguments
   } finally {
     [void][HerdrNativeWindow]::LocalFree($argumentPointer)
   }

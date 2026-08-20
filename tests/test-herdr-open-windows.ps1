@@ -77,6 +77,26 @@ $validPayload = [pscustomobject]@{
 }
 Test-HerdrPayload $validPayload
 
+$exactProcessRecord = [pscustomobject]@{
+  ExecutablePath = 'C:\Program Files\WezTerm\wezterm-gui.exe'
+  ProcessId = 32896
+  CommandLine = '"C:\Program Files\WezTerm\wezterm-gui.exe" start --always-new-process --no-auto-connect --class herdr-cf6297e82dd8 --workspace herdr-chezmoi-cf6297e82dd8 -- C:\Windows\System32\wsl.exe -d Ubuntu --cd /mnt/c/Users/26677/.local/share/chezmoi --exec /home/yuming/.local/bin/herdr --session chezmoi-cf6297e82dd8'
+}
+function Get-CimInstance {
+  param([string]$ClassName, [string]$Filter)
+  if ($ClassName -cne 'Win32_Process' -or $Filter -cne "Name='wezterm-gui.exe'") {
+    throw "unexpected CIM query: $ClassName $Filter"
+  }
+  return $exactProcessRecord
+}
+try {
+  $exactCandidates = @(Get-HerdrProcessCandidates $validPayload)
+} finally {
+  Remove-Item Function:\Get-CimInstance
+}
+Assert-Equal 1 $exactCandidates.Count 'exact WezTerm argv candidate count'
+Assert-Equal 32896 $exactCandidates[0].pid 'exact WezTerm argv candidate pid'
+
 $probePayload = [Convert]::ToBase64String(
   [Text.Encoding]::UTF8.GetBytes(($validPayload | ConvertTo-Json -Compress))
 )
