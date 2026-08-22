@@ -1,0 +1,292 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+HERDR_BIN=/home/yuming/.local/bin/herdr
+POWERSHELL_BIN=/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
+WSL_BIN=/mnt/c/Windows/System32/wsl.exe
+WSL_EXE='C:\Windows\System32\wsl.exe'
+WEZTERM_GUI_WINDOWS=
+CONTROLLER_WINDOWS_PATH=
+PATH_HASH=
+SESSION_ID=
+WORKSPACE_ID=
+WINDOW_CLASS=
+ORIGINAL_BASENAME=
+
+usage() {
+  printf 'usage: herdr-open <directory>\n'
+}
+
+die() {
+  printf 'herdr-open: %s\n' "$1" >&2
+  return 1
+}
+
+is_wsl() {
+  [[ -r /proc/sys/kernel/osrelease ]] && grep -qi microsoft /proc/sys/kernel/osrelease
+}
+
+resolve_wezterm_gui() {
+  local linux_path windows_path
+  while IFS='|' read -r linux_path windows_path; do
+    if [[ -f "$linux_path" ]]; then
+      WEZTERM_GUI_WINDOWS=$windows_path
+      return 0
+    fi
+  done <<'CANDIDATES'
+/mnt/c/Program Files/WezTerm/wezterm-gui.exe|C:\Program Files\WezTerm\wezterm-gui.exe
+/mnt/c/Users/26677/AppData/Local/Programs/WezTerm/wezterm-gui.exe|C:\Users\26677\AppData\Local\Programs\WezTerm\wezterm-gui.exe
+CANDIDATES
+  die '找不到已批准的 wezterm-gui.exe；请先安装 Windows WezTerm'
+}
+
+resolve_controller() {
+  local launcher controller
+  launcher=$(realpath -- "${BASH_SOURCE[0]}") || return 1
+  controller=$(realpath -- "$(dirname -- "$launcher")/../lib/herdr-open/windows-window.ps1") || {
+    die '找不到 Windows window controller helper'
+    return 1
+  }
+  [[ -f "$controller" ]] || {
+    die "Windows window controller helper 不存在：$controller"
+    return 1
+  }
+  CONTROLLER_WINDOWS_PATH=$(wslpath -w "$controller") || {
+    die '无法将 Windows window controller helper 路径转换为 Windows 格式'
+    return 1
+  }
+}
+
+preflight() {
+  local command_name
+  is_wsl || { die '只支持从 WSL 运行'; return 1; }
+  [[ ${WSL_DISTRO_NAME:-} == Ubuntu ]] || { die '当前 WSL 分发版不是 Ubuntu'; return 1; }
+  [[ $(id -un) == yuming ]] || { die '当前 WSL 用户不是 yuming'; return 1; }
+
+  for command_name in realpath sha256sum flock jq timeout setsid wslpath; do
+    command -v "$command_name" >/dev/null 2>&1 || {
+      die "缺少依赖：$command_name"
+      return 1
+    }
+  done
+
+  [[ -x "$HERDR_BIN" ]] || { die "Herdr 不可执行：$HERDR_BIN"; return 1; }
+  [[ -x "$POWERSHELL_BIN" ]] || { die "Windows PowerShell 不可执行：$POWERSHELL_BIN"; return 1; }
+  [[ -x "$WSL_BIN" ]] || { die "Windows wsl.exe 不可执行：$WSL_BIN"; return 1; }
+  resolve_controller || return 1
+  resolve_wezterm_gui || return 1
+}
+
+canonicalize_directory() {
+  local input=$1
+  [[ -d "$input" ]] || { die "目录不存在：$input"; return 1; }
+  realpath -- "$input"
+}
+
+make_identity() {
+  local canonical=$1 slug
+  ORIGINAL_BASENAME=$(basename -- "$canonical")
+  PATH_HASH=$(printf '%s' "$canonical" | sha256sum)
+  PATH_HASH=${PATH_HASH%% *}
+  slug=$(printf '%s' "$ORIGINAL_BASENAME" | LC_ALL=C \
+    sed -E 's/[^A-Za-z0-9._-]+/-/g; s/^-+//; s/-+$//' | LC_ALL=C cut -b 1-51)
+  [[ -n "$slug" ]] || slug=workspace
+  SESSION_ID="${slug}-${PATH_HASH:0:12}"
+  WORKSPACE_ID="herdr-$SESSION_ID"
+  WINDOW_CLASS="herdr-${PATH_HASH:0:12}"
+}
+
+make_payload() {
+  local canonical=$1
+  jq -cn -r \
+    --arg window_class "$WINDOW_CLASS" \
+    --arg workspace "$WORKSPACE_ID" \
+    --arg title "Herdr — $ORIGINAL_BASENAME" \
+    --arg wezterm_gui "$WEZTERM_GUI_WINDOWS" \
+    --arg wsl_exe "$WSL_EXE" \
+    --arg directory "$canonical" \
+    --arg herdr_bin "$HERDR_BIN" \
+    --arg session_id "$SESSION_ID" \
+    '{schema_version:1,action:"open",window_class:$window_class,workspace:$workspace,
+      title:$title,wezterm_gui:$wezterm_gui,wsl_exe:$wsl_exe,distro:"Ubuntu",
+      directory:$directory,herdr_bin:$herdr_bin,session_id:$session_id,
+      registration_timeout_ms:10000} | @base64'
+}
+
+run_command_with_timeout() {
+  local timeout_seconds=$1
+  shift
+  (( timeout_seconds > 0 )) || return 124
+  # shellcheck disable=SC2016
+  timeout "$timeout_seconds" "$BASH" -c '
+    child=
+    terminate() {
+      trap - TERM
+      if [[ -n $child ]]; then
+        kill -KILL -- "-$child" 2>/dev/null || kill -KILL "$child" 2>/dev/null || true
+        wait "$child" 2>/dev/null || true
+      fi
+      exit 124
+    }
+    trap terminate TERM
+    setsid "$@" &
+    child=$!
+    wait "$child"
+  ' bash "$@"
+}
+
+controller_timeout_seconds() {
+  printf '15\n'
+}
+
+run_controller_with_timeout() {
+  local payload=$1
+  run_command_with_timeout "$(controller_timeout_seconds)" \
+    "$POWERSHELL_BIN" -NoProfile -NonInteractive -ExecutionPolicy Bypass \
+    -File "$CONTROLLER_WINDOWS_PATH" -PayloadBase64 "$payload"
+}
+
+valid_controller_result() {
+  local output=$1
+  jq -e -s '
+    length == 1 and
+    (.[0] | type == "object" and
+      (keys | sort) == ["code","elapsed_ms","foreground","hwnd","message","outcome","pid","schema_version","title_set"] and
+      .schema_version == 1 and (.schema_version | type == "number") and
+      (.outcome | type == "string") and (.code | type == "string") and
+      ((.pid == null) or ((.pid | type == "number") and ((.pid | floor) == .pid) and .pid >= 0)) and
+      ((.hwnd == null) or ((.hwnd | type == "number") and ((.hwnd | floor) == .hwnd) and .hwnd >= 0)) and
+      ((.foreground == null) or (.foreground | type == "boolean")) and
+      ((.title_set == null) or (.title_set | type == "boolean")) and
+      ((.elapsed_ms | type == "number") and ((.elapsed_ms | floor) == .elapsed_ms) and .elapsed_ms >= 0) and
+      (.message | type == "string"))
+  ' >/dev/null 2>&1 <<<"$output"
+}
+
+result_matches() {
+  local output=$1 status=$2
+  jq -e --argjson status "$status" '
+    if $status == 0 then
+      ((.outcome == "launched" and .code == "window_registered") or
+       (.outcome == "existing" and .code == "window_activated")) and
+      (.pid | type == "number") and (.hwnd | type == "number") and
+      ((.foreground == null) or (.foreground | type == "boolean")) and
+      (.title_set | type == "boolean")
+    elif $status == 69 then
+      .outcome == "existing" and .code == "foreground_denied" and
+      (.pid | type == "number") and (.hwnd | type == "number") and
+      .foreground == false and (.title_set | type == "boolean")
+    elif $status == 75 then
+      .outcome == "launching" and .code == "registration_timeout" and
+      (.pid | type == "number") and .hwnd == null and .foreground == null and .title_set == null
+    elif $status == 70 then
+      .outcome == "error" and
+      (.code == "interop_unhealthy" or .code == "query_failed" or
+       .code == "ambiguous_state" or .code == "launch_failed" or .code == "process_exited") and
+      ((.pid == null) or (.pid | type == "number")) and
+      .hwnd == null and .foreground == null and .title_set == null
+    else
+      false
+    end
+  ' >/dev/null 2>&1 <<<"$output"
+}
+
+warn_if_title_failed() {
+  local output=$1
+  if [[ $(jq -r '.title_set' <<<"$output") == false ]]; then
+    printf 'herdr-open: 警告：标题设置失败但窗口身份不受影响\n' >&2
+  fi
+}
+
+handle_controller_result() {
+  local canonical=$1 status=$2 output=$3 outcome pid hwnd elapsed message
+  if (( status == 124 )); then
+    printf 'herdr-open: Windows controller 超出总期限，状态未知，禁止补开\n' >&2
+    return 124
+  fi
+  valid_controller_result "$output" || {
+    die 'Windows controller 返回了无效或不完整的结果；状态未知，禁止补开'
+    return 1
+  }
+  result_matches "$output" "$status" || {
+    die "Windows controller 退出状态与结果不匹配（exit=$status）；状态未知，禁止补开"
+    return 1
+  }
+
+  outcome=$(jq -r '.outcome' <<<"$output")
+  pid=$(jq -r '.pid' <<<"$output")
+  hwnd=$(jq -r '.hwnd' <<<"$output")
+  elapsed=$(jq -r '.elapsed_ms' <<<"$output")
+  message=$(jq -r '.message' <<<"$output")
+  case "$status:$outcome" in
+    0:launched)
+      printf 'herdr-open: 已打开 Herdr 窗口：%s (pid=%s, hwnd=%s, registration=%sms)\n' \
+        "$canonical" "$pid" "$hwnd" "$elapsed"
+      warn_if_title_failed "$output"
+      ;;
+    0:existing)
+      printf 'herdr-open: 该目录的 Herdr 窗口已经存在，已请求激活：%s (pid=%s, hwnd=%s)\n' \
+        "$canonical" "$pid" "$hwnd"
+      warn_if_title_failed "$output"
+      ;;
+    69:existing)
+      printf 'herdr-open: 该目录的 Herdr 窗口已经存在，已请求激活：%s (pid=%s, hwnd=%s)\n' \
+        "$canonical" "$pid" "$hwnd"
+      printf 'herdr-open: 窗口存在，但 Windows 未确认置前\n' >&2
+      warn_if_title_failed "$output"
+      return 69
+      ;;
+    75:launching)
+      printf 'herdr-open: 进程 PID %s 的 Herdr 窗口仍在启动；禁止补开第二个窗口\n' "$pid" >&2
+      return 75
+      ;;
+    70:error)
+      printf 'herdr-open: Windows controller 失败：%s\n' "$message" >&2
+      return 70
+      ;;
+  esac
+}
+
+lock_timeout_seconds() {
+  printf '10\n'
+}
+
+interop_lock_timeout_seconds() {
+  printf '10\n'
+}
+
+open_locked() (
+  local canonical=$1 path_fd interop_fd payload output status
+  exec {path_fd}>"/tmp/herdr-open-$PATH_HASH.lock"
+  flock -w "$(lock_timeout_seconds)" "$path_fd" || {
+    die "等待目录启动锁超时：$canonical；禁止补开第二个窗口"
+    return 1
+  }
+
+  exec {interop_fd}>/tmp/herdr-open-windows-interop.lock
+  flock -w "$(interop_lock_timeout_seconds)" "$interop_fd" || {
+    die '等待 Windows interop 锁超时；尚未查询或创建窗口'
+    return 1
+  }
+
+  payload=$(make_payload "$canonical") || return 1
+  output=$(run_controller_with_timeout "$payload")
+  status=$?
+  handle_controller_result "$canonical" "$status" "$output"
+)
+
+main() {
+  local canonical
+  if (( $# != 1 )); then
+    usage >&2
+    return 64
+  fi
+  preflight || return 1
+  canonical=$(canonicalize_directory "$1") || return 1
+  make_identity "$canonical"
+  open_locked "$canonical"
+}
+
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+  main "$@"
+fi
