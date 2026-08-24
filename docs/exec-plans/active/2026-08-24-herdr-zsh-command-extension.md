@@ -249,7 +249,7 @@ git commit -m "feat(herdr): add zsh external command dispatcher"
 - Consumes: `/home/yuming/.local/bin/herdr completion zsh` 在 Herdr 0.8.2 生成的静态 Zsh completion；Task 1 的 `herdr()` runtime surface。
 - Produces: `_herdr_native()`、`_herdr_native_commands()`、`_herdr_custom_open()` 和最终 `_herdr()`；`compdef _herdr herdr`。
 
-- [ ] **Step 1: 为 completion 文件、路由和静态生命周期增加失败测试**
+- [x] **Step 1: 为 completion 文件、路由和静态生命周期增加失败测试**
 
 在 `tests/test-herdr-zsh-extension.zsh` 的最终成功判断之前加入：
 
@@ -298,7 +298,7 @@ _herdr
 assert_eq open "${completion_calls[-1]-}" 'custom completion route'
 ```
 
-- [ ] **Step 2: 运行 RED，确认 `_herdr` 尚不存在**
+- [x] **Step 2: 运行 RED，确认 `_herdr` 尚不存在**
 
 Run:
 
@@ -308,7 +308,7 @@ zsh tests/test-herdr-zsh-extension.zsh
 
 Expected: nonzero，stderr 包含 `completion missing:`。
 
-- [ ] **Step 3: 生成并最小规范化 Herdr 0.8.2 原生区域**
+- [x] **Step 3: 生成并最小规范化 Herdr 0.8.2 原生区域**
 
 先验证生成器身份：
 
@@ -346,7 +346,7 @@ rg -n '^_herdr_native\(\)|^_herdr_commands\(\)|^# (BEGIN|END) GENERATED' \
 
 Expected: 一个 `_herdr_native()`、一个原生 `_herdr_commands()` 和完整 BEGIN/END marker；不得保留原生成文件尾部的 `compdef _herdr herdr`。
 
-- [ ] **Step 4: 追加本地 completion overlay**
+- [x] **Step 4: 追加本地 completion overlay**
 
 在生成区域之后追加以下完整内容：
 
@@ -391,7 +391,7 @@ fi
 
 不得在 overlay 中调用 `herdr completion zsh`、写 cache、运行 `herdr-open` 或执行任何 GUI/session 副作用。
 
-- [ ] **Step 5: 运行 GREEN、静态一致性与既有 Herdr 回归测试**
+- [x] **Step 5: 运行 GREEN、静态一致性与既有 Herdr 回归测试**
 
 Run:
 
@@ -415,7 +415,7 @@ HERDR_CONFIG_OK
 
 其余命令 exit 0；不得启动 WezTerm GUI。
 
-- [ ] **Step 6: 验证静态 completion 可由 chezmoi 原样渲染**
+- [x] **Step 6: 验证静态 completion 可由 chezmoi 原样渲染**
 
 Run:
 
@@ -430,7 +430,7 @@ chezmoi --source "$PWD" diff \
 
 Expected: `cmp` exit 0；diff 只包含三个预期 WSL targets；无 Windows target。
 
-- [ ] **Step 7: 提交 completion 组合**
+- [x] **Step 7: 提交 completion 组合**
 
 ```bash
 git add dot_oh-my-zsh/custom/completions/_herdr tests/test-herdr-zsh-extension.zsh docs/exec-plans/active/2026-08-24-herdr-zsh-command-extension.md

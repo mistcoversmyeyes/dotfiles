@@ -96,6 +96,49 @@ assert_contains "$HERDR_TEST_LOG" native 'zero-argument native dispatch'
 
 assert_contains "$zshrc" 'source "$ZSH_CUSTOM/config/herdr.zsh"' 'zshrc wrapper source'
 
+completion=$repo_root/dot_oh-my-zsh/custom/completions/_herdr
+[[ -f $completion ]] || {
+  print -u2 -r -- "completion missing: $completion"
+  exit 1
+}
+
+zsh -n "$completion" || fail 'completion zsh syntax'
+assert_contains "$completion" '# Generated from herdr 0.8.2' 'completion generator version'
+assert_contains "$completion" '# BEGIN GENERATED HERDR COMPLETION' 'generated region marker'
+assert_contains "$completion" '# BEGIN LOCAL HERDR COMPLETION OVERLAY' 'overlay marker'
+assert_contains "$completion" 'open:Open a project in a dedicated Herdr window' 'open description'
+
+compdef() { :; }
+source "$completion"
+
+(( $+functions[_herdr_native] )) || fail '_herdr_native missing'
+(( $+functions[_herdr_native_commands] )) || fail '_herdr_native_commands missing'
+(( $+functions[_herdr_custom_open] )) || fail '_herdr_custom_open missing'
+(( $+functions[_herdr] )) || fail '_herdr router missing'
+
+[[ ${functions[_herdr_native_commands]} != *"'open:"* ]] ||
+  fail 'native Herdr now owns open; explicit collision review required'
+[[ ${functions[_herdr_commands]} == *'_herdr_native_commands'* ]] ||
+  fail 'merged command list does not call native commands'
+[[ ${functions[_herdr_commands]} == *'_herdr_custom_commands'* ]] ||
+  fail 'merged command list does not call custom commands'
+[[ ${functions[_herdr_custom_open]} == *'2:directory:_directories'* ]] ||
+  fail 'open completion is not directory-only'
+
+typeset -ga completion_calls=()
+_herdr_native() { completion_calls+=(native); }
+_herdr_custom_open() { completion_calls+=(open); }
+
+words=(herdr session '')
+CURRENT=3
+_herdr
+assert_eq native "${completion_calls[-1]-}" 'native completion route'
+
+words=(herdr open '')
+CURRENT=3
+_herdr
+assert_eq open "${completion_calls[-1]-}" 'custom completion route'
+
 (( failures == 0 )) || {
   print -u2 -r -- "$failures herdr zsh extension test(s) failed"
   exit 1
