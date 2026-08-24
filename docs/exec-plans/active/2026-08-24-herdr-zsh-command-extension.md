@@ -49,7 +49,7 @@
 - Consumes: Zsh 特殊关联数组 `$commands`；PATH 中的真实 `herdr` 和 `herdr-<subcommand>` executables。
 - Produces: 交互式函数 `herdr()`；匹配 external command 时移除首个 subcommand 后原样转发 argv，否则原样调用 `command herdr "$@"`。
 
-- [ ] **Step 1: 写 wrapper 的失败测试与 fake executables**
+- [x] **Step 1: 写 wrapper 的失败测试与 fake executables**
 
 创建 `tests/test-herdr-zsh-extension.zsh`：
 
@@ -159,7 +159,7 @@ assert_contains "$zshrc" 'source "$ZSH_CUSTOM/config/herdr.zsh"' 'zshrc wrapper 
 print -r -- HERDR_ZSH_EXTENSION_TESTS_OK
 ```
 
-- [ ] **Step 2: 运行 RED，确认 wrapper 尚不存在**
+- [x] **Step 2: 运行 RED，确认 wrapper 尚不存在**
 
 Run:
 
@@ -169,7 +169,7 @@ zsh tests/test-herdr-zsh-extension.zsh
 
 Expected: nonzero，stderr 包含 `wrapper missing:`，且没有调用真实 Herdr 或 WezTerm。
 
-- [ ] **Step 3: 创建最小运行时 wrapper**
+- [x] **Step 3: 创建最小运行时 wrapper**
 
 创建 `dot_oh-my-zsh/custom/config/herdr.zsh`：
 
@@ -188,7 +188,7 @@ herdr() {
 }
 ```
 
-- [ ] **Step 4: 将 wrapper 接入现有 Zsh 初始化顺序**
+- [x] **Step 4: 将 wrapper 接入现有 Zsh 初始化顺序**
 
 在 `dot_zshrc.tmpl` 的既有：
 
@@ -204,7 +204,7 @@ source "$ZSH_CUSTOM/config/herdr.zsh"
 
 不得移动 `fpath`、Oh My Zsh 或私有 config 的现有加载顺序。
 
-- [ ] **Step 5: 运行 GREEN 与语法检查**
+- [x] **Step 5: 运行 GREEN 与语法检查**
 
 Run:
 
@@ -217,7 +217,7 @@ git diff --check
 
 Expected: test 输出 `HERDR_ZSH_EXTENSION_TESTS_OK`；其余命令 exit 0。
 
-- [ ] **Step 6: 验证 chezmoi 只渲染预期 wrapper 和 zshrc**
+- [x] **Step 6: 验证 chezmoi 只渲染预期 wrapper 和 zshrc**
 
 Run:
 
@@ -230,7 +230,7 @@ chezmoi --source "$PWD" cat ~/.zshrc |
 
 Expected: `cmp` exit 0；`grep` 只返回新增 source 行；不得执行 `chezmoi apply`。
 
-- [ ] **Step 7: 提交 runtime dispatcher**
+- [x] **Step 7: 提交 runtime dispatcher**
 
 ```bash
 git add dot_oh-my-zsh/custom/config/herdr.zsh dot_zshrc.tmpl tests/test-herdr-zsh-extension.zsh docs/exec-plans/active/2026-08-24-herdr-zsh-command-extension.md
