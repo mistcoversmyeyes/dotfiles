@@ -451,7 +451,7 @@ git commit -m "feat(herdr): compose native and custom zsh completion"
 - Consumes: Task 1 的 `herdr()`；Task 2 的 `_herdr`；现有 `/home/yuming/.local/bin/herdr` 与 `/home/yuming/.local/bin/herdr-open`。
 - Produces: 新交互式 Zsh 中可用的 `herdr open <directory>` 与组合 completion；完成的验证记录和归档计划。
 
-- [ ] **Step 1: 在 apply 前运行完整无 GUI gate**
+- [x] **Step 1: 在 apply 前运行完整无 GUI gate**
 
 Run:
 
@@ -472,7 +472,7 @@ git diff --check
 
 Expected: 四个 suite marker `HERDR_ZSH_EXTENSION_TESTS_OK`、`HERDR_OPEN_TESTS_OK`、`HERDR_CONFIG_OK`、`HERDR_WINDOWS_CONTROLLER_TESTS_OK`；其余命令 exit 0。任一失败时停止，不 apply。
 
-- [ ] **Step 2: 审计并 apply 精确三个 WSL targets**
+- [x] **Step 2: 审计并 apply 精确三个 WSL targets**
 
 先运行：
 
@@ -494,7 +494,7 @@ chezmoi --source "$PWD" apply --verbose --force --no-tty --use-builtin-diff \
 
 Expected: exit 0；不得 apply Windows target、Herdr config、`herdr-open` 或 PowerShell helper。
 
-- [ ] **Step 3: 运行部署后只读验证**
+- [x] **Step 3: 运行部署后只读验证**
 
 Run:
 
@@ -511,7 +511,7 @@ chezmoi --source "$PWD" diff \
 
 Expected: 两个 `cmp` exit 0；`herdr: function`；版本为 `herdr 0.8.2`；最终三 target diff 为空。不得调用 `herdr open`。
 
-- [ ] **Step 4: 请求用户在新 Zsh 中进行一次人工验收**
+- [x] **Step 4: 请求用户在新 Zsh 中进行一次人工验收**
 
 请用户新开一个 Zsh 或执行 `exec zsh`，逐项确认：
 
@@ -527,7 +527,7 @@ herdr open <测试目录>    打开或激活该目录对应的既有 Herdr 窗�
 
 最后一项会产生真实 GUI 副作用，只能由用户手动执行和报告；worker 不代替用户调用。
 
-- [ ] **Step 5: 根据人工结果完成或停止**
+- [x] **Step 5: 根据人工结果完成或停止**
 
 若任一 completion、透传或 `herdr open` 行为不符合预期：记录精确输入、候选/输出和退出码，保持 plan active，不归档、不声明完成。
 
@@ -537,14 +537,14 @@ herdr open <测试目录>    打开或激活该目录对应的既有 Herdr 窗�
 docs/exec-plans/completed/2026-08-24-herdr-zsh-command-extension.md
 ```
 
-- [ ] **Step 6: 提交完成记录**
+- [x] **Step 6: 提交完成记录**
 
 ```bash
 git add -A -- docs/exec-plans/active docs/exec-plans/completed
 git commit -m "docs(plan): complete herdr zsh extension rollout"
 ```
 
-- [ ] **Step 7: 最终分支验证**
+- [x] **Step 7: 最终分支验证**
 
 Run:
 
@@ -557,3 +557,9 @@ git status --short --branch
 ```
 
 Expected: all suite markers pass；diff check exit 0；工作树 clean。不得 push 或 merge。
+
+## Verification Record
+
+- Final no-GUI gate: `HERDR_ZSH_COMPLETION_ALIGNMENT_TESTS_OK`（PTY columns `17/17`、`30/30`）、`HERDR_ZSH_EXTENSION_TESTS_OK`、`HERDR_OPEN_TESTS_OK`、`HERDR_CONFIG_OK`、`HERDR_WINDOWS_CONTROLLER_TESTS_OK`；Zsh syntax、ShellCheck 与 `git diff --check` 均 exit 0。
+- Exact deployment: earlier authorized apply named only `~/.oh-my-zsh/custom/config/herdr.zsh`、`~/.oh-my-zsh/custom/completions/_herdr` 与 `~/.zshrc`; byte checks passed and the exact three-target built-in post-diff was empty. The alignment fix at commit `f76cc8df4043cc3ba6ec52dfc6c5fe958781a1f7` preserved the generated completion region byte-for-byte, was redeployed only to `~/.oh-my-zsh/custom/completions/_herdr`, passed `cmp`, and left its one-target post-diff empty. The final exact three-target built-in post-diff was also empty.
+- Manual acceptance: the user reported that all original checklist items passed; the real `herdr open <test-directory>` opened and foregrounded the correct window. After the alignment redeploy, the user confirmed “the alignment fix is correct” and said “`open` now appears alphabetically among the other subcommands.”
