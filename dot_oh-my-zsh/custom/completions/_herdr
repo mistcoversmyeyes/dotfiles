@@ -1751,16 +1751,11 @@ _herdr__subcmd__worktree__subcmd__remove_commands() {
 # BEGIN LOCAL HERDR COMPLETION OVERLAY
 functions[_herdr_native_commands]=$functions[_herdr_commands]
 
-_herdr_custom_commands() {
-    local commands; commands=(
+_herdr_commands() {
+    local -a custom_commands=(
 'open:Open a project in a dedicated Herdr window' \
     )
-    _describe -t commands 'custom herdr commands' commands "$@"
-}
-
-_herdr_commands() {
-    _herdr_native_commands "$@"
-    _herdr_custom_commands "$@"
+    _herdr_native_commands -- custom_commands "$@"
 }
 
 _herdr_custom_open() {

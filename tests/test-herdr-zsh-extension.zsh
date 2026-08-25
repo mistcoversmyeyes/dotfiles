@@ -120,8 +120,8 @@ source "$completion"
   fail 'native Herdr now owns open; explicit collision review required'
 [[ ${functions[_herdr_commands]} == *'_herdr_native_commands'* ]] ||
   fail 'merged command list does not call native commands'
-[[ ${functions[_herdr_commands]} == *'_herdr_custom_commands'* ]] ||
-  fail 'merged command list does not call custom commands'
+[[ ${functions[_herdr_commands]} == *'-- custom_commands'* ]] ||
+  fail 'merged command list does not pass custom commands through native describe call'
 [[ ${functions[_herdr_custom_open]} == *'2:directory:_directories'* ]] ||
   fail 'open completion is not directory-only'
 
@@ -138,6 +138,9 @@ words=(herdr open '')
 CURRENT=3
 _herdr
 assert_eq open "${completion_calls[-1]-}" 'custom completion route'
+
+python3 "$repo_root/tests/test-herdr-zsh-completion-alignment.py" ||
+  fail 'completion description alignment'
 
 (( failures == 0 )) || {
   print -u2 -r -- "$failures herdr zsh extension test(s) failed"
