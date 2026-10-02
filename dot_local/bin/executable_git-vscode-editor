@@ -1,0 +1,22 @@
+#!/bin/sh
+# Git's VS Code editor must preserve --profile inside WSL integrated terminals.
+set -f
+if [ -n "${WSL_DISTRO_NAME-}" ]; then
+    git_editor_saved_ifs=$IFS
+    IFS=:
+    for git_editor_dir in $PATH; do
+        case "$git_editor_dir/code" in
+            */Microsoft\ VS\ Code/bin/code)
+                if [ -x "$git_editor_dir/code" ]; then
+                    IFS=$git_editor_saved_ifs
+                    exec env -u VSCODE_IPC_HOOK_CLI "$git_editor_dir/code" \
+                        --wait --new-window --profile 'Git Editing' "$@"
+                fi
+                ;;
+        esac
+    done
+    IFS=$git_editor_saved_ifs
+    printf '%s\n' 'git-vscode-editor: Windows VS Code launcher not found in PATH.' >&2
+    exit 127
+fi
+exec code --wait --new-window --profile 'Git Editing' "$@"
