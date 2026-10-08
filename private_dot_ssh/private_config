@@ -1,3 +1,5 @@
+Include ~/.ssh/1Password/config
+
 Host github.com
   User git
   Hostname ssh.github.com
@@ -9,9 +11,14 @@ Host tx1
   User ubuntu
   Hostname 119.29.203.157
 
-Host laptop-rog
+Host laptop-rog-win
   User admin
   HostName 192.168.1.28
+
+Host laptop-rog-wsl
+  User mistcovers
+  HostName 192.168.1.28
+  port 2222
 
 Host *
   IdentityAgent ~/.1password/agent.sock
