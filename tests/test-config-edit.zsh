@@ -11,9 +11,10 @@ fail() { print -u2 -r -- "FAIL: $*"; exit 1; }
 assert_eq() { [[ $1 == $2 ]] || fail "$3: expected <$1>, got <$2>"; }
 assert_status() { local want=$1; shift; "$@"; local got=$?; assert_eq "$want" "$got" "status $*"; }
 if [[ $1 == core ]]; then
+  test_mode=$1
   export CONFIG_EDIT_TEST_ROOT=$(mktemp -d)
   trap 'if (( ZSH_SUBSHELL == 0 )); then zpty -d suite 2>/dev/null; rm -rf -- "$CONFIG_EDIT_TEST_ROOT"; fi' EXIT
-  zpty -b suite "exec zsh -f ${(q)${0:A}} core-child"
+  zpty -b suite "exec zsh -f ${(q)${0:A}} $test_mode-child"
   for ((i=0; i<1000; i++)); do
     while zpty -r suite chunk; do print -rn -- "$chunk" >> "$CONFIG_EDIT_TEST_ROOT/tty-output"; done
     [[ -f $CONFIG_EDIT_TEST_ROOT/done ]] && break
@@ -26,7 +27,65 @@ if [[ $1 == core ]]; then
   cat "$CONFIG_EDIT_TEST_ROOT/output" "$CONFIG_EDIT_TEST_ROOT/tty-output" 2>/dev/null
   exit "$(<$CONFIG_EDIT_TEST_ROOT/done)"
 fi
-[[ $1 == core-child ]] || fail 'expected core mode'
+if [[ $1 == picker-real-child ]]; then
+  stty rows 24 cols 100
+  task_root=$CONFIG_EDIT_TEST_ROOT
+  _config_edit_registry_file=$task_root/registry.zsh
+  source "$module"
+  local -a reply
+  _config_edit_choose_targets "$task_root/a" "$task_root/b"
+  code=$?
+  (( ${#reply} )) && printf '%s\0' "${reply[@]}" > "$task_root/selected"
+  print -r -- "$code" > "$task_root/done"
+  exit $code
+fi
+if [[ $1 == interaction ]]; then
+  export CONFIG_EDIT_TEST_ROOT=$(mktemp -d)
+  trap 'if (( ZSH_SUBSHELL == 0 )); then zpty -d picker 2>/dev/null; rm -rf -- "$CONFIG_EDIT_TEST_ROOT"; fi' EXIT
+  print -r -- 'typeset -ga _config_edit_entries=()' > "$CONFIG_EDIT_TEST_ROOT/registry.zsh"
+  local chunk input value
+  local -a targets
+  for input in enter multi cancel; do
+    rm -f "$CONFIG_EDIT_TEST_ROOT"/{done,selected}
+    zpty -b picker "exec zsh -f ${(q)${0:A}} picker-real-child"
+    local screen=''
+    for ((i=0; i<300; i++)); do
+      while zpty -r picker chunk; do screen+=$chunk; done
+      [[ $screen == *'config>'* ]] && break
+      zselect -t 2
+    done
+    [[ $screen == *'config>'* ]] || { print -u2 -r -- "screen: $screen"; fail 'real fzf did not display'; }
+    case $input in
+      enter) zpty -w -n picker $'\r';;
+      multi) zpty -w -n picker $'\t\t\r';;
+      cancel) zpty -w -n picker $'\x03';;
+    esac
+    for ((i=0; i<300; i++)); do
+      while zpty -r picker chunk; do :; done
+      [[ -f $CONFIG_EDIT_TEST_ROOT/done ]] && break
+      zselect -t 2
+    done
+    [[ -f $CONFIG_EDIT_TEST_ROOT/done ]] || fail 'real fzf interaction timed out'
+    case $input in
+      enter) assert_eq 0 "$(<$CONFIG_EDIT_TEST_ROOT/done)" 'real Enter status'
+        targets=()
+        while IFS= read -r -d '' value; do targets+=("$value"); done < "$CONFIG_EDIT_TEST_ROOT/selected"
+        assert_eq 1 ${#targets} 'Enter selects highlight only';;
+      multi) assert_eq 0 "$(<$CONFIG_EDIT_TEST_ROOT/done)" 'real multi status'
+        targets=()
+        while IFS= read -r -d '' value; do targets+=("$value"); done < "$CONFIG_EDIT_TEST_ROOT/selected"
+        assert_eq 2 ${#targets} 'Tab selects two files';;
+      cancel) assert_eq 130 "$(<$CONFIG_EDIT_TEST_ROOT/done)" 'real cancellation'
+        [[ ! -e $CONFIG_EDIT_TEST_ROOT/selected ]] || fail 'cancel selected targets';;
+    esac
+    zpty -d picker
+    print -r -- "ok real_fzf_$input"
+  done
+  print 'PASS interaction'
+  exit 0
+fi
+[[ $1 == core-child ]] || fail 'expected core, interaction or integration mode'
+
 exec 2> "$CONFIG_EDIT_TEST_ROOT/output"
 trap 'print -r -- $? > "$CONFIG_EDIT_TEST_ROOT/done"' EXIT
 [[ -f $module ]] || fail 'config editing implementation missing'
@@ -158,5 +217,29 @@ test_picker_environment() {
   assert_eq '--expect=enter --print-query --bind=enter:abort' "$FZF_DEFAULT_OPTS" 'global opts intact'
   assert_eq /tmp/not-present "$FZF_DEFAULT_OPTS_FILE" 'global opts file intact'
 }
-for test in test_snapshot_reload test_failed_reload test_repeated_source test_single_and_multi test_cancel_and_empty test_literal_arguments test_help_and_unknown test_native_status test_picker_environment; do "$test"; print -r -- "ok $test"; done
+test_entry_migration() {
+  reset_logs; load_ssh
+  mkdir -p "$task_root/custom/config"
+  ln -sf "$module" "$task_root/custom/config/config_edit.zsh"
+  export ZSH_CUSTOM=$task_root/custom
+  awk '/# aliases/{active=1; next} active && /^alias gdb=/{exit} active{print}' "$repo_root/dot_oh-my-zsh/custom/config/private_config.zsh.tmpl" > "$task_root/entry.zsh"
+  cat > "$task_root/entry-test.zsh" <<'SH'
+alias ssh='print SSH_SENTINEL'
+zsh() { print ZSH_SENTINEL; }
+_config_edit_registry_file=$task_root/registry.zsh
+source "$task_root/entry.zsh"
+ssh > "$task_root/ssh-sentinel"
+zsh > "$task_root/zsh-sentinel"
+zshrc
+SH
+  # Avoid opening a GUI if the old entry is still installed.
+  print '#!/bin/zsh' > "$task_root/bin/code"
+  print 'exit 37' >> "$task_root/bin/code"
+  chmod +x "$task_root/bin/code"
+  assert_status 0 /usr/bin/zsh -f "$task_root/entry-test.zsh"
+  assert_eq SSH_SENTINEL "$(<$task_root/ssh-sentinel)" 'preserve ssh alias'
+  assert_eq ZSH_SENTINEL "$(<$task_root/zsh-sentinel)" 'preserve zsh function'
+  assert_argv chezmoi 1 edit "$HOME/.zshrc"
+}
+for test in test_snapshot_reload test_failed_reload test_repeated_source test_single_and_multi test_cancel_and_empty test_literal_arguments test_help_and_unknown test_native_status test_picker_environment test_entry_migration; do "$test"; print -r -- "ok $test"; done
 print 'PASS core'

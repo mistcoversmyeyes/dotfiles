@@ -94,7 +94,7 @@ _config_edit_choose_targets() {
     rows+=("$i"$'\t'"${(q)targets[i]}")
   done
   raw=$(printf '%s\0' "${rows[@]}" | FZF_DEFAULT_OPTS= FZF_DEFAULT_OPTS_FILE= command fzf \
-    --multi --read0 --print0 --delimiter=$'\t' --with-nth=2.. \
+    --multi --layout=reverse --read0 --print0 --delimiter=$'\t' --with-nth=2.. \
     --bind='enter:accept,tab:toggle+down,shift-tab:toggle+up,esc:abort,ctrl-c:abort' \
     --prompt='config> ') || return $?
   for row in "${(@0)raw}"; do
