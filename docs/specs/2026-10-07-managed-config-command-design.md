@@ -80,7 +80,7 @@ typeset -ga _config_edit_entries=(
 
 目标仍来自当前登记快照，目录枚举使用当前默认 chezmoi 上下文；`--source`、`--destination`、`--source-path` 等附加参数只转交编辑调用，由 chezmoi 自身解释。入口不据此改写登记目标或目录枚举，路径与新上下文不匹配时保留原生错误。
 
-`config reload` 不接收原生编辑参数；它的帮助说明重载行为。工具帮助直接列出登记路径及目录，不为显示帮助枚举目录内文件。`config registry --apply` 可以沿用原生选项在编辑结束后部署登记，随后仍需显式重载当前 Shell 的快照。
+`config reload` 不接收原生编辑参数；它的帮助说明重载行为。工具后唯一参数为 `--help` 或 `-h` 时，直接列出登记路径及目录，不为显示帮助枚举目录内文件。混合原生参数保留登记目标并完整转交原生解析，`--help` 可能是带值选项的路径值；其中的真正帮助请求会在候选选择后由 chezmoi 显示。`config registry --apply` 可以沿用原生选项在编辑结束后部署登记，随后仍需显式重载当前 Shell 的快照。
 
 未知工具在选择前报错，返回 2。被配置的工具本身可以尚未安装；入口只需要 Zsh、chezmoi，以及多候选选择时的 fzf。
 
@@ -193,10 +193,10 @@ fzf 仅承担选择；本次调用固定返回格式与确认行为，不修改�
 
 | 验证 | 实际结果 |
 |---|---|
-| 核心 `zsh -f tests/test-config-edit.zsh core` | 10 项通过：快照、重载、source、参数、帮助、错误、迁移 |
+| 核心 `zsh -f tests/test-config-edit.zsh core` | 11 项通过：快照、重载、source、参数、帮助、错误、迁移 |
 | 真实选择 `zsh -f tests/test-config-edit.zsh interaction` | Enter、连续 Tab 多选、Ctrl+C 三项通过；固定 reverse 布局保证 Tab 下一项 |
 | 真实 ZLE `zsh -f tests/test-config-completion.zsh` | 六项通过；包含原生说明、目录值、等号形式、尾部空参数、引号与字面量 `$()` |
-| 原生集成 `zsh -f tests/test-config-edit.zsh integration` | 六项通过；模板源码/硬链接、未部署目标、登记 apply/reload、选中项 apply、多项 watch 和上下文参数 |
+| 原生集成 `zsh -f tests/test-config-edit.zsh integration` | 七项通过；模板源码/硬链接、未部署目标、登记 apply/reload、选中项 apply、多项 watch 和上下文参数 |
 | 原有回归 `bash tests/test-herdr-open.sh` | HERDR_OPEN_TESTS_OK |
 | 新窗口与两个标签 | 已实际调用集中配置的 `code --wait -n`，传入两个临时源文件，native 返回 0；窗口布局尚未确认，不能标为通过 |
 
@@ -219,3 +219,10 @@ config reload              # 当前 shell 发布新快照
 
 回滚：还原 config.zsh 的加载/alias 区块，删除新增函数、补全和 registry 的源及已部署文件，重新启动 Shell。
 已运行 Shell 中的函数和补全不会因删除磁盘文件而自动消失；新 Shell 使用回滚后的配置。
+
+
+独立整分支审查发现一项参数边界问题，已用核心及原生回归测试先失败再通过验证修复：
+`config <tool> --cache --help` 中的 `--help` 是原生选项值，不能丢弃登记目标。
+因此只有独立 `--help`/`-h` 使用入口帮助，混合参数走完整转交；不增加原生选项白名单或二次解析器。
+修复后的配置入口用例为 27 项，独立审查无其它 Critical/Important/Minor；没有第二轮审查。
+窗口布局、真实 HOME apply 和完整私有初始化未验证；不自动扩展到 Windows、路径重映射或登记代码沙箱。

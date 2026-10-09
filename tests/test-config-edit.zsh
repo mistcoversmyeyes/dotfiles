@@ -228,6 +228,12 @@ SH
     zpty -d watch
     unset EDITOR_MODE
   }
+  test_native_help_value() {
+    native_registry zsh "$task_root/destination/.zshrc"
+    # Relative cache side effects remain inside this private fixture.
+    (cd "$task_root"; assert_status 0 config zsh --cache --help)
+    [[ $(<$task_root/editor-meta) == '.zshrc.tmpl'* ]] || fail 'help-valued option opened working tree'
+  }
   test_context_errors() {
     native_registry zsh "$task_root/destination/.zshrc"
     mkdir -p "$task_root/other-source" "$task_root/other-destination"
@@ -238,7 +244,7 @@ SH
     assert_status 0 config zsh --source-path
     [[ $(<$task_root/editor-meta) == '.zshrc.tmpl'* ]] || fail 'native source-path behavior changed'
   }
-  for test in test_full_registry test_unapplied_template test_registry_source test_native_apply test_native_watch test_context_errors; do "$test"; print -r -- "ok $test"; done
+  for test in test_full_registry test_unapplied_template test_registry_source test_native_apply test_native_watch test_native_help_value test_context_errors; do "$test"; print -r -- "ok $test"; done
   print 'PASS integration'
   exit 0
 fi
@@ -361,6 +367,14 @@ test_help_and_unknown() {
   assert_status 0 config reload --help
   assert_status 2 config reload --watch
 }
+test_help_argument_value() {
+  reset_logs; load_ssh
+  assert_status 0 config ssh --cache --help
+  assert_argv chezmoi 1 edit "$task_root/ssh config" --cache --help
+  reset_logs
+  assert_status 0 config ssh --cache -h
+  assert_argv chezmoi 1 edit "$task_root/ssh config" --cache -h
+}
 test_native_status() {
   reset_logs; load_ssh; export NATIVE_STATUS=23
   assert_status 23 config ssh --source '/tmp/a b' -D /tmp/b -- '--help'
@@ -399,5 +413,5 @@ SH
   assert_eq ZSH_SENTINEL "$(<$task_root/zsh-sentinel)" 'preserve zsh function'
   assert_argv chezmoi 1 edit "$HOME/.zshrc"
 }
-for test in test_snapshot_reload test_failed_reload test_repeated_source test_single_and_multi test_cancel_and_empty test_literal_arguments test_help_and_unknown test_native_status test_picker_environment test_entry_migration; do "$test"; print -r -- "ok $test"; done
+for test in test_snapshot_reload test_failed_reload test_repeated_source test_single_and_multi test_cancel_and_empty test_literal_arguments test_help_and_unknown test_help_argument_value test_native_status test_picker_environment test_entry_migration; do "$test"; print -r -- "ok $test"; done
 print 'PASS core'

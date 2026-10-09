@@ -10,7 +10,7 @@
 
 **Spec:** [受管理配置的统一编辑入口](../../specs/2026-10-07-managed-config-command-design.md)，已于 2026-10-09 获用户确认。
 
-**Status:** 用户已批准计划并选择 A 主线程实施。代码与自动化验证已完成；独立整分支审查和窗口观察待完成，未合入或部署真实 HOME。
+**Status:** 用户已批准计划并选择 A 主线程实施。代码、27 项自动化/原生验证及一次整分支独立审查已完成；审查发现已修复，窗口布局观察待完成，未合入或部署真实 HOME。
 
 ## Global Constraints
 
@@ -196,7 +196,7 @@ test_unapplied_template() {
 - [x] **Step 4: 全部验证。** 运行 core、completion、integration，所有命名用例通过；`git diff --check`；Bash/Zsh、chezmoi、fzf 依赖使用当前安装版本。native watch 测试有明确超时，记录完整原生行为，不能以 stub 结果代替。
 - [x] **Step 5: 更新交付记录。** 规格保留设计批准信息并记录实现、真实窗口／watch 验证及局限；本计划勾选实际完成步骤。说明 `config registry --apply` 后 `config reload` 的使用，以及删除新文件、恢复加载／alias 区块的回滚方式；不修改无关启动设置。
 - [x] **Step 6: 原子提交。** 提交完整登记、集成测试及交付文档，`feat(config): register managed CLI configurations`。
-- [ ] **Step 7: 交付审查。** 提供最终 diff、测试结果、原始／当前 main SHA、改动文件和限定部署路径。按选定执行方式完成独立审查，修复实际问题并只重跑受影响检查。push/merge 和真实 HOME 部署留到具体实现已经可审查后按仓库约束处理，不将测试 source 当作实际默认 source。
+- [x] **Step 7: 交付审查。** 提供最终 diff、测试结果、原始／当前 main SHA、改动文件和限定部署路径。按选定执行方式完成独立审查，修复实际问题并只重跑受影响检查。push/merge 和真实 HOME 部署留到具体实现已经可审查后按仓库约束处理，不将测试 source 当作实际默认 source。
 
 ## Completion and Deployment Boundary
 
@@ -218,3 +218,9 @@ test_unapplied_template() {
 2. `--source-path` 的原生行为与计划测试注释不同：当前版本接受受管理绝对目标。按实际原生返回码断言；改变 source/destination 的错误仍保留。
 
 以上裁决不扩大产品范围。真实 fzf、补全、watch 和源映射已实测；窗口布局不以命令成功代替观察。
+
+
+3. 独立审查复现帮助标记作为原生选项值时丢弃目标的问题；核心和原生回归 RED→GREEN 后修复。工具后唯一 `--help`/`-h` 使用入口帮助，混合原生参数完整转交；混合真正帮助可能先进入候选选择。
+
+整分支独立审查一次，发现 1 项 Important 已修复，无 Critical/Minor。相关回归后完整配置入口用例 27/27 通过。
+Task 2 的窗口布局观察保持未勾选，不能将此计划归档为全部验收完成；真实 HOME 未部署。

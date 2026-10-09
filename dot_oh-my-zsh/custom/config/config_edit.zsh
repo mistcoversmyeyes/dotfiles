@@ -112,7 +112,7 @@ _config_edit_choose_targets() {
 
 config() {
   emulate -L zsh
-  local tool=${1:-} arg
+  local tool=${1:-}
   local -a reply selected
   case $tool in
     ''|-h|--help)
@@ -133,15 +133,14 @@ config() {
   esac
   shift
   _config_edit_registered_paths "$tool" || return $?
-  for arg in "$@"; do
-    [[ $arg == -- ]] && break
-    if [[ $arg == --help || $arg == -h ]]; then
-      print -r -- "Registered paths for $tool:"
-      print -rl -- "${reply[@]}"
-      command chezmoi edit "$@"
-      return $?
-    fi
-  done
+  # Only the standalone help spelling belongs to this wrapper. In other argv
+  # positions --help/-h can be an option's value; native parsing owns those.
+  if (( $# == 1 )) && [[ $1 == --help || $1 == -h ]]; then
+    print -r -- "Registered paths for $tool:"
+    print -rl -- "${reply[@]}"
+    command chezmoi edit "$@"
+    return $?
+  fi
   _config_edit_candidates "$tool" || return $?
   _config_edit_choose_targets "${reply[@]}" || return $?
   selected=("${reply[@]}")
