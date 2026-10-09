@@ -46,11 +46,13 @@ docs/                   设计、约束、执行计划、参考资料与生成�
 
 ## Configuration Editing Commands
 
-已有 `ssh config`、`zsh config` 与 `zshrc` 入口通过 `chezmoi edit` 编辑源配置。
-拟统一为本仓库管理的 Zsh function `config <tool>`，以独立 Zsh 数据登记文件或纯配置目录；
-登记数据部署到 `~/.config/config-edit/registry.zsh`，在 Zsh 初始化时读取并缓存；
-`config reload` 显式刷新，`config registry` 通过 chezmoi 编辑登记源文件。
-一个候选直接编辑，多个候选通过 fzf 多选，参数与 Zsh 补全复用 chezmoi 原生能力。
-命令契约、初始覆盖范围、初始化缓存与重载规则见
+`config <tool>` 是本仓库管理的 Zsh function，使用独立登记表定位受管理文件并调用 `chezmoi edit` 编辑源状态。
+登记表位于 `~/.config/config-edit/registry.zsh`；Zsh 初始化时读取，普通工具查询使用内存快照，
+`config reload` 或重新 source `.zshrc` 刷新，失败保留旧快照。
+单候选直接编辑，多候选通过 fzf 多选；原生参数按数组完整转交，参数补全调用 `chezmoi __complete edit`。
+原有 SSH/Zsh 程序保持原样，`zshrc` 也编辑 chezmoi 源文件。运行时不查询秘密，不维护 chezmoi 选项清单。
+
+加载链为 `.zshrc → config.zsh → config_edit.zsh → registry.zsh`；补全通过已有 `$ZSH_CUSTOM/completions` 加载。
+首次初始化只读取登记，不启动外部进程、枚举目录或编辑器；目录按对应工具实际编辑时枚举。
+命令契约、18 个入口的覆盖范围、验证与部署边界见
 [受管理配置的统一编辑入口](docs/specs/2026-10-07-managed-config-command-design.md)。
-该规格已获设计确认；实施计划与实际入口实现仍需分别完成。

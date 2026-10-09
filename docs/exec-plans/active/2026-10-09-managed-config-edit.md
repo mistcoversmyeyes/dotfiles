@@ -10,7 +10,7 @@
 
 **Spec:** [受管理配置的统一编辑入口](../../specs/2026-10-07-managed-config-command-design.md)，已于 2026-10-09 获用户确认。
 
-**Status:** 待用户审阅本计划及选择执行方式；本文件中的产品文件和测试尚未创建。
+**Status:** 用户已批准计划并选择 A 主线程实施。代码与自动化验证已完成；独立整分支审查和窗口观察待完成，未合入或部署真实 HOME。
 
 ## Global Constraints
 
@@ -67,8 +67,8 @@
 
 **Interfaces:** 实现以上六个运行时函数及快照变量；文件顶层执行初始化，普通命令不重读登记。
 
-- [ ] **Step 1: 建立当前 main 基线与隔离工作区。** 执行时使用 using-git-worktrees。从当时 main 建立 `feat/config-edit-registry`，承接本设计与计划文档；早期 topic 的 Git 编辑器代码不承接，SSH/Zsh 局部改动作为 Task 2 的迁移依据。记录 main SHA，确认主工作区无变动。
-- [ ] **Step 2: 编写核心失败测试。** 测试入口 `zsh -f tests/test-config-edit.zsh core`；无现成测试框架时沿用仓库 `fail/assert_eq` 形式，退出 0 且打印 `PASS core` 才算通过。fixture 位于 `mktemp -d` 的私有目录，使用任务变量，不重新定义 HOME、home 或 CODEX_HOME。命令替身记录 argv 为 NUL 数据；选择用例通过 zpty 提供 PTY，另用普通管道覆盖无 TTY 情形，不绕过产品终端检查。
+- [x] **Step 1: 建立当前 main 基线与隔离工作区。** 执行时使用 using-git-worktrees。从当时 main 建立 `feat/config-edit-registry`，承接本设计与计划文档；早期 topic 的 Git 编辑器代码不承接，SSH/Zsh 局部改动作为 Task 2 的迁移依据。记录 main SHA，确认主工作区无变动。
+- [x] **Step 2: 编写核心失败测试。** 测试入口 `zsh -f tests/test-config-edit.zsh core`；无现成测试框架时沿用仓库 `fail/assert_eq` 形式，退出 0 且打印 `PASS core` 才算通过。fixture 位于 `mktemp -d` 的私有目录，使用任务变量，不重新定义 HOME、home 或 CODEX_HOME。命令替身记录 argv 为 NUL 数据；选择用例通过 zpty 提供 PTY，另用普通管道覆盖无 TTY 情形，不绕过产品终端检查。
 
 必须包含这些断言（测试名是稳定入口）：
 
@@ -108,12 +108,12 @@ test_cancel_and_empty() {
 }
 ```
 
-- [ ] **Step 3: 运行失败测试。** 预期因核心文件／函数尚不存在失败；记录失败原因，不能因测试框架自身语法错误算作预期失败。
-- [ ] **Step 4: 实现登记与快照。** 首阶段实际登记为规格中的 ssh、zsh、registry 六对条目。读取原始数组后验证成对元素、非空字段及保留名，成功后提交有效数组；失败保持已有快照。日常工具查询使用有效数组。文件顶层初始化失败不令 source 链中断。
-- [ ] **Step 5: 实现路径与选择。** 文件条目保持登记路径；目录使用 `chezmoi managed --include=files,symlinks --path-style=absolute --nul-path-separator <directory>`，不加 `--format=json`。用数组和 NUL 读取结果、去重。多选行携带正整数 ID，路径由本轮 ID 表返回，返回行不作为 shell 代码。fzf 的默认选项在本次子进程内隔离，固定 multi、NUL 协议及 Enter/Tab/Shift+Tab 行为；不修改用户全局变量。
-- [ ] **Step 6: 实现调度。** bare/help 查询快照；reload 使用同一读取函数；工具帮助列原始登记后调用原生帮助。正常编辑参数数组为 `edit`、所有选中目标、原始附加参数，不进行二次选项解析或上下文映射。保持各类失败状态及禁止空目标调用。
-- [ ] **Step 7: 验证。** `zsh -n dot_oh-my-zsh/custom/config/config_edit.zsh dot_config/config-edit/registry.zsh`、`zsh -f tests/test-config-edit.zsh core`、`git diff --check`；预期语法与 diff 检查退出 0，核心测试 `PASS core`。
-- [ ] **Step 8: 原子提交。** 只暂存本任务三个产品／测试文件，提交 `feat(config): add managed editing and registry reload`。
+- [x] **Step 3: 运行失败测试。** 预期因核心文件／函数尚不存在失败；记录失败原因，不能因测试框架自身语法错误算作预期失败。
+- [x] **Step 4: 实现登记与快照。** 首阶段实际登记为规格中的 ssh、zsh、registry 六对条目。读取原始数组后验证成对元素、非空字段及保留名，成功后提交有效数组；失败保持已有快照。日常工具查询使用有效数组。文件顶层初始化失败不令 source 链中断。
+- [x] **Step 5: 实现路径与选择。** 文件条目保持登记路径；目录使用 `chezmoi managed --include=files,symlinks --path-style=absolute --nul-path-separator <directory>`，不加 `--format=json`。用数组和 NUL 读取结果、去重。多选行携带正整数 ID，路径由本轮 ID 表返回，返回行不作为 shell 代码。fzf 的默认选项在本次子进程内隔离，固定 multi、NUL 协议及 Enter/Tab/Shift+Tab 行为；不修改用户全局变量。
+- [x] **Step 6: 实现调度。** bare/help 查询快照；reload 使用同一读取函数；工具帮助列原始登记后调用原生帮助。正常编辑参数数组为 `edit`、所有选中目标、原始附加参数，不进行二次选项解析或上下文映射。保持各类失败状态及禁止空目标调用。
+- [x] **Step 7: 验证。** `zsh -n dot_oh-my-zsh/custom/config/config_edit.zsh dot_config/config-edit/registry.zsh`、`zsh -f tests/test-config-edit.zsh core`、`git diff --check`；预期语法与 diff 检查退出 0，核心测试 `PASS core`。
+- [x] **Step 8: 原子提交。** 只暂存本任务三个产品／测试文件，提交 `feat(config): add managed editing and registry reload`。
 
 ## Task 2: 补全、入口迁移与 SSH/Zsh 现场体验
 
@@ -121,7 +121,7 @@ test_cancel_and_empty() {
 
 **Interfaces:** 消费 Task 1 的快照及查询函数；提供 `_config_edit()`，private_config 加载函数文件。用户原 SSH/Zsh 命令语义不变。
 
-- [ ] **Step 1: 编写失败测试。** `zsh -f tests/test-config-completion.zsh` 在专用 zpty 中启动 `zsh -f`，执行 compinit 并加载被测补全；命令替身记录原生补全请求。断言以下行为：
+- [x] **Step 1: 编写失败测试。** `zsh -f tests/test-config-completion.zsh` 在专用 zpty 中启动 `zsh -f`，执行 compinit 并加载被测补全；命令替身记录原生补全请求。断言以下行为：
 
 ```zsh
 test_tools_and_reload    # 首参数出现 ssh/zsh/registry/reload；不启动 chezmoi/fzf/editor
@@ -147,15 +147,15 @@ test_native_flags() {
 
 同时在核心测试加入 `test_entry_migration`：预设 ssh alias 和 zsh function 哨兵，加载迁移的配置区块后均保持原样；zshrc 调用的是 chezmoi 源编辑。仅测试本次加载／alias 区块，不执行整份私有环境配置或查询秘密。
 
-- [ ] **Step 2: 验证测试按预期失败。** 缺少新补全／入口迁移应导致断言失败，不以没有 PTY 或 fixture 故障代替产品失败。
-- [ ] **Step 3: 实现原生补全适配。** 工具名从内存数组提供；后续输入保持 words/CURRENT 的当前光标范围，用参数数组调用 `chezmoi __complete edit <args...>`，解码原生说明和 completion directive 后交给 Zsh。不调用旧 `_chezmoi` 的字符串 eval 路径，不修改生成文件、不复制选项列表；原生未提供的值不自行发明枚举。
-- [ ] **Step 4: 迁移入口。** private_config 加载 config_edit.zsh；删除旧 ssh/zsh 包装（如存在）及 sshcfg/zshcfg，zshrc 改为 `chezmoi edit "$HOME/.zshrc"`。保留 main 的其他配置和真实工具 alias/function；不使用 unalias 或删除用户函数来安装入口。
-- [ ] **Step 5: 自动验证。** 补全文件 `zsh -n`、core 和 completion 测试、`git diff --check`；预期分别打印 `PASS core`、`PASS completion`。检查 `git diff -- dot_gitconfig dot_local/bin/executable_git-vscode-editor` 为空。
+- [x] **Step 2: 验证测试按预期失败。** 缺少新补全／入口迁移应导致断言失败，不以没有 PTY 或 fixture 故障代替产品失败。
+- [x] **Step 3: 实现原生补全适配。** 工具名从内存数组提供；后续输入保持 words/CURRENT 的当前光标范围，用参数数组调用 `chezmoi __complete edit <args...>`，解码原生说明和 completion directive 后交给 Zsh。不调用旧 `_chezmoi` 的字符串 eval 路径，不修改生成文件、不复制选项列表；原生未提供的值不自行发明枚举。
+- [x] **Step 4: 迁移入口。** private_config 加载 config_edit.zsh；删除旧 ssh/zsh 包装（如存在）及 sshcfg/zshcfg，zshrc 改为 `chezmoi edit "$HOME/.zshrc"`。保留 main 的其他配置和真实工具 alias/function；不使用 unalias 或删除用户函数来安装入口。
+- [x] **Step 5: 自动验证。** 补全文件 `zsh -n`、core 和 completion 测试、`git diff --check`；预期分别打印 `PASS core`、`PASS completion`。检查 `git diff -- dot_gitconfig dot_local/bin/executable_git-vscode-editor` 为空。
 - [ ] **Step 6: SSH/Zsh 立即体验。** 在临时目标和专用测试 Shell 体验：以临时 registry 路径加载函数及补全；测试专用 chezmoi shim 明确传入私有临时 config、source、destination，所有注册目标指向临时目标，不改 HOME 或全局 chezmoi 设置。复制必要测试源文件，使用集中配置的编辑器体验，而不渲染私有秘密模板。
 
 体验清单：`config zsh --help`、工具／参数 Tab 补全；真实 fzf 无勾选 Enter、Tab 勾选多项、取消；确认一次编辑调用在同一新窗口打开多个源文件。编辑临时 registry 并 apply 到临时目标，确认旧快照保持、reload 生效、source 加载链刷新。记录实际窗口与选择行为，结束专用 Shell、关闭本轮窗口并清理临时配置／数据。未实测窗口交互不得标为通过。
 
-- [ ] **Step 7: 原子提交。** 提交补全、测试和入口迁移，`feat(config): add native completion and migrate shell entries`。现场体验通过后继续 Task 3，不等待日常观察。
+- [x] **Step 7: 原子提交。** 提交补全、测试和入口迁移，`feat(config): add native completion and migrate shell entries`。现场体验通过后继续 Task 3，不等待日常观察。
 
 ## Task 3: 完整登记、原生集成验证与交付
 
@@ -163,7 +163,7 @@ test_native_flags() {
 
 **Interfaces:** 使用已验证运行时和补全；最终数据为规格清单的 17 个现有配置族加 registry。
 
-- [ ] **Step 1: 编写完整清单与集成失败测试。** 入口 `zsh -f tests/test-config-edit.zsh integration`。读取完整登记应提供 18 个名称；不能含生成的 SSH 配置、公钥、锁文件、认证与运行时状态。第一阶段仅三个名称时，本断言应失败。
+- [x] **Step 1: 编写完整清单与集成失败测试。** 入口 `zsh -f tests/test-config-edit.zsh integration`。读取完整登记应提供 18 个名称；不能含生成的 SSH 配置、公钥、锁文件、认证与运行时状态。第一阶段仅三个名称时，本断言应失败。
 
 原生集成用独立私有 source/destination/config、无秘密的文件与模板，以及记录 argv 的编辑器替身。不得把完整主仓库 apply 到临时目标以绕过秘密规则。
 
@@ -191,11 +191,11 @@ test_unapplied_template() {
 }
 ```
 
-- [ ] **Step 2: 确认失败，然后补齐登记数据。** 按已批准规格逐项登记；纯配置目录保持目录，混合目录只列明确文件。若当前 main 或目标目录新增了运行时／认证条目，改为列出已批准配置文件而不纳入新条目；配置范围变更交用户复核，不默默扩大。
-- [ ] **Step 3: 核对真实源映射。** 在当前 main 的默认 chezmoi 上下文，对现有 32 个文件逐个执行 source-path 检查；新增 registry 在实施 worktree 的指定 source 上下文检查。目录枚举保持 NUL 协议，source-path 多目标输出不假定与输入同序。原子更新前确认 SSH/Herdr/Git 编辑器基线未被本任务改变。
-- [ ] **Step 4: 全部验证。** 运行 core、completion、integration，所有命名用例通过；`git diff --check`；Bash/Zsh、chezmoi、fzf 依赖使用当前安装版本。native watch 测试有明确超时，记录完整原生行为，不能以 stub 结果代替。
-- [ ] **Step 5: 更新交付记录。** 规格保留设计批准信息并记录实现、真实窗口／watch 验证及局限；本计划勾选实际完成步骤。说明 `config registry --apply` 后 `config reload` 的使用，以及删除新文件、恢复加载／alias 区块的回滚方式；不修改无关启动设置。
-- [ ] **Step 6: 原子提交。** 提交完整登记、集成测试及交付文档，`feat(config): register managed CLI configurations`。
+- [x] **Step 2: 确认失败，然后补齐登记数据。** 按已批准规格逐项登记；纯配置目录保持目录，混合目录只列明确文件。若当前 main 或目标目录新增了运行时／认证条目，改为列出已批准配置文件而不纳入新条目；配置范围变更交用户复核，不默默扩大。
+- [x] **Step 3: 核对真实源映射。** 在当前 main 的默认 chezmoi 上下文，对现有 32 个文件逐个执行 source-path 检查；新增 registry 在实施 worktree 的指定 source 上下文检查。目录枚举保持 NUL 协议，source-path 多目标输出不假定与输入同序。原子更新前确认 SSH/Herdr/Git 编辑器基线未被本任务改变。
+- [x] **Step 4: 全部验证。** 运行 core、completion、integration，所有命名用例通过；`git diff --check`；Bash/Zsh、chezmoi、fzf 依赖使用当前安装版本。native watch 测试有明确超时，记录完整原生行为，不能以 stub 结果代替。
+- [x] **Step 5: 更新交付记录。** 规格保留设计批准信息并记录实现、真实窗口／watch 验证及局限；本计划勾选实际完成步骤。说明 `config registry --apply` 后 `config reload` 的使用，以及删除新文件、恢复加载／alias 区块的回滚方式；不修改无关启动设置。
+- [x] **Step 6: 原子提交。** 提交完整登记、集成测试及交付文档，`feat(config): register managed CLI configurations`。
 - [ ] **Step 7: 交付审查。** 提供最终 diff、测试结果、原始／当前 main SHA、改动文件和限定部署路径。按选定执行方式完成独立审查，修复实际问题并只重跑受影响检查。push/merge 和真实 HOME 部署留到具体实现已经可审查后按仓库约束处理，不将测试 source 当作实际默认 source。
 
 ## Completion and Deployment Boundary
@@ -209,4 +209,12 @@ test_unapplied_template() {
 - 规格覆盖：Task 1 覆盖登记缓存、重载、帮助、候选、参数与错误；Task 2 覆盖补全、原入口和立即体验；Task 3 覆盖完整清单、模板、apply/watch 与交付。
 - 接口一致：补全只调用 `_config_edit_tools`／`_config_edit_registered_paths` 并查询有效快照；原生编辑和补全请求均使用参数数组。
 - 五项 Review Focus 已分配到具体命名测试；真实 fzf 和窗口行为属于明确现场验证，未执行前不标记通过。
-- 所有步骤待执行；当前只完成计划编写及静态自审，未创建产品或测试文件。
+- 实际检查见规格的实施验证表。窗口与标签布局仍待观察；其余自动化和原生验证已执行。
+
+
+## 执行裁决
+
+1. 第二阶段窗口观察待确认时继续第三阶段隔离登记与原生测试；两者不依赖 GUI 布局，没有真实 HOME apply。
+2. `--source-path` 的原生行为与计划测试注释不同：当前版本接受受管理绝对目标。按实际原生返回码断言；改变 source/destination 的错误仍保留。
+
+以上裁决不扩大产品范围。真实 fzf、补全、watch 和源映射已实测；窗口布局不以命令成功代替观察。

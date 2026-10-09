@@ -10,6 +10,7 @@ fail() {
   print -u2 -r -- "FAIL: $*"
   [[ -f $CONFIG_COMPLETION_ROOT/terminal ]] && tail -8 "$CONFIG_COMPLETION_ROOT/terminal" >&2
   for item in "$CONFIG_COMPLETION_ROOT"/log/*(N); do print -u2 -r -- "${item:t}:"; tr '\0' '\n' < "$item" >&2; done
+  [[ -f $CONFIG_COMPLETION_ROOT/matches ]] && tr '\0' '\n' < "$CONFIG_COMPLETION_ROOT/matches" >&2
   [[ -f $CONFIG_COMPLETION_ROOT/native-output ]] && cat "$CONFIG_COMPLETION_ROOT/native-output" >&2
   [[ -f $CONFIG_COMPLETION_ROOT/trace ]] && rg '_config_edit:|_strs|_tmpm|compadd:|descriptions' "$CONFIG_COMPLETION_ROOT/trace" >&2
   exit 1
@@ -62,6 +63,9 @@ _config_test_widget() {
 }
 zle -C config-test complete-word _config_test_widget
 bindkey '^I' config-test
+_config_test_record() { print -r -- "$BUFFER" > "$CONFIG_COMPLETION_ROOT/buffer"; print done > "$CONFIG_COMPLETION_ROOT/done"; }
+zle -N config-test-record _config_test_record
+bindkey '^Xb' config-test-record
 print ready > "$CONFIG_COMPLETION_ROOT/ready"
 SH
 } > "$CONFIG_COMPLETION_ROOT/init.zsh"
@@ -81,6 +85,9 @@ wait_file "$CONFIG_COMPLETION_ROOT/ready"
 complete_line() {
   rm -f "$CONFIG_COMPLETION_ROOT"/{done,matches,buffer}
   zpty -w -n shell $'\x15'"$1"$'\t'
+  wait_file "$CONFIG_COMPLETION_ROOT/done"
+  rm -f "$CONFIG_COMPLETION_ROOT/done"
+  zpty -w -n shell $'\x18b'
   wait_file "$CONFIG_COMPLETION_ROOT/done"
 }
 assert_completion_contains() {
@@ -114,6 +121,10 @@ test_native_values() {
   assert_argv 1 __complete edit --source '/tmp/a b' ''
   clear_log; complete_line 'config zsh --source=/tmp/a'
   assert_argv 1 __complete edit --source=/tmp/a
+  clear_log; complete_line "config zsh --source=$CONFIG_COMPLETION_ROOT/sour"
+  [[ $(<$CONFIG_COMPLETION_ROOT/buffer) == *"--source=$CONFIG_COMPLETION_ROOT/source/"* ]] || fail 'equals directory value did not expand'
+  clear_log; complete_line "config zsh --source $CONFIG_COMPLETION_ROOT/sour"
+  [[ $(<$CONFIG_COMPLETION_ROOT/buffer) == *"--source $CONFIG_COMPLETION_ROOT/source/"* ]] || fail 'directory value did not expand'
 }
 test_quoted_completion() {
   clear_log

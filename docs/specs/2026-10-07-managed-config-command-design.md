@@ -1,6 +1,6 @@
 # 受管理配置的统一编辑入口
 
-状态：Approved（设计）。2026-10-09 用户确认六项落地选择、初始登记清单及书面规格；统一入口、登记文件与补全尚未实施。
+状态：Approved（设计）。2026-10-09 用户确认六项落地选择、初始登记清单及书面规格；统一入口、登记文件与补全已在隔离 topic 分支实施；尚未合入或部署真实 HOME。
 
 ## 目标与范围
 
@@ -119,7 +119,7 @@ fzf 仅承担选择；本次调用固定返回格式与确认行为，不修改�
 
 初始化不枚举目录、不查询 managed、不启动 fzf/编辑器；登记文件只声明数据。目录枚举按实际编辑的工具执行，原生补全子进程按参数补全需要执行。
 
-2026-10-09 在当前 WSL2、Zsh 5.8.1 和与 HOME 配置相同的文件系统上，临时数据的暖缓存读取、解析与逐项校验增量约为：40 条 0.122 ms/次、160 条 0.487 ms/次、640 条 2.494 ms/次。数字是五轮批量平均耗时的中位数，排除了空循环开销，不包含目录枚举、chezmoi、fzf 或编辑器。选择初始化缓存用于复用登记与明确控制刷新；此测量没有证明几十条登记会造成可感知卡顿。临时数据已删除，完整入口尚未实施或测量。
+2026-10-09 在当前 WSL2、Zsh 5.8.1 和与 HOME 配置相同的文件系统上，临时数据的暖缓存读取、解析与逐项校验增量约为：40 条 0.122 ms/次、160 条 0.487 ms/次、640 条 2.494 ms/次。数字是五轮批量平均耗时的中位数，排除了空循环开销，不包含目录枚举、chezmoi、fzf 或编辑器。选择初始化缓存用于复用登记与明确控制刷新；此测量没有证明几十条登记会造成可感知卡顿。临时数据已删除，该数字不是完整入口的测量结果。
 
 ## 初始覆盖清单
 
@@ -173,7 +173,7 @@ fzf 仅承担选择；本次调用固定返回格式与确认行为，不修改�
 
 ## 审查状态与依据
 
-六项落地选择已逐项确认：独立登记位置、初始化缓存与 `config reload`、上下文参数保持路径原样、工具帮助前置登记路径、`config registry` 自编辑，以及主线程盘点后由用户复核。用户已于 2026-10-09 确认初始覆盖表和本书面规格；实施计划待审阅与执行方式选择，设计确认不表示实现已经完成。
+六项落地选择已逐项确认：独立登记位置、初始化缓存与 `config reload`、上下文参数保持路径原样、工具帮助前置登记路径、`config registry` 自编辑，以及主线程盘点后由用户复核。用户已于 2026-10-09 确认初始覆盖表和本书面规格；实施计划随后获批准，执行方式为主线程直接实施；设计批准与实现验证分别记录。
 
 实施计划：[Managed Config Editing Implementation Plan](../exec-plans/active/2026-10-09-managed-config-edit.md)。
 
@@ -183,3 +183,39 @@ fzf 仅承担选择；本次调用固定返回格式与确认行为，不修改�
 - [chezmoi managed](https://www.chezmoi.io/reference/commands/managed/)：受管目录枚举与路径格式。
 - [chezmoi completion](https://www.chezmoi.io/reference/commands/completion/)：原生补全。
 - [fzf](https://github.com/junegunn/fzf)：多选、键位与结果传递。
+
+
+## 实施验证（2026-10-09）
+
+基线 main 为 `92e7f54b93ffe8b5fddf716db2dd32af9b766a4c`；实现分支为 `feat/config-edit-registry`。
+仅承接设计文档，不带回前期 Git 编辑器提交；现有 SSH、Herdr 和 Git 编辑器文件相对基线无 diff。
+完整登记为 18 个名称、29 对登记；32 个现有文件的源映射逐项验证，新 registry 的 worktree 源映射也已验证。
+
+| 验证 | 实际结果 |
+|---|---|
+| 核心 `zsh -f tests/test-config-edit.zsh core` | 10 项通过：快照、重载、source、参数、帮助、错误、迁移 |
+| 真实选择 `zsh -f tests/test-config-edit.zsh interaction` | Enter、连续 Tab 多选、Ctrl+C 三项通过；固定 reverse 布局保证 Tab 下一项 |
+| 真实 ZLE `zsh -f tests/test-config-completion.zsh` | 六项通过；包含原生说明、目录值、等号形式、尾部空参数、引号与字面量 `$()` |
+| 原生集成 `zsh -f tests/test-config-edit.zsh integration` | 六项通过；模板源码/硬链接、未部署目标、登记 apply/reload、选中项 apply、多项 watch 和上下文参数 |
+| 原有回归 `bash tests/test-herdr-open.sh` | HERDR_OPEN_TESTS_OK |
+| 新窗口与两个标签 | 已实际调用集中配置的 `code --wait -n`，传入两个临时源文件，native 返回 0；窗口布局尚未确认，不能标为通过 |
+
+测试仅使用临时 source/destination/config 与无秘密 fixture，不改 HOME、全局 chezmoi 配置或现有工具函数。
+原生测试的编辑器替身立即退出会产生 chezmoi “returned in less than 1s” 提示，这是 fixture 行为。
+当前原生 `--source-path` 接受受管理绝对目标并返回 0；`--source`/`--destination` 不匹配返回原生错误，入口不适配路径。
+原生 `edit --apply` 在临时 registry 的目标父目录不存在时失败；入口不自动创建未登记路径。
+
+部署后的例子：
+
+```zsh
+config zsh                 # 多选源配置
+config ssh --help          # 登记路径和原生说明
+config registry --apply    # 保存源登记并部署
+config reload              # 当前 shell 发布新快照
+```
+
+实际部署必须让默认 chezmoi source 包含这些新文件；尚未合入时不能只复制 HOME 入口而留用缺少 registry 的旧 source。
+需部署的四个目标为 registry、`$ZSH_CUSTOM/config/config_edit.zsh`、`$ZSH_CUSTOM/completions/_config_edit` 和修改后的 config.zsh。
+
+回滚：还原 config.zsh 的加载/alias 区块，删除新增函数、补全和 registry 的源及已部署文件，重新启动 Shell。
+已运行 Shell 中的函数和补全不会因删除磁盘文件而自动消失；新 Shell 使用回滚后的配置。
