@@ -16,6 +16,7 @@ docs/
 ├── exec-plans/
 │   ├── active/                    ← 正在执行的实现计划
 │   ├── completed/                 ← 已完成或废弃的实现计划
+│   ├── dev-tools-backlog.md        ← 系统开发工具体验优化待办及收尾状态
 │   ├── tech-debt-tracker.md       ← 技术债
 │   └── product-debt-tracker.md    ← 产品语义与设计债
 ├── references/
