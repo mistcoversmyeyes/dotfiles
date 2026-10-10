@@ -10,7 +10,7 @@
 
 **Spec:** [2026-10-10-nvim-editing-experience-design.md](../../specs/2026-10-10-nvim-editing-experience-design.md)
 
-**Status:** 2026-10-10 用户已批准书面 spec，确认保留候选存在时的两步 Esc 行为，并选择 Native 实施方式。用户已在 fork session 授权 inline 执行，本计划进入实施；用户接受跨焦点不提供保证，并授权安装官方 mspy；继续核查后端和实现，三终端最终验收另行记录。
+**Status:** 2026-10-10 用户已批准书面 spec，确认保留候选存在时的两步 Esc 行为，并选择 Native 实施方式。用户已在 fork session 授权 inline 执行，本计划进入实施；用户接受跨焦点不提供保证，并授权安装官方 mspy；隔离实现与独立审查修复已完成，30 项自动化通过；2026-10-11 已按授权部署三文件到真实 HOME，三终端最终人工验收仍待完成。
 
 ## Global Constraints
 
@@ -66,7 +66,7 @@
 - [ ] **Step 4：给出选型判定。** 全部关键场景通过才选定后端并将精确命令写入验证记录。若本进程切换顺序不可控或不适用于某终端，记录具体失败并停止自动切换部分；不以新增自制二进制、改输入法设置或缩小终端范围绕过 spec。
 - [ ] **Step 5：提交验证记录。** `docs(nvim): 记录微软拼音后端验证与选型`。该提交不启用自动切换。
 
-**2026-10-10 执行记录：** [前置核查报告](../../generated/2026-10-10-nvim-ime-backend-verification.md)记录环境、已安装工具、只读计时与源码能力边界。首次核查时没有选定后端；用户随后接受 mspy 的焦点限制并授权安装。Step 1 的三个真实终端、Step 3 的设置／恢复／焦点验收仍未完成。Task 2/3 先完成隔离实现与测试，实际安装和三终端验收仍必须单独证明。
+**2026-10-10 执行记录：** [前置核查报告](../../generated/2026-10-10-nvim-ime-backend-verification.md)记录环境、已安装工具、只读计时与源码能力边界。首次核查时没有选定后端；用户随后接受 mspy 的焦点限制并授权安装。Step 1 的三个真实终端、Step 3 的设置／恢复／焦点验收仍未完成。Task 2/3 已完成，安装及 WT/WezTerm 后端探针已通过；三终端物理按键与 VS Code 终端仍需单独验收。
 
 ## Task 2：实现可独立测试的状态与后端边界
 
@@ -78,12 +78,12 @@
 - `backend.read(callback)`：`callback(state, err)`；成功时 state 是 `"english"` 或 `"chinese"`，失败时 state 为 nil。
 - `backend.set(state, callback)`：`callback(err)`；nil 表示成功；后端使用用户已接受焦点竞争限制的 mspy；协调层尽力暂停失焦后的新操作，不能撤回已发送按键。使用 argv 执行，不经 shell 拼接。
 - `controller:start()`：捕获启动初始状态，随后按当前模式协调；初始读取完成前不强制英文。
-- `controller:enter(kind, bufnr)`／`leave(kind, bufnr)`，kind 是 `"insert"`、`"search"` 或 `"ex"`。leave 的 owner 是开始输入时的 bufnr。
+- `controller:enter(kind, bufnr)`／`leave(kind, bufnr)`，kind 是 `"insert"`、`"search"`、`"ex"`，并以 `"normal"`／`"terminal"` 表达英文意图／终端手动输入。leave 的 owner 是开始输入时的 bufnr。
 - `controller:forget(bufnr)`：结束该 buffer 的记忆，失效其在途操作；`stop()`：失效全部在途请求并停止控制。
 - `controller:focus_changed(focused)`：失焦时失效在途操作，保留文件记忆；恢复焦点时按当前实际模式协调；不承诺在途按键的目标绑定。
 - 对外仅保留这些小接口；状态和请求标识不写磁盘。异步场景用请求代数及输入 owner 区分，不增加跨进程服务。
 
-- [ ] **Step 1：写假后端测试。** 后端读写结果可延迟返回，并记录调用顺序；通知记录可计数。覆盖下表的输入与结果。
+- [x] **Step 1：写假后端测试。** 后端读写结果可延迟返回，并记录调用顺序；通知记录可计数。覆盖下表的输入与结果。
 
 假后端将调用保存为 `{op, state?, finish}`，finish 就是 read／set 的回调。`initial_before_english` 的核心断言：
 
@@ -108,10 +108,10 @@ assert(fake.calls[3].op == "set" and fake.calls[3].state == "chinese")
 | `disable_once` | 缺失、异常输出、读取／设置失败或超时后只通知一次；后续事件不再调用后端 |
 | `shared_and_temporary_buffers` | 同 bufnr 多窗口共享；不同临时 buffer 不共享；forget 后重新进入继承初始状态 |
 
-- [ ] **Step 2：运行并确认 RED。** `bash tests/test-nvim-ime.sh state`；失败原因应为尚未实现的接口或断言，不是实际 Windows 输入法状态。
-- [ ] **Step 3：实现协调与后端模块。** 使用每 buffer 两份状态、活动输入 owner、请求代数及停用标志。区分状态读取／记忆更新与最后的设置意图；设置命令串行执行，完成后只提交最新仍有效的意图，不能仅靠忽略旧回调来消除外部副作用。焦点失效尽力处理，跨目标误切按用户已接受的限制记录。记录失败后不重试。Task 1 记录决定实际输出解析与设置 argv。
-- [ ] **Step 4：运行并确认 GREEN。** 同一命令输出 `NVIM_IME_STATE_OK`，退出 0。测试 runner 支持 `NVIM_BIN` 指向已验证的二进制；使用 `--headless -u NONE` 与 worktree runtime path，注入假后端，不能触发 Windows 命令。
-- [ ] **Step 5：提交。** `feat(nvim): 添加按文件记忆的输入法协调模块`。
+- [x] **Step 2：运行并确认 RED。** `bash tests/test-nvim-ime.sh state`；失败原因应为尚未实现的接口或断言，不是实际 Windows 输入法状态。
+- [x] **Step 3：实现协调与后端模块。** 使用每 buffer 两份状态、活动输入 owner、请求代数及停用标志。区分状态读取／记忆更新与最后的设置意图；设置命令串行执行，完成后只提交最新仍有效的意图，不能仅靠忽略旧回调来消除外部副作用。焦点失效尽力处理，跨目标误切按用户已接受的限制记录。记录失败后不重试。Task 1 记录决定实际输出解析与设置 argv。
+- [x] **Step 4：运行并确认 GREEN。** 同一命令输出 `NVIM_IME_STATE_OK`，退出 0。测试 runner 支持 `NVIM_BIN` 指向已验证的二进制；使用 `--headless -u NONE` 与 worktree runtime path，注入假后端，不能触发 Windows 命令。
+- [x] **Step 5：提交。** `feat(nvim): 添加按文件记忆的输入法协调模块`。
 
 ## Task 3：接入实际模式事件与启动入口
 
@@ -119,12 +119,12 @@ assert(fake.calls[3].op == "set" and fake.calls[3].state == "chinese")
 
 **Interfaces:** `ime.setup({backend, notify}?) -> controller`；默认构造 Task 2 的已选后端，测试显式注入假后端。重复 setup 先 stop 旧实例并清理名为 `config_ime` 的监听组。
 
-- [ ] **Step 1：写真实事件测试。** 通过 Neovim 按键驱动模式，不仅手工调用 controller：`i/a/o` 后 Esc、插入 Ctrl+C、Ctrl+O 暂时普通模式并返回、`/`／`?` 接受与取消、`:` 手动中文状态后退出、重复 setup、BufDelete／BufWipeout。断言分别恢复／记忆正确，无重复切换和通知；关闭窗口但文件仍打开时保留记忆，删除后重开即使复用 bufnr 也重新初始化。
-- [ ] **Step 2：补事件边界断言。** 候选由输入法消费且没有 Neovim 模式退出事件时，协调层不切英文；实际退出事件到达才切换。嵌套命令行的 owner 在进入时保存，晚回调沿用旧 owner。模拟 FocusLost 后旧请求失效且记忆保留，FocusGained 时协调当前模式；真实跨焦点表现由 Task 1 和 Task 5 记录，不宣称有目标绑定。
-- [ ] **Step 3：运行 RED。** `bash tests/test-nvim-ime.sh events`；应在未接入事件的断言处失败。
-- [ ] **Step 4：接入事件。** 依据本机版本核查 ModeChanged 与命令行事件，不仅依赖 InsertEnter／InsertLeave。普通模式临时转换也遵守英文及返回恢复；视觉／operator 操作维持英文；不对 Neovim 终端输入执行普通模式恢复。焦点事件调用 focus_changed；FocusGained 后按当前模式协调，终端 buffer 的输入仍不强制切换。读取真实启动输入状态后才开始控制。
-- [ ] **Step 5：运行 GREEN 与状态回归。** `bash tests/test-nvim-ime.sh all` 输出 `NVIM_IME_STATE_OK`、`NVIM_IME_EVENTS_OK`，退出 0。记录 Ctrl+O 返回的实际模式事件来源，避免假定每次都会发生 InsertEnter。
-- [ ] **Step 6：提交。** `feat(nvim): 接入模式与命令行输入法切换`。
+- [x] **Step 1：写真实事件测试。** 通过 Neovim 按键驱动模式，不仅手工调用 controller：`i/a/o` 后 Esc、插入 Ctrl+C、Ctrl+O 暂时普通模式并返回、`/`／`?` 接受与取消、`:` 手动中文状态后退出、重复 setup、BufDelete／BufWipeout。断言分别恢复／记忆正确，无重复切换和通知；关闭窗口但文件仍打开时保留记忆，删除后重开即使复用 bufnr 也重新初始化。
+- [x] **Step 2：补事件边界断言。** 候选由输入法消费且没有 Neovim 模式退出事件时，协调层不切英文；实际退出事件到达才切换。嵌套命令行的 owner 在进入时保存，晚回调沿用旧 owner。模拟 FocusLost 后旧请求失效且记忆保留，FocusGained 时协调当前模式；真实跨焦点表现由 Task 1 和 Task 5 记录，不宣称有目标绑定。
+- [x] **Step 3：运行 RED。** `bash tests/test-nvim-ime.sh events`；应在未接入事件的断言处失败。
+- [x] **Step 4：接入事件。** 依据本机版本核查 ModeChanged 与命令行事件，不仅依赖 InsertEnter／InsertLeave。普通模式临时转换也遵守英文及返回恢复；视觉／operator 操作维持英文；不对 Neovim 终端输入执行普通模式恢复。焦点事件调用 focus_changed；FocusGained 后按当前模式协调，终端 buffer 的输入仍不强制切换。读取真实启动输入状态后才开始控制。
+- [x] **Step 5：运行 GREEN 与状态回归。** `bash tests/test-nvim-ime.sh all` 输出 `NVIM_IME_STATE_OK`、`NVIM_IME_EVENTS_OK`，退出 0。记录 Ctrl+O 返回的实际模式事件来源，避免假定每次都会发生 InsertEnter。
+- [x] **Step 6：提交。** `feat(nvim): 接入模式与命令行输入法切换`。
 
 ## Task 4：复用编辑能力并交付中文速查
 
@@ -144,11 +144,11 @@ assert(fake.calls[3].op == "set" and fake.calls[3].state == "chinese")
 
 **Files:** 更新验收清单和后端验证记录；完成后记录本计划执行结果，暂不改其他分支的全局 backlog。
 
-- [ ] **Step 1：执行自动化检查。** `bash tests/test-nvim-ime.sh all`，再 `git diff --check`；对实际 Lua 改动运行已存在的格式工具检查，不为验证安装新工具。
-- [ ] **Step 2：准备可审查部署。** 列出确切配置 diff、新增依赖、原有文件备份位置与回滚命令；核对实际 chezmoi source／目标。先做精确范围 dry-run，未经明确授权不从 worktree apply 真实 HOME。
+- [x] **Step 1：执行自动化检查。** `bash tests/test-nvim-ime.sh all`，再 `git diff --check`；对实际 Lua 改动运行已存在的格式工具检查，不为验证安装新工具。
+- [x] **Step 2：准备可审查部署。** 列出确切配置 diff、新增依赖、原有文件备份位置与回滚命令；核对实际 chezmoi source／目标。先做精确范围 dry-run，未经明确授权不从 worktree apply 真实 HOME。
 - [ ] **Step 3：完成授权后的三终端手工验收。** 按 spec §8 覆盖全部场景，特别是候选存在／不存在、Esc／Enter、真实 Neovim 模式与 Ctrl+O／Ctrl+C。跨文件与搜索隔离必须从操作结果证明，不仅看状态表。
 - [ ] **Step 4：测量开销与焦点。** 每终端 20 次模式切换，记录读取及完成切换的中位数、最大值、立即执行 j／gcc 的结果；窗口和窗格切走时验证其他应用没有被误切输入状态。用户确认没有明显顿挫。
-- [ ] **Step 5：按已选执行方式完成独立审查。** Native 模式整分支一次审查；subagent-driven 模式每任务审查并在结束时整分支审查。修复实际 findings，重复受影响的验证。
+- [x] **Step 5：按已选执行方式完成独立审查。** Native 模式整分支一次审查；subagent-driven 模式每任务审查并在结束时整分支审查。修复实际 findings，重复受影响的验证。
 - [ ] **Step 6：提交验收记录。** 自动化通过和手工通过分开记录；缺失的终端／后端验证不得标成完成。产品改动与最终记录分别原子提交。合入与更新开发主线 backlog 在另行授权后进行。
 
 ## 工作方式选择
@@ -158,4 +158,4 @@ assert(fake.calls[3].op == "set" and fake.calls[3].state == "chinese")
 - **Native：** 一个执行者依次完成任务，整分支一次独立审查。
 - **Subagent-driven：** 每任务由新的实现代理完成，再由独立审查代理检查后推进；上下文与审查成本更高。
 
-原规划 session 已结束。用户在 fork session 明确授权 inline 执行，沿用 Native；尚未授权真实 HOME apply、Windows 工具安装、合入或 push。
+原规划 session 已结束。用户在 fork session 明确授权 inline 执行，沿用 Native；Windows 工具安装与真实 HOME 三文件 apply 已分别获得明确授权并完成；合入和 push 尚未授权。

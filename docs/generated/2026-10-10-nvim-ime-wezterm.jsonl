@@ -1,0 +1,9 @@
+{"terminal": "wezterm", "argv": ["/mnt/c/Users/26677/bin/im-select-mspy.exe"], "exit": 0, "stdout": "中文模式\r\n", "stderr": "", "elapsed_ms": 93.08}
+{"terminal": "wezterm", "argv": ["/mnt/c/Users/26677/bin/im-select-mspy.exe", "英语模式"], "exit": 0, "stdout": "", "stderr": "", "elapsed_ms": 89.12}
+{"terminal": "wezterm", "argv": ["/mnt/c/Users/26677/bin/im-select-mspy.exe"], "exit": 0, "stdout": "英语模式\r\n", "stderr": "", "elapsed_ms": 85.18}
+{"terminal": "wezterm", "argv": ["/mnt/c/Users/26677/bin/im-select-mspy.exe", "中文模式"], "exit": 0, "stdout": "", "stderr": "", "elapsed_ms": 88.85}
+{"terminal": "wezterm", "argv": ["/mnt/c/Users/26677/bin/im-select-mspy.exe"], "exit": 0, "stdout": "中文模式\r\n", "stderr": "", "elapsed_ms": 83.07}
+{"terminal": "wezterm", "result": "READ_SET_READ_OK", "WTSESSION_present": true, "TERM_PROGRAM": "WezTerm"}
+{"terminal": "wezterm", "argv": ["/mnt/c/Users/26677/bin/im-select-mspy.exe", "中文模式"], "exit": 0, "stdout": "", "stderr": "", "elapsed_ms": 83.65}
+{"terminal": "wezterm", "argv": ["/mnt/c/Users/26677/bin/im-select-mspy.exe"], "exit": 0, "stdout": "中文模式\r\n", "stderr": "", "elapsed_ms": 88.17}
+{"terminal": "wezterm", "restored": "中文模式", "restore_ok": true}

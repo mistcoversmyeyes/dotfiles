@@ -1,0 +1,17 @@
+[
+  {
+    "file": "/home/yuming/.config/nvim/lua/config/ime.lua",
+    "sha256": "30d3d2b289310411504c8092c7ef6e22612a201a0a3a1218fcca19616d22b6bc",
+    "mode": "0o644"
+  },
+  {
+    "file": "/home/yuming/.config/nvim/lua/config/ime_backend.lua",
+    "sha256": "8a13a3c3d8120f0f2d6741cc2bcdda255163df172bc3e47f9b46f96430ce13db",
+    "mode": "0o644"
+  },
+  {
+    "file": "/home/yuming/.config/nvim/lua/config/autocmds.lua",
+    "sha256": "3aac81f58b42c8dba5b2297d0ec59f396a1c7d47682fde65e75004a1abd111ad",
+    "mode": "0o644"
+  }
+]

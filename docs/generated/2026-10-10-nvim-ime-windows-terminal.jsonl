@@ -1,0 +1,9 @@
+{"terminal": "windows-terminal", "argv": ["/mnt/c/Users/26677/bin/im-select-mspy.exe"], "exit": 0, "stdout": "中文模式\r\n", "stderr": "", "elapsed_ms": 113.65}
+{"terminal": "windows-terminal", "argv": ["/mnt/c/Users/26677/bin/im-select-mspy.exe", "英语模式"], "exit": 0, "stdout": "", "stderr": "", "elapsed_ms": 98.12}
+{"terminal": "windows-terminal", "argv": ["/mnt/c/Users/26677/bin/im-select-mspy.exe"], "exit": 0, "stdout": "英语模式\r\n", "stderr": "", "elapsed_ms": 107.33}
+{"terminal": "windows-terminal", "argv": ["/mnt/c/Users/26677/bin/im-select-mspy.exe", "中文模式"], "exit": 0, "stdout": "", "stderr": "", "elapsed_ms": 92.12}
+{"terminal": "windows-terminal", "argv": ["/mnt/c/Users/26677/bin/im-select-mspy.exe"], "exit": 0, "stdout": "中文模式\r\n", "stderr": "", "elapsed_ms": 88.78}
+{"terminal": "windows-terminal", "result": "READ_SET_READ_OK", "WTSESSION_present": true, "TERM_PROGRAM": null}
+{"terminal": "windows-terminal", "argv": ["/mnt/c/Users/26677/bin/im-select-mspy.exe", "中文模式"], "exit": 0, "stdout": "", "stderr": "", "elapsed_ms": 88.62}
+{"terminal": "windows-terminal", "argv": ["/mnt/c/Users/26677/bin/im-select-mspy.exe"], "exit": 0, "stdout": "中文模式\r\n", "stderr": "", "elapsed_ms": 91.25}
+{"terminal": "windows-terminal", "restored": "中文模式", "restore_ok": true}
