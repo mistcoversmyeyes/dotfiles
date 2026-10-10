@@ -1,0 +1,24 @@
+PASS comment-body
+PASS uncomment-body
+PASS comment-selection
+PASS uncomment-selection
+PASS comment-lua-fence
+PASS uncomment-lua-fence
+PASS duplicate-below
+PASS duplicate-above
+PASS duplicate-above-cursor
+PASS duplicate-multiple
+PASS move-down-normal
+PASS move-up-normal
+PASS move-selection-down
+PASS move-keeps-selection
+PASS indent
+PASS unindent
+PASS indent-selection
+PASS indent-keeps-selection
+PASS unindent-selection
+PASS delete-cjk-character
+PASS delete-cjk-selection                                                              [2/2]
+PASS next-chinese-match                                                              [1/2]
+PASS previous-chinese-match
+EDITING_PROBE_OK 23

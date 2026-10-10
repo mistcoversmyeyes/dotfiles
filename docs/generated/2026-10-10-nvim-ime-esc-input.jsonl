@@ -1,0 +1,13 @@
+{"event": "start", "terminal": "windows-terminal", "time": "2026-10-10T10:30:10.033411+00:00", "distro": "Ubuntu", "tty": "/dev/pts/16"}
+{"event": "case-start", "terminal": "windows-terminal", "time": "2026-10-10T10:31:15.343133+00:00", "case": "english"}
+{"event": "bytes", "terminal": "windows-terminal", "time": "2026-10-10T10:31:19.454289+00:00", "case": "english", "seconds": 4.1111, "hex": "1b"}
+{"event": "bytes", "terminal": "windows-terminal", "time": "2026-10-10T10:31:21.273427+00:00", "case": "english", "seconds": 5.9303, "hex": "07"}
+{"event": "case-end", "terminal": "windows-terminal", "time": "2026-10-10T10:31:21.273554+00:00", "case": "english"}
+{"event": "case-start", "terminal": "windows-terminal", "time": "2026-10-10T10:31:30.203150+00:00", "case": "chinese-idle"}
+{"event": "bytes", "terminal": "windows-terminal", "time": "2026-10-10T10:31:33.005467+00:00", "case": "chinese-idle", "seconds": 2.8023, "hex": "1b"}
+{"event": "bytes", "terminal": "windows-terminal", "time": "2026-10-10T10:31:35.127968+00:00", "case": "chinese-idle", "seconds": 4.9248, "hex": "07"}
+{"event": "case-end", "terminal": "windows-terminal", "time": "2026-10-10T10:31:35.128074+00:00", "case": "chinese-idle"}
+{"event": "case-start", "terminal": "windows-terminal", "time": "2026-10-10T10:31:38.307481+00:00", "case": "chinese-candidate"}
+{"event": "bytes", "terminal": "windows-terminal", "time": "2026-10-10T10:31:49.300241+00:00", "case": "chinese-candidate", "seconds": 10.9927, "hex": "1b"}
+{"event": "bytes", "terminal": "windows-terminal", "time": "2026-10-10T10:31:50.717113+00:00", "case": "chinese-candidate", "seconds": 12.4096, "hex": "07"}
+{"event": "case-end", "terminal": "windows-terminal", "time": "2026-10-10T10:31:50.717255+00:00", "case": "chinese-candidate"}
