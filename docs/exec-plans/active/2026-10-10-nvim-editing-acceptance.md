@@ -101,3 +101,7 @@ Native 整分支审查发现 4 个 Important、0 个 Critical。四项都已分�
 - 原生 WSL Neovim 对 HOME 文件做 `loadfile`，并以假后端加载实际 `autocmds.lua`，验证一次初始读取、英文意图和单个 ModeChanged 监听：`HOME_CONFIG_LOAD_OK`。这次检查不发送真实 Windows 按键，不等同于三个终端的人工验收。
 - 默认 source 仍为 `/home/yuming/.local/share/chezmoi`，默认 checkout 分支未切换；没有 merge／push。
 - 重新启动 Neovim 后试用，[中文速查](../../references/nvim-editing-quick-reference.md)中的模式切换部分已可在 HOME 生效；人工检查表仍保持待测。
+
+## 2026-10-11 用户试用与本地化增量
+
+用户反馈真实 HOME 试用“感觉挺好的”；未指定终端或逐项场景，保留这条主观反馈，不将三终端检查表全部标为通过。随后批准常用界面、原生操作提示和中文帮助的增量范围。配置与验证见 [本地化记录](../../generated/2026-10-11-nvim-localization-verification.md)。原有输入法模块保持不变。

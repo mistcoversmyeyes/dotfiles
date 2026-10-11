@@ -1,0 +1,42 @@
+{
+  "baseline": {
+    "samples": [
+      225.757,
+      225.355,
+      225.272,
+      225.366,
+      234.662,
+      227.497,
+      225.861,
+      225.289,
+      224.125,
+      232.1,
+      269.296,
+      255.843
+    ],
+    "median_ms": 225.809,
+    "min_ms": 224.125,
+    "max_ms": 269.296
+  },
+  "localized": {
+    "samples": [
+      222.053,
+      239.821,
+      226.901,
+      238.477,
+      232.866,
+      229.452,
+      226.4,
+      228.247,
+      228.203,
+      232.766,
+      259.005,
+      232.685
+    ],
+    "median_ms": 231.069,
+    "min_ms": 222.053,
+    "max_ms": 259.005
+  },
+  "median_delta_ms": 5.26,
+  "method": "12 alternating pairs after 3 warmup pairs; same extracted Neovim 0.11.4, full installed LazyVim, isolated XDG, forced VeryLazy; IME stubbed, updates/downloads disabled; fresh process wall time through exit, warm OS caches; not terminal UI or IME latency"
+}

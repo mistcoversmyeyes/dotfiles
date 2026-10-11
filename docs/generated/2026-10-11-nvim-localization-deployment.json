@@ -1,0 +1,22 @@
+{
+  "backup": "/home/yuming/.local/state/nvim-editing-backup/20261011T113415Z-localization",
+  "files": [
+    {
+      "target": "/home/yuming/.config/nvim/lazy-lock.json",
+      "exists": true,
+      "sha256": "1beaf74e43cdf5e662c1559223cf0968bde96f8fda1a0df55bb0d4a5f20044d4",
+      "deployed_sha256": "8db666c4a69633e33ce6522a662f1f45c1e3db69b963a7a9bdb90c94c9bed9ba"
+    },
+    {
+      "target": "/home/yuming/.config/nvim/lua/plugins/chinese.lua",
+      "exists": false,
+      "deployed_sha256": "550661e124ab9096ba94e0cfe83847c8e67d62bfa5670fa1d1e9c46fe2809528"
+    }
+  ],
+  "plugin": {
+    "target": "/home/yuming/.local/share/nvim/lazy/vimcdoc",
+    "existed": false,
+    "commit": "53a7a8637808da6952b0ff02fd745de738ae0a1c"
+  },
+  "verified": true
+}
