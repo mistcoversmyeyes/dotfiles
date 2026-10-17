@@ -1,0 +1,44 @@
+{
+  "date_utc": "2026-10-17T04:47:38.948156+00:00",
+  "source": "/home/yuming/.codex/worktrees/8b48/chezmoi",
+  "branch": "feat/nvim-editing-experience",
+  "source_commit": "9054cee46d026bbfa59cdea38ff5f5295dbbb467",
+  "backup": "/home/yuming/.local/state/nvim-editing-backup/20261017T044534Z-treesitter",
+  "files": [
+    {
+      "path": "/home/yuming/.config/nvim/lazy-lock.json",
+      "sha256": "a6af6a31c72478261deb4c4f9721c074717c4997ec4009cfc85213c15683a2ae",
+      "matched_source": true
+    },
+    {
+      "path": "/home/yuming/.config/nvim/lua/config/mason_registry.lua",
+      "sha256": "f91c857230a0a16a9eb10015dabd3bc9c49073ffc1d3914f258f07f7f9d073d7",
+      "matched_source": true
+    },
+    {
+      "path": "/home/yuming/.config/nvim/lua/config/mason_tree_sitter.lua",
+      "sha256": "28964aaff1b5875bea5844aeb9faa5cede4f76ecbf27b2976c837f3867106d85",
+      "matched_source": true
+    },
+    {
+      "path": "/home/yuming/.config/nvim/lua/plugins/treesitter.lua",
+      "sha256": "2c6770b34545d652c5f09c57c784734a2525c511d80165a1ded486da49304baa",
+      "matched_source": true
+    }
+  ],
+  "nvim_version": "0.11.4",
+  "nvim_treesitter_commit": "17885756e63df73ed90db62e4630f744ceda6514",
+  "cli_source": "pkg:github/tree-sitter/tree-sitter@v0.25.10",
+  "parser_result": "HOME_23_PARSERS_OK",
+  "startup_result": [
+    "TEXT_HIGHLIGHT_OK markdown",
+    "TEXT_HIGHLIGHT_OK bash",
+    "TEXT_HIGHLIGHT_OK diff",
+    "TEXT_HIGHLIGHT_OK lua",
+    "TEXT_INTEGRATION_OK3 lines yanked",
+    "LOCALIZATION_INTEGRATION_OK",
+    "HOME_STARTUP_NO_PARSER_INSTALL_OK"
+  ],
+  "physical_terminal_acceptance": "pending user restart",
+  "default_chezmoi_source_unchanged": true
+}
