@@ -1,0 +1,8 @@
+/ {
+    uart0: serial@1000 {
+        compatible = "probe,uart";
+        reg = <0x1000 0x100>;
+        status = "disabled";
+        custom-mode = "safe";
+    };
+};

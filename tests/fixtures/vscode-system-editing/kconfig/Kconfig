@@ -1,0 +1,13 @@
+mainmenu "Probe"
+PART := sub/Config.in
+source "$(PART)"
+source "../outside/Config.in"
+config TOP_FEATURE
+    bool "Top feature"
+    depends on LEAF_FEATURE
+    default y if DEEP_FEATURE
+    help
+      Top feature documentation.
+config EXTERNAL_USER
+    bool "Outside user"
+    depends on OUTSIDE_FEATURE

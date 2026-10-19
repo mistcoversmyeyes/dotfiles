@@ -1,3 +1,7 @@
 {{ if eq .chezmoi.os "windows" }}
 *
 {{ end }}
+
+# Runtime setup dependencies are installed explicitly, never applied from source.
+.config/vscode-system-editing/node_modules
+.config/vscode-system-editing/node_modules/**
