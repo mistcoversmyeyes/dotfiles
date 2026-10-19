@@ -1,0 +1,280 @@
+{
+  "date": "2026-10-20",
+  "base_commit": "b7e859c4404708a39486d9c487b17e4d25dfaa01",
+  "nvim": "0.11.4",
+  "lazyvim_commit": "83d90f339defdb109a6ede333865a66ffc7ef6aa",
+  "blink": "v1.10.2",
+  "lua_language_server": "3.15.0",
+  "nvim_lspconfig_commit": "31026a13eefb20681124706a79fc1df6bf11ab27",
+  "integration_probe": {
+    "runner": "/tmp/nvim-base-run.py",
+    "controller": "/tmp/nvim-base-rpc.py",
+    "scratch": "/tmp/nvim-base-acceptance-gx8dmqh5",
+    "results": [
+      {
+        "name": "markdown_structural_folding",
+        "status": "pass",
+        "details": "Markdown headings and fenced block; za/zo/zc/zM/zR"
+      },
+      {
+        "name": "markdown_editing",
+        "status": "pass",
+        "details": "gcc on Markdown and Lua injection; yyp; undo/redo"
+      },
+      {
+        "name": "search_and_pickers",
+        "status": "pass",
+        "details": "native Chinese search; file picker; grep and result jump"
+      },
+      {
+        "name": "lua_function_folding",
+        "status": "pass",
+        "details": "LuaLS function folding; zc/zo"
+      },
+      {
+        "name": "lua_definition_references_and_return",
+        "status": "pass",
+        "details": [
+          {
+            "file": "/tmp/nvim-base-acceptance-gx8dmqh5/project/sample.lua",
+            "text": "/tmp/nvim-base-acceptance-gx8dmqh5/project/sample.lua function M.double(value)",
+            "pos": [
+              6,
+              11
+            ]
+          },
+          {
+            "file": "/tmp/nvim-base-acceptance-gx8dmqh5/project/use.lua",
+            "text": "/tmp/nvim-base-acceptance-gx8dmqh5/project/use.lua return sample.double(3)",
+            "pos": [
+              2,
+              14
+            ]
+          }
+        ]
+      },
+      {
+        "name": "lua_symbols",
+        "status": "pass",
+        "details": "file and workspace symbol pickers return double"
+      },
+      {
+        "name": "lua_hover_window",
+        "status": "pass",
+        "details": "function M.double(value: number)\n  -> number\n\nDouble a number.✔ Loading workspace lua_ls "
+      },
+      {
+        "name": "lua_completion_enter_docs_and_tab",
+        "status": "pass",
+        "details": "M.double(value)"
+      },
+      {
+        "name": "completion_cancel",
+        "status": "pass",
+        "details": "Ctrl+e cancels without inserting candidate"
+      },
+      {
+        "name": "community_snippet_placeholder_navigation",
+        "status": "pass",
+        "details": "friendly-snippets forn; Ctrl+n selection; Enter expansion; Tab/Shift+Tab placeholders"
+      },
+      {
+        "name": "lua_diagnostics_and_float",
+        "status": "pass",
+        "details": [
+          {
+            "code": "undefined-global",
+            "message": "Undefined global `missing_acceptance_function`.",
+            "severity": 2
+          }
+        ]
+      },
+      {
+        "name": "lua_cross_file_rename",
+        "status": "pass",
+        "details": "prompt-driven rename updates declaration and calls across files"
+      },
+      {
+        "name": "chinese_lsp_hints",
+        "status": "pass",
+        "details": {
+          "gd": {
+            "translated": "跳转到定义",
+            "original": "Goto Definition"
+          },
+          "gr": {
+            "translated": "引用",
+            "original": "References"
+          },
+          "K": {
+            "translated": "悬停说明",
+            "original": "Hover"
+          },
+          "gy": {
+            "translated": "跳转到类型定义",
+            "original": "Goto T[y]pe Definition"
+          },
+          "<leader>ss": {
+            "translated": "文件符号",
+            "original": "LSP Symbols"
+          },
+          "<leader>sS": {
+            "translated": "工作区符号",
+            "original": "LSP Workspace Symbols"
+          },
+          "<leader>cl": {
+            "translated": "语言服务信息",
+            "original": "Lsp Info"
+          },
+          "<leader>cr": {
+            "translated": "重命名",
+            "original": "Rename"
+          },
+          "<leader>cd": {
+            "translated": "当前行诊断",
+            "original": "Line Diagnostics"
+          },
+          "]]": {
+            "translated": "下一个引用",
+            "original": "Next Reference"
+          },
+          "[[": {
+            "translated": "上一个引用",
+            "original": "Prev Reference"
+          }
+        }
+      }
+    ]
+  },
+  "chinese_hints_before": [
+    {
+      "original": "Goto Definition",
+      "key": "gd",
+      "translated": "跳转到定义"
+    },
+    {
+      "original": "References",
+      "key": "gr",
+      "translated": "引用"
+    },
+    {
+      "original": "Hover",
+      "key": "K",
+      "translated": "悬停说明"
+    },
+    {
+      "original": "Goto T[y]pe Definition",
+      "key": "gy",
+      "translated": "Goto T[y]pe Definition"
+    },
+    {
+      "original": "LSP Symbols",
+      "key": "<leader>ss",
+      "translated": "文件符号"
+    },
+    {
+      "original": "LSP Workspace Symbols",
+      "key": "<leader>sS",
+      "translated": "工作区符号"
+    },
+    {
+      "original": "Lsp Info",
+      "key": "<leader>cl",
+      "translated": "Lsp Info"
+    },
+    {
+      "original": "Rename",
+      "key": "<leader>cr",
+      "translated": "重命名"
+    },
+    {
+      "original": "Line Diagnostics",
+      "key": "<leader>cd",
+      "translated": "当前行诊断"
+    },
+    {
+      "original": "Next Reference",
+      "key": "]]",
+      "translated": "Next Reference"
+    },
+    {
+      "original": "Prev Reference",
+      "key": "[[",
+      "translated": "Prev Reference"
+    }
+  ],
+  "home_chinese_hints_after": [
+    {
+      "original": "Goto Definition",
+      "key": "gd",
+      "translated": "跳转到定义"
+    },
+    {
+      "original": "References",
+      "key": "gr",
+      "translated": "引用"
+    },
+    {
+      "original": "Hover",
+      "key": "K",
+      "translated": "悬停说明"
+    },
+    {
+      "original": "Goto T[y]pe Definition",
+      "key": "gy",
+      "translated": "跳转到类型定义"
+    },
+    {
+      "original": "LSP Symbols",
+      "key": "<leader>ss",
+      "translated": "文件符号"
+    },
+    {
+      "original": "LSP Workspace Symbols",
+      "key": "<leader>sS",
+      "translated": "工作区符号"
+    },
+    {
+      "original": "Lsp Info",
+      "key": "<leader>cl",
+      "translated": "语言服务信息"
+    },
+    {
+      "original": "Rename",
+      "key": "<leader>cr",
+      "translated": "重命名"
+    },
+    {
+      "original": "Line Diagnostics",
+      "key": "<leader>cd",
+      "translated": "当前行诊断"
+    },
+    {
+      "original": "Next Reference",
+      "key": "]]",
+      "translated": "下一个引用"
+    },
+    {
+      "original": "Prev Reference",
+      "key": "[[",
+      "translated": "上一个引用"
+    }
+  ],
+  "regression": {
+    "ime_state": 11,
+    "ime_backend": 7,
+    "ime_events": 12,
+    "stylua": "pass",
+    "git_diff_check": "pass"
+  },
+  "deployment": {
+    "timestamp": "20261019T162102Z",
+    "target": "/home/yuming/.config/nvim/lua/plugins/chinese.lua",
+    "source": "/home/yuming/.codex/worktrees/8b48/chezmoi/dot_config/nvim/lua/plugins/chinese.lua",
+    "backup": "/home/yuming/.local/state/nvim-editing-backup/20261019T162102Z-generic-hints",
+    "before_sha256": "550661e124ab9096ba94e0cfe83847c8e67d62bfa5670fa1d1e9c46fe2809528",
+    "after_sha256": "ba860e37dadef68029f18861184af42f536a8ed330b62b9c9fcd517c6f2159e6",
+    "apply_exit": 0,
+    "source_home_identical": true
+  }
+}
