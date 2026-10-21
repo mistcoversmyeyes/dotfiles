@@ -92,6 +92,25 @@
 
 Lua 的定义、跨文件引用、悬停、补全说明、符号搜索、重命名和诊断已经过真实 LuaLS 验证。这不代表 C/C++、Rust、Shell 等语言已经接入；没有对应服务时，路径／词语／snippet 候选仍可能可用。
 
+## C/C++ 与 Rust（D 组）
+
+2026-10-21：feature 配置已通过隔离验收，**真实 HOME 尚未部署**。沿用上表的 gd／gr／K／符号搜索／重命名；补全仍由 Tab 或 Enter 确认选中候选。
+
+| 操作／场景 | 按键或命令 | 前提与实际效果 |
+|------------|------------|----------------|
+| C/C++ 头文件／源文件切换 | `Space c h` | 当前文件需要有可识别的配对文件；main.c 不一定有 main.h |
+| 手动格式化 | `Space c f` | C/C++ 经 clangd，Rust 经 RA/rustfmt；遵守项目配置；保存默认不格式化 |
+| 社区 snippets | 输入 `for`，选择 snippet 候选，按 Tab／Enter | C、C++、Rust 模板分别展开；无选中候选时 Tab／Shift+Tab 跳占位符 |
+| Rust 完整编译检查 | 在工程终端主动执行 `cargo check` | 未开启保存检查；RA 自身诊断不能替代完整编译器诊断 |
+| Rust 刷新项目／依赖信息 | `:RustLsp reloadWorkspace` | 刷新 Cargo 项目元数据 |
+| Rust 更新 build.rs／过程宏产物 | `:RustLsp rebuildProcMacros` | 主动重建；保存源码不会自动重建。初次项目加载允许必要准备 |
+| clangd 报头文件／宏错误 | 检查项目已有编译数据库与 `.clangd` | 没有 compile_commands.json 时使用回退参数；不等于交叉编译上下文已正确 |
+| Rust 服务或格式化缺失 | 检查当前工具链中的 rust-analyzer／rustfmt | rustup shim 存在不代表组件可用；本轮不自动安装工具链。当前默认 nightly 缺 RA，已有 stable 可用于具备对应前提的工程 |
+
+选中的 snippet 可以进入选择模式（状态栏显示“选择”）。占位符内想前后跳转，先确认没有待接受的补全；当前 Tab 仍优先接受选中候选。`Ctrl+e` 是插入模式的补全取消键，不能把它在选择模式下当作通用菜单关闭键。
+
+clang-tidy 默认关闭，保留 clangd 基础诊断；未引入调试器。Cargo.toml 单独使用 crates.nvim 的依赖增强，其他 TOML 配置留待后续语言组。已验证的结果与环境前提见 [D 组验收记录](../generated/2026-10-21-nvim-c-cpp-rust-verification.md)。
+
 ## 两分钟练习
 
 在某个终端执行 `nvim /tmp/nvim-editing-practice.md`，输入以下文本，按 Esc（有候选时先取消，再按一次退出）。观察自动切英文并立即尝试 `j`；若命令被候选框消费，记录情况，再手动切英文继续练习：

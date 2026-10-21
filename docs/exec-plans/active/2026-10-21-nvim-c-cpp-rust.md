@@ -10,7 +10,7 @@
 
 **Spec:** [C/C++ 与 Rust 编辑环境设计](../../specs/2026-10-21-nvim-c-cpp-rust-design.md)
 
-**Status:** 2026-10-21 用户已批准书面规格；计划待审阅及执行方式选择。尚未实施、安装依赖或部署 HOME。
+**Status:** 2026-10-21 用户已批准书面规格及计划后的 Native inline 执行；三项任务完成隔离验收，独立审查待进行，HOME 未部署。
 
 ## Global Constraints
 
@@ -84,14 +84,14 @@
 
 **Interfaces:** 消费 Task 1/2 的有效配置、版本、日志与真实行为结果。产出用户可复现的操作表、受影响文件清单及 HOME 部署／回滚说明。
 
-- [ ] **Step 1：补全与公共行为回归。** 对 C/C++、Rust 各选择 friendly-snippets 中实际存在的模板，实际输入验证 Tab／Enter 展开结果相同、占位符前后跳转、无候选 Tab/Enter 行为。空窗口、Markdown、Lua 检查无 clangd/RA/Cargo/crates 误启动；验证已有中文提示、折叠默认与当前 LuaLS 操作。运行 `tests/test-nvim-ime.sh`，预期已有 30 项通过，不触碰真实 Windows 输入法。
-- [ ] **Step 2：只读核查真实负载。** 从 `project_ongoing`／`self_study` 盘点已有 C/C++、Rust 项目，记录已有编译数据库、Cargo toolchain、目标、生成文件前提；至少核查一个真实项目的根目录与有效服务配置。若进入真实服务分析会执行 build.rs 等写入／构建，则本步骤只做静态前提核查，行为验收保留在临时夹具；不将静态核查描述为项目行为通过。
-- [ ] **Step 3：更新速查与证据。** 用按键／效果／前提表说明共用 gd/gr/K/Space c f、C/C++ 头源切换、Rust 主动检查与工作区重载；从固定版本实际帮助确认重载命令再写入。记录每项通过、失败、未执行，区分服务器接入、项目构建上下文与网络依赖。不得仅凭 capabilities 列表声称功能通过。
-- [ ] **Step 4：准备具体 HOME diff。** 使用 `chezmoi --source "$SOURCE_DIR" --refresh-externals=never diff --use-builtin-diff` 并限定改动文件，核对真实 HOME 有无用户新增配置。列出部署目标、将新增／变更的运行时依赖、备份目录 `~/.local/state/nvim-editing-backup/<timestamp>-c-cpp-rust` 与恢复顺序；此时只预览，不 apply、不创建运行时备份。外部包、插件、parser/site 与配置分别列明。明确默认 chezmoi source 可能尚未指向 feature，不能全量 apply 代替定向部署。
-- [ ] **Step 5：收尾检查并提交。** 检查文档相对链接、`git diff --check`、锁文件差异及测试输出。标记“隔离验收完成／HOME 尚未部署”，记录实际未通过项；若关键验收失败则保持未完成。提交 `docs(nvim): 记录 C/C++ 与 Rust 验收及操作入口`，报告分支、commit、工作区状态，并提交具体部署结果供用户批准。
+- [x] **Step 1：补全与公共行为回归。** 对 C/C++、Rust 各选择 friendly-snippets 中实际存在的模板，实际输入验证 Tab／Enter 展开结果相同、占位符前后跳转、无候选 Tab/Enter 行为。空窗口、Markdown、Lua 检查无 clangd/RA/Cargo/crates 误启动；验证已有中文提示、折叠默认与当前 LuaLS 操作。运行 `tests/test-nvim-ime.sh`，预期已有 30 项通过，不触碰真实 Windows 输入法。
+- [x] **Step 2：只读核查真实负载。** 从 `project_ongoing`／`self_study` 盘点已有 C/C++、Rust 项目，记录已有编译数据库、Cargo toolchain、目标、生成文件前提；至少核查一个真实项目的根目录与有效服务配置。若进入真实服务分析会执行 build.rs 等写入／构建，则本步骤只做静态前提核查，行为验收保留在临时夹具；不将静态核查描述为项目行为通过。
+- [x] **Step 3：更新速查与证据。** 用按键／效果／前提表说明共用 gd/gr/K/Space c f、C/C++ 头源切换、Rust 主动检查与工作区重载；从固定版本实际帮助确认重载命令再写入。记录每项通过、失败、未执行，区分服务器接入、项目构建上下文与网络依赖。不得仅凭 capabilities 列表声称功能通过。
+- [x] **Step 4：准备具体 HOME diff。** 使用 `chezmoi --source "$SOURCE_DIR" --refresh-externals=never diff --use-builtin-diff` 并限定改动文件，核对真实 HOME 有无用户新增配置。列出部署目标、将新增／变更的运行时依赖、备份目录 `~/.local/state/nvim-editing-backup/<timestamp>-c-cpp-rust` 与恢复顺序；此时只预览，不 apply、不创建运行时备份。外部包、插件、parser/site 与配置分别列明。明确默认 chezmoi source 可能尚未指向 feature，不能全量 apply 代替定向部署。
+- [x] **Step 5：收尾检查并提交。** 检查文档相对链接、`git diff --check`、锁文件差异及测试输出。标记“隔离验收完成／HOME 尚未部署”，记录实际未通过项；若关键验收失败则保持未完成。提交 `docs(nvim): 记录 C/C++ 与 Rust 验收及操作入口`，报告分支、commit、工作区状态，并提交具体部署结果供用户批准。
 
 ## 执行与失败边界
 
 每项代码提交都必须达到本任务行为验收；失败先定位依赖／配置／项目上下文，不扩大为工具链管理或系统升级。临时探针只清理由本次创建的目录，保留有用证据摘要。所有任务验收通过也不表示已部署 HOME；用户批准具体部署后才实施备份、定向 apply、真实 HOME 启动检查与试用交接。
 
-计划获批后按所选方式逐任务执行；当前不启动依赖安装、插件更新或 HOME 操作。
+计划已按用户批准的 Native inline 执行；隔离依赖安装和测试完成，真实 HOME 操作待批准。

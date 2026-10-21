@@ -1,6 +1,6 @@
 # C/C++ 与 Rust 隔离验收
 
-日期：2026-10-21。当前：C/C++ 与 Rust 隔离语言服务验收完成；snippets 与公共回归待完成。真实 HOME 未部署。
+日期：2026-10-21。当前：隔离验收完成，独立审查待进行。真实 HOME 未部署。
 
 ## 环境与依赖
 
@@ -28,7 +28,7 @@
 
 探针修正记录：Lazy 不把逐项软链接当作已安装目录，改用仅测试进程的 dev 路径解析；头源切换应从配对的 lib 源文件测试，不能要求 main.c 找到不存在的 main.h。两项均未改产品逻辑。
 
-snippets 与日常工程核查将在整体验收中补充；当前不作这些项目的通过声明。
+snippets 与真实工程的静态前提核查结果见下文；静态核查不代替项目行为验收。
 
 ## clangd 23 参数兼容修正
 
@@ -51,3 +51,45 @@ snippets 与日常工程核查将在整体验收中补充；当前不作这些�
 命令：`python3 /tmp/nvim-d-aoo_3076/probe.py rust` 输出 `RUST_LSP_OK RUST_SAVE_POLICY_OK 19`；`probe.py rust_missing` 输出 `RUST_MISSING_COMPONENT_OK 2`。Cargo 观测仅对隔离进程设置 CARGO_HOME 与透传日志 wrapper；首次仅改 PATH 的探针未捕获 RA 直接选择的 cargo proxy，已纠正，未将该不完整日志当作保存策略证据。
 
 兼容覆盖中删除了上游旧 `cargo.allFeatures/loadOutDirsFromCheck` 字段，通过当前 `cargo.features={}` 保留项目默认 features；未扩展为旧版 RA 的兼容框架。锁文件恢复 lazy.nvim 的紧凑布局，既有条目值不变。
+
+## Snippets 与公共回归
+
+| 核查 | 结果 |
+|------|------|
+| 社区模板与按键 | 7 组通过：C／C++／Rust 的 for 模板分别使用 Enter 和 Tab，展开文本一致；各自占位符前后跳转及普通 Tab／Enter 通过 |
+| 公共行为 | 7 项通过：空窗口／Markdown／Lua 无 clangd、RA、crates 误启动；LuaLS 真实文档符号请求有效；新动作中文描述、默认展开折叠、手动格式化默认值正确 |
+| 输入法 | 既有 30 项通过：state 11、backend 7、events 12；没有调用真实输入法 |
+| 锁定与格式 | 旧 lock 条目逐一比对不变；改动 Lua 的 Stylua 检查通过；不升级既有 Neovim／LazyVim／Tree-sitter 兼容组 |
+
+命令分别为隔离 `probe.py snips`、`probe.py generic`、`APPIMAGE_EXTRACT_AND_RUN=1 bash tests/test-nvim-ime.sh`。本轮没有重新宣称物理终端按键、输入法焦点或全语言功能验收。
+
+探针修正：带默认内容的 C++／Rust 占位符处于选择模式，不能用插入模式的 Ctrl+e 当作关闭菜单；占位符测试改用 Blink 公开 hide 接口确保没有候选后测试跳转。LuaLS 的复制包仍含绝对 HOME 启动 wrapper，隔离探针改用复制后的实际 binary，并把 log/meta 指向临时目录；原失败为隔离夹具问题，未修改产品配置或申请写 HOME。
+
+## 真实项目：只读前提核查
+
+| 项目 | 发现 | 验收边界 |
+|------|------|----------|
+| CS149 ASS1/prog1_mandelbrot_threads | 有 Makefile，无当前目录 compile_commands.json；clangd 根标记可使用 Makefile | 未启动实际工程索引，未生成编译数据库，回退不能保证 ISPC 等生成头上下文 |
+| DragonOSDev/DADK | workspace 有四个 members，指定 nightly-2025-08-10；组件清单未声明 RA | 未运行 Cargo／build.rs；不能把 stable 夹具成功写成 DADK 工具链可用 |
+| rCore-Tutorial-Code-2025S | 指定 nightly-2024-05-02、minimal profile，组件清单未声明 RA | 未安装旧工具链，未启动工程分析 |
+
+## 待批准的真实 HOME 部署
+
+完整限定 diff：[HOME 预览](2026-10-21-nvim-c-cpp-rust-home.diff)。预览由 builtin diff 生成，无 GUI 窗口。四个已有目标与实施前 feature 基线一致，两个新目标不存在；没有发现本次部署会覆盖额外手工改动。
+
+| 目标 | 动作 |
+|------|------|
+| `~/.config/nvim/lazyvim.json` | 登记两个 Extras |
+| `~/.config/nvim/lazy-lock.json` | 只增加三个插件锁条目 |
+| `~/.config/nvim/lua/config/options.lua` | 默认手动格式化与 RA 诊断来源 |
+| `~/.config/nvim/lua/plugins/chinese.lua` | 增加头源切换中文标签 |
+| `~/.config/nvim/lua/plugins/lang-clangd.lua` | 新增 clangd 策略与版本兼容覆盖 |
+| `~/.config/nvim/lua/plugins/lang-rust.lua` | 新增 Rust 策略与兼容版本 |
+
+新增运行时：clangd 23.1.0；clangd_extensions.nvim、rustaceanvim v8.0.5、crates.nvim 三个锁定插件；当前 HOME 尚缺的 cpp／rust／ron 三个解析器。现有 Tree-sitter CLI 0.25.10 及其他旧插件不变；解析器使用原有安装流程，未编译或分发 Tree-sitter CLI。Rust 工具链组件安装不在这次部署中。
+
+用户批准后，先建立 `~/.local/state/nvim-editing-backup/<timestamp>-c-cpp-rust`，记录六个目标原始字节、权限、存在性与哈希，以及相关插件／Mason package／parser/site 清单。只对上述六个目标定向 apply；只准备新增运行时，不批量更新插件。部署后以真实 HOME 配置、临时夹具启动复验，再交给用户在日常项目试用。
+
+回滚先恢复六个配置目标（原不存在的两个新文件删除），再按部署前清单恢复／移除本次新增运行时。Mason 会自动启用已安装 clangd，若本轮新装也需撤回才能恢复原基线；只撤配置不足。插件和 parser/site 依赖一起核对，保留后来由用户独立添加的状态，不删除项目 target 或共享缓存。默认 chezmoi source 仍需显式核查，不能用无 source 限定的全量 apply。
+
+当前只生成预览，没有创建 HOME 备份，没有 apply，也没有合入或 push。

@@ -1,6 +1,6 @@
 # Neovim C/C++ 与 Rust 编辑环境设计
 
-状态：Approved，2026-10-21 用户已批准书面规格；尚未实施。
+状态：Approved，2026-10-21 已按批准的 Native inline 计划实施并完成隔离验收；HOME 待部署，独立审查待完成。
 日期：2026-10-21
 工作分支：`feat/nvim-editing-experience`
 
@@ -69,7 +69,7 @@ Rust 仅由 rustaceanvim 管理 rust-analyzer，保留 Extra 对 nvim-lspconfig 
 
 关闭保存检查不等于禁止 Cargo 运行。项目加载时的元数据查询、build.rs／过程宏准备仍可运行 Cargo；修改 Cargo.toml 等项目配置也可引起项目重载。它们与每次保存 Rust 源文件运行检查是不同事件，验收分别观察。
 
-关闭保存重建后，修改 build.rs 或过程宏源码不会自动刷新相应构建产物。需要更新这些结果时，用户主动重载 Rust 工作区；不另写自动监听器。保留工具原有重载入口并在速查文档说明。
+关闭保存重建后，修改 build.rs 或过程宏源码不会自动刷新相应构建产物。需要更新这些结果时，用户主动重载 Rust 工作区；不另写自动监听器。项目元数据使用原生 `RustLsp reloadWorkspace`，构建脚本／过程宏产物使用原生 `RustLsp rebuildProcMacros`；在速查文档分别说明。
 
 rust-analyzer 自身诊断不等同于完整 rustc／Clippy 检查。保存时不出现完整编译器报错是预期取舍，用户通过终端主动检查。
 
@@ -123,11 +123,11 @@ clangd 的 Mason 预编译包必须在目标 WSL/Linux 环境完成版本命令�
 
 记录服务端版本、有效配置、客户端数量与关键进程日志。clangd 基础诊断与 clang-tidy 的区别不能仅凭“有诊断／没诊断”判断；Rust 保存限制也不能仅凭配置字段存在判定通过。允许加载阶段完成后再观察保存阶段，分别标记事件。
 
-部署前预览限定文件 diff、备份受影响配置和版本清单；按批准的 feature source 定向 apply，不对真实 HOME 全量覆盖。外部工具安装、插件锁文件、parser/site 与配置的恢复责任分开记录，不把恢复配置误称为恢复全部运行时。当前只形成规格，未授权新依赖安装或本轮 HOME 部署。
+部署前预览限定文件 diff、备份受影响配置和版本清单；按批准的 feature source 定向 apply，不对真实 HOME 全量覆盖。外部工具安装、插件锁文件、parser/site 与配置的恢复责任分开记录，不把恢复配置误称为恢复全部运行时。用户已批准计划后的隔离实施；本轮 HOME 部署仍需具体 diff 审阅后批准。
 
 ## 8. 依据与验证边界
 
-2026-10-21 已只读核查现有 LazyVim 15.15.0 的两个 Extra 与本地工具路径：clangd 缺失，rust-analyzer/cargo/rustfmt 可由现有环境提供。本轮尚未安装 rustaceanvim、clangd，也没有完成 D 组真实客户端验收。
+2026-10-21 已只读核查现有 LazyVim 15.15.0 的两个 Extra 与本地工具路径：clangd 缺失，rust-analyzer/cargo/rustfmt 可由现有环境提供。规格形成时尚未安装新依赖。随后隔离实施的真实客户端验收与限制见 [验收报告](../generated/2026-10-21-nvim-c-cpp-rust-verification.md)。
 
 - [LazyVim clangd Extra](https://www.lazyvim.org/extras/lang/clangd)、[Rust Extra](https://www.lazyvim.org/extras/lang/rust)：概念入口；实现以当前固定 LazyVim 源码为准。
 - [rustaceanvim v8.0.5](https://github.com/mrcjkb/rustaceanvim/tree/v8.0.5)：版本前提、公开配置与单一客户端责任。
@@ -135,4 +135,4 @@ clangd 的 Mason 预编译包必须在目标 WSL/Linux 环境完成版本命令�
 - [clangd 配置](https://clangd.llvm.org/config)：编译上下文与项目配置。
 - [已有通用编辑规格](2026-10-10-nvim-editing-experience-design.md)：本轮继承的交互基线。
 
-书面规格已批准；[实施计划](../exec-plans/active/2026-10-21-nvim-c-cpp-rust.md)待用户审阅及选择执行方式。
+书面规格与[实施计划](../exec-plans/active/2026-10-21-nvim-c-cpp-rust.md)已批准，执行方式为 Native inline；不包含自动 HOME 部署。

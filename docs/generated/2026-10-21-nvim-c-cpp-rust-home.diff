@@ -1,0 +1,146 @@
+diff --git a/.config/nvim/lazy-lock.json b/.config/nvim/lazy-lock.json
+index 39ac944c9dd540c4624153e42e9d862dd88311a2..10327be9dd6658fc2e95f0797913f00af83a451c 100644
+--- a/.config/nvim/lazy-lock.json
++++ b/.config/nvim/lazy-lock.json
+@@ -3,7 +3,9 @@   "LazyVim": { "branch": "main", "commit": "83d90f339defdb109a6ede333865a66ffc7ef6aa" },
+   "blink.cmp": { "branch": "main", "commit": "78336bc89ee5365633bcf754d93df01678b5c08f" },
+   "bufferline.nvim": { "branch": "main", "commit": "655133c3b4c3e5e05ec549b9f8cc2894ac6f51b3" },
+   "catppuccin": { "branch": "main", "commit": "426dbebe06b5c69fd846ceb17b42e12f890aedf1" },
++  "clangd_extensions.nvim": { "branch": "main", "commit": "78c2ecd659d54972be17aa6ba2deac3c53223b80" },
+   "conform.nvim": { "branch": "master", "commit": "dca1a190aa85f9065979ef35802fb77131911106" },
++  "crates.nvim": { "branch": "main", "commit": "7039bc1d130e424232a7aa64ceddb170a154ff5b" },
+   "flash.nvim": { "branch": "main", "commit": "fcea7ff883235d9024dc41e638f164a450c14ca2" },
+   "friendly-snippets": { "branch": "main", "commit": "6cd7280adead7f586db6fccbd15d2cac7e2188b9" },
+   "gitsigns.nvim": { "branch": "main", "commit": "dd3f588bacbeb041be6facf1742e42097f62165d" },
+@@ -25,6 +27,7 @@   "nvim-treesitter-textobjects": { "branch": "main", "commit": "851e865342e5a4cb1ae23d31caf6e991e1c99f1e" },
+   "nvim-ts-autotag": { "branch": "main", "commit": "88c1453db4ba7dd24131086fe51fdf74e587d275" },
+   "persistence.nvim": { "branch": "main", "commit": "b20b2a7887bd39c1a356980b45e03250f3dce49c" },
+   "plenary.nvim": { "branch": "master", "commit": "74b06c6c75e4eeb3108ec01852001636d85a932b" },
++  "rustaceanvim": { "branch": "master", "commit": "f69c85a955b9a83d495e3dc8d43adb6364a0b765" },
+   "snacks.nvim": { "branch": "main", "commit": "ad9ede6a9cddf16cedbd31b8932d6dcdee9b716e" },
+   "todo-comments.nvim": { "branch": "main", "commit": "31e3c38ce9b29781e4422fc0322eb0a21f4e8668" },
+   "tokyonight.nvim": { "branch": "main", "commit": "cdc07ac78467a233fd62c493de29a17e0cf2b2b6" },
+diff --git a/.config/nvim/lazyvim.json b/.config/nvim/lazyvim.json
+index d8bcaf66befb907e5ed3edb7219e426753427446..9e9edda1565577bf58a6bc6df3101804038884fb 100644
+--- a/.config/nvim/lazyvim.json
++++ b/.config/nvim/lazyvim.json
+@@ -1,10 +1,11 @@
+ {
+   "extras": [
+-
++    "lazyvim.plugins.extras.lang.clangd",
++    "lazyvim.plugins.extras.lang.rust"
+   ],
+   "install_version": 8,
+   "news": {
+     "NEWS.md": "11866"
+   },
+   "version": 8
+-}
+\ No newline at end of file
++}
+diff --git a/.config/nvim/lua/config/options.lua b/.config/nvim/lua/config/options.lua
+index 3ea1454fa3580ee1ca5e9e9e03b87e5269aed64b..ee03205fb6d66ba0fcc283b695c23c928af11503 100644
+--- a/.config/nvim/lua/config/options.lua
++++ b/.config/nvim/lua/config/options.lua
+@@ -1,3 +1,9 @@
+ -- Options are automatically loaded before lazy.nvim startup
+ -- Default options that are always set: https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/config/options.lua
+ -- Add any additional options here
++
++-- Format explicitly with <leader>cf; saving keeps the current diff intact.
++vim.g.autoformat = false
++
++-- Use rust-analyzer diagnostics; Cargo checks are invoked explicitly.
++vim.g.lazyvim_rust_diagnostics = "rust-analyzer"
+diff --git a/.config/nvim/lua/plugins/chinese.lua b/.config/nvim/lua/plugins/chinese.lua
+index 0a1e17987518eabd4e7d4bd3c99e44f0b50a05a7..de5dce18597f1bc6d772c71040f6da751808dfec 100644
+--- a/.config/nvim/lua/plugins/chinese.lua
++++ b/.config/nvim/lua/plugins/chinese.lua
+@@ -1,6 +1,7 @@
+ -- Translate presentation only. Unknown upstream descriptions stay in English.
+ -- Use public plugin options; preserve native commands and plugin actions.
+ local labels = {
++  ["Switch Source/Header (C/C++)"] = "切换源文件／头文件",
+   -- WhichKey groups and native editing vocabulary.
+   ["tabs"] = "标签页",
+   ["code"] = "代码",
+diff --git a/.config/nvim/lua/plugins/lang-clangd.lua b/.config/nvim/lua/plugins/lang-clangd.lua
+new file mode 100644
+index 0000000000000000000000000000000000000000..a42d908eb0748377c622e6d8ae93d3e61ecc02e5
+--- /dev/null
++++ b/.config/nvim/lua/plugins/lang-clangd.lua
+@@ -0,0 +1,26 @@
++return {
++  {
++    "neovim/nvim-lspconfig",
++    opts = function(_, opts)
++      -- Keep the Extra's command; disable its additional clang-tidy pass.
++      local server = opts.servers.clangd
++      local cmd = server.cmd
++      for i, arg in ipairs(cmd) do
++        if arg == "--clang-tidy" then
++          cmd[i] = "--clang-tidy=false"
++        elseif arg == "--function-arg-placeholders" then
++          cmd[i] = "--function-arg-placeholders=true"
++        end
++      end
++      -- Use the standard LSP encoding negotiation instead of the legacy extension.
++      server.capabilities.offsetEncoding = nil
++      -- lspconfig also supplies this field; remove it from the final payload.
++      server.before_init = function(params)
++        params.capabilities.offsetEncoding = nil
++      end
++      server.capabilities.general = vim.tbl_deep_extend("force", server.capabilities.general or {}, {
++        positionEncodings = { "utf-16" },
++      })
++    end,
++  },
++}
+diff --git a/.config/nvim/lua/plugins/lang-rust.lua b/.config/nvim/lua/plugins/lang-rust.lua
+new file mode 100644
+index 0000000000000000000000000000000000000000..053b283453321d51f1af4db2c78dacd0416889a2
+--- /dev/null
++++ b/.config/nvim/lua/plugins/lang-rust.lua
+@@ -0,0 +1,41 @@
++return {
++  {
++    "mason-org/mason.nvim",
++    opts = function(_, opts)
++      -- The Rust Extra installs these even when no debugger is configured.
++      opts.ensure_installed = vim.tbl_filter(function(tool)
++        return tool ~= "codelldb" and tool ~= "bacon"
++      end, opts.ensure_installed or {})
++    end,
++  },
++  {
++    "mrcjkb/rustaceanvim",
++    version = "v8.0.5", -- Neovim 0.11; version 9 requires 0.12.
++    opts = function(_, opts)
++      local ra = opts.server.default_settings["rust-analyzer"]
++      ra.checkOnSave = false
++      ra.diagnostics.enable = true
++      ra.cargo.allFeatures = nil -- Superseded by cargo.features.
++      ra.cargo.loadOutDirsFromCheck = nil
++      ra.cargo.features = {}
++      ra.cargo.buildScripts.enable = true
++      ra.cargo.buildScripts.rebuildOnSave = false
++      ra.procMacro.enable = true
++      -- A missing project toolchain must report an error instead of installing one.
++      opts.server.cmd_env = vim.tbl_extend("force", opts.server.cmd_env or {}, { RUSTUP_AUTO_INSTALL = "0" })
++      -- Keep shared LSP actions, including Rename File on <leader>cR.
++      opts.server.on_attach = nil
++      opts.dap = { adapter = false, autoload_configurations = false }
++    end,
++    config = function(_, opts)
++      -- Avoid the Extra's unconditional codelldb adapter initialization.
++      vim.g.rustaceanvim = vim.tbl_deep_extend("keep", vim.g.rustaceanvim or {}, opts)
++      if vim.fn.executable("rust-analyzer") == 0 then
++        LazyVim.error(
++          "找不到 rust-analyzer；请检查当前 Rust 工具链的组件。",
++          { title = "rustaceanvim" }
++        )
++      end
++    end,
++  },
++}
