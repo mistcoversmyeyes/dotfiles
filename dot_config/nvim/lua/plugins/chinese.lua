@@ -1,6 +1,7 @@
 -- Translate presentation only. Unknown upstream descriptions stay in English.
 -- Use public plugin options; preserve native commands and plugin actions.
 local labels = {
+  ["Switch Source/Header (C/C++)"] = "切换源文件／头文件",
   -- WhichKey groups and native editing vocabulary.
   ["tabs"] = "标签页",
   ["code"] = "代码",

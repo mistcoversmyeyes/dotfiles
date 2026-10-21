@@ -57,12 +57,12 @@
 
 **Interfaces:** 消费既有 LazyVim 合并配置。产出 `opts.servers.clangd.cmd`（`string[]`，显式 `--clang-tidy=false`）、有效 clangd 安装来源与版本、隔离测试环境 `CASE_DIR`。后续任务复用该环境与关闭自动格式化的默认值。
 
-- [ ] **Step 1：建立现场。** 核实分支为 `feat/nvim-editing-experience`、HEAD／工作区与已批准规格一致；记录 `nvim --version`、`getconf GNU_LIBC_VERSION`、Rust 工具路径及既有锁文件哈希到报告。检查是否有新用户改动，保留它们。
-- [ ] **Step 2：准备隔离兼容检查。** 读取 Mason 当前 clangd package 声明，下载并安装到隔离根；先运行其 `clangd --version`，再以原生 LSP initialize 请求验证可启动。若因 glibc 失败，验证官方 clangd 20.1.8 预编译包；通过才以既有 registry overlay 机制固定该版本。两者均不兼容则报告阻塞，停止 C/C++ 配置交付，不改系统库／构建二进制。
-- [ ] **Step 3：确认基线缺口。** 在路径含空格的临时目录创建 C 与 C++ 多文件夹具，包含声明、定义、调用、项目 `.clang-format` 和已知 `compile_commands.json`。在未添加 Extra 的配置下请求定义并记录无 clangd 客户端；记录当前保存会否格式化，不假定失败结果。
-- [ ] **Step 4：实现用户覆盖。** 添加 clangd Extra；`lang-clangd.lua` 保留其命令参数，只将 clang-tidy 切为显式 false；`options.lua` 设置全局 autoformat false。沿用 clangd 根检测，不加 `--query-driver`。中文表增加 `Switch Source/Header (C/C++)` → `切换源文件／头文件`。确认 clangd_extensions 的所选版本兼容现有基线，再用隔离 Lazy 安装所需新增插件，将验证过的新增 lock 条目移回源配置。
-- [ ] **Step 5：跑实际行为。** 验证 C、C++ 各自定义、引用、悬停、补全、文档／工作区符号、重命名及诊断；`Space c h` 切换头源；检查后台索引保留、clang-tidy 参数确为 false。同根多个缓冲区只复用一个客户端；无数据库夹具允许服务启动并标记回退诊断。保存后文件字节不变，`Space c f` 按项目配置修改内容；确认只有一条格式化路径。结果记录为 `C_CPP_LSP_OK`、`MANUAL_FORMAT_OK`，否则失败并保留日志。
-- [ ] **Step 6：检查并提交。** 运行 `stylua --check dot_config/nvim/lua/plugins/lang-clangd.lua dot_config/nvim/lua/config/options.lua dot_config/nvim/lua/plugins/chinese.lua`；若新增 overlay，也检查其 Lua 文件；运行 `git diff --check`，预期全部退出 0；对比既有锁项与兼容 pin 无变化。仅暂存本任务文件，提交 `feat(nvim): 接入 clangd 并采用手动格式化`。
+- [x] **Step 1：建立现场。** 核实分支为 `feat/nvim-editing-experience`、HEAD／工作区与已批准规格一致；记录 `nvim --version`、`getconf GNU_LIBC_VERSION`、Rust 工具路径及既有锁文件哈希到报告。检查是否有新用户改动，保留它们。
+- [x] **Step 2：准备隔离兼容检查。** 读取 Mason 当前 clangd package 声明，下载并安装到隔离根；先运行其 `clangd --version`，再以原生 LSP initialize 请求验证可启动。若因 glibc 失败，验证官方 clangd 20.1.8 预编译包；通过才以既有 registry overlay 机制固定该版本。两者均不兼容则报告阻塞，停止 C/C++ 配置交付，不改系统库／构建二进制。
+- [x] **Step 3：确认基线缺口。** 在路径含空格的临时目录创建 C 与 C++ 多文件夹具，包含声明、定义、调用、项目 `.clang-format` 和已知 `compile_commands.json`。在未添加 Extra 的配置下请求定义并记录无 clangd 客户端；记录当前保存会否格式化，不假定失败结果。
+- [x] **Step 4：实现用户覆盖。** 添加 clangd Extra；`lang-clangd.lua` 保留其命令参数，只将 clang-tidy 切为显式 false；`options.lua` 设置全局 autoformat false。沿用 clangd 根检测，不加 `--query-driver`。中文表增加 `Switch Source/Header (C/C++)` → `切换源文件／头文件`。确认 clangd_extensions 的所选版本兼容现有基线，再用隔离 Lazy 安装所需新增插件，将验证过的新增 lock 条目移回源配置。
+- [x] **Step 5：跑实际行为。** 验证 C、C++ 各自定义、引用、悬停、补全、文档／工作区符号、重命名及诊断；`Space c h` 切换头源；检查后台索引保留、clang-tidy 参数确为 false。同根多个缓冲区只复用一个客户端；无数据库夹具允许服务启动并标记回退诊断。保存后文件字节不变，`Space c f` 按项目配置修改内容；确认只有一条格式化路径。结果记录为 `C_CPP_LSP_OK`、`MANUAL_FORMAT_OK`，否则失败并保留日志。
+- [x] **Step 6：检查并提交。** 运行 `stylua --check dot_config/nvim/lua/plugins/lang-clangd.lua dot_config/nvim/lua/config/options.lua dot_config/nvim/lua/plugins/chinese.lua`；若新增 overlay，也检查其 Lua 文件；运行 `git diff --check`，预期全部退出 0；对比既有锁项与兼容 pin 无变化。仅暂存本任务文件，提交 `feat(nvim): 接入 clangd 并采用手动格式化`。
 
 ## Task 2：Rust 接入与保存开销策略
 
