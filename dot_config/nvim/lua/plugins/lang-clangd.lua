@@ -14,6 +14,10 @@ return {
       end
       -- Use the standard LSP encoding negotiation instead of the legacy extension.
       server.capabilities.offsetEncoding = nil
+      -- lspconfig also supplies this field; remove it from the final payload.
+      server.before_init = function(params)
+        params.capabilities.offsetEncoding = nil
+      end
       server.capabilities.general = vim.tbl_deep_extend("force", server.capabilities.general or {}, {
         positionEncodings = { "utf-16" },
       })

@@ -32,4 +32,6 @@ Rust、snippets 与日常工程核查结果将在对应任务后补充；当前�
 
 ## clangd 23 参数兼容修正
 
-在真实 LSP 日志发现旧 Extra 的无值 `--function-arg-placeholders` 参数被判无效，以及旧 `offsetEncoding` 能力已废弃。分别改用显式 `true` 与标准 `general.positionEncodings={"utf-16"}`；再次执行 24 项通过，新的服务日志不再出现这两项警告。未修改 clangd 或 LazyVim 源码。
+在真实 LSP 日志发现旧 Extra 的无值 `--function-arg-placeholders` 参数被判无效，以及旧 `offsetEncoding` 能力已废弃。分别改用显式 `true` 与标准 `general.positionEncodings={"utf-16"}`；第一次修正后 24 项仍通过，但 lspconfig 的底层默认值重新注入了旧编码字段；因此在公开 before_init 钩子中清理最终 initialize payload，再验证日志。未修改 clangd 或 LazyVim 源码。
+
+最终编码修正结果：24 项通过；新 LSP 日志同时不含无值参数错误和废弃编码警告（`CLANGD_23_COMPAT_WARNINGS_CLEARED`）。
