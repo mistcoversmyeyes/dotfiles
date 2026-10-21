@@ -55,3 +55,18 @@
 3. 在函数调用处试 `gd`、`Ctrl+o`、`gr`、`K`；用 `Space s s` 和 `Space s S` 搜索符号。按 `g`、`Space c` 等停顿，检查中文提示与实际终端显示。
 
 跨文件重命名会修改多个缓冲区，应在可丢弃的练习工程中试用并检查修改后再决定保存。物理终端体验由用户确认，不由本报告自动勾选。
+
+## 2026-10-21 增量：Tab／Enter 双键确认
+
+用户将补全键位决策更新为：选中 snippet 后，Tab 与 Enter 都立即应用并展开。新增 `lua/plugins/completion.lua`，只在已有 Blink Tab 操作链前加入 `accept`；Enter、Shift+Tab 及 LazyVim 既有片段／AI／输入回退沿用原配置。没有选中候选时，Tab 继续跳占位符或输入空白；有选中候选时，确认优先于占位符跳转。
+
+隔离真实输入探针 `/tmp/nvim-completion-keys-probe.py`：修补前 Enter 展开 `forn` 成功，Tab 仅得到 `forn  `，预期展开断言失败。修补后 source 配置和部署后的 HOME 配置分别通过以下 4 项：
+
+- Enter 接受选中 snippet，生成 `for i = 1, 10 do` 并进入占位符。
+- Tab 接受同一 snippet，生成相同代码并进入占位符。
+- 候选菜单关闭时，Tab／Shift+Tab 在占位符之间前进／后退。
+- 没有候选时，Tab 输入空白，Enter 新增一行。
+
+输入法回归 30 项、stylua 和 diff 检查通过。额外的 `lsp_enter` 探针停在未获取指定 LuaLS 候选的阶段，未进入确认键断言；没有将它计入以上 4 项，也不据此宣称重新验收了 LuaLS 接入。本次测试限定 snippet 应用和回退行为。探针将 LuaLS log/meta 及 XDG 写入临时目录，屏蔽 Windows IME，关闭插件下载／更新；不代表真实终端的物理按键验收。
+
+使用显式 feature source，仅 apply `~/.config/nvim/lua/plugins/completion.lua`，exit 0；HOME 与 source 字节一致。回滚清单：`/home/yuming/.local/state/nvim-editing-backup/20261021T052738Z-completion-keys/manifest.json`（部署前该文件不存在）。回滚前核对部署后 SHA256 为 `97326934781209623dfa6eaa771df94b83e597fd75297535aef61dd98327b5f4` 且没有后续修改，再同时移除 HOME 与 source 的这个新增文件，恢复此前 Tab 语义。未 merge／push。
