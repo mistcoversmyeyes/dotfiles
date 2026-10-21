@@ -21,8 +21,20 @@ return {
       ra.cargo.buildScripts.enable = true
       ra.cargo.buildScripts.rebuildOnSave = false
       ra.procMacro.enable = true
-      -- A missing project toolchain must report an error instead of installing one.
-      opts.server.cmd_env = vim.tbl_extend("force", opts.server.cmd_env or {}, { RUSTUP_AUTO_INSTALL = "0" })
+      -- Neovim 0.11 does not derive process cwd from root_dir.
+      opts.server.cmd = function()
+        local analyzer = vim.fn.exepath("rust-analyzer")
+        if analyzer == "" then
+          return { "rust-analyzer" }
+        end
+        return function(dispatchers, config)
+          return vim.lsp.rpc.start({ analyzer }, dispatchers, {
+            cwd = config.root_dir,
+            env = config.cmd_env,
+            detached = config.detached,
+          })
+        end
+      end
       -- Keep shared LSP actions, including Rename File on <leader>cR.
       opts.server.on_attach = nil
       opts.dap = { adapter = false, autoload_configurations = false }

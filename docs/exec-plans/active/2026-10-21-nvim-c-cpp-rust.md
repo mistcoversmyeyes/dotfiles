@@ -10,7 +10,7 @@
 
 **Spec:** [C/C++ 与 Rust 编辑环境设计](../../specs/2026-10-21-nvim-c-cpp-rust-design.md)
 
-**Status:** 2026-10-21 用户已批准书面规格及计划后的 Native inline 执行；三项任务完成隔离验收，独立审查待进行，HOME 未部署。
+**Status:** 2026-10-21 用户已批准书面规格及计划后的 Native inline 执行；三项任务完成隔离验收，独立审查两项问题已修复并通过整套回归，HOME 未部署。
 
 ## Global Constraints
 

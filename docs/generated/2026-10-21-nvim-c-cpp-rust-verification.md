@@ -1,6 +1,6 @@
 # C/C++ 与 Rust 隔离验收
 
-日期：2026-10-21。当前：隔离验收完成，独立审查待进行。真实 HOME 未部署。
+日期：2026-10-21。当前：隔离验收完成；独立审查的两项 Important 已修复并完成整套回归。真实 HOME 未部署。
 
 ## 环境与依赖
 
@@ -81,7 +81,7 @@ snippets 与真实工程的静态前提核查结果见下文；静态核查不�
 |------|------|
 | `~/.config/nvim/lazyvim.json` | 登记两个 Extras |
 | `~/.config/nvim/lazy-lock.json` | 只增加三个插件锁条目 |
-| `~/.config/nvim/lua/config/options.lua` | 默认手动格式化与 RA 诊断来源 |
+| `~/.config/nvim/lua/config/options.lua` | 默认手动格式化、RA 诊断来源与工具链自动安装防护 |
 | `~/.config/nvim/lua/plugins/chinese.lua` | 增加头源切换中文标签 |
 | `~/.config/nvim/lua/plugins/lang-clangd.lua` | 新增 clangd 策略与版本兼容覆盖 |
 | `~/.config/nvim/lua/plugins/lang-rust.lua` | 新增 Rust 策略与兼容版本 |
@@ -93,3 +93,32 @@ snippets 与真实工程的静态前提核查结果见下文；静态核查不�
 回滚先恢复六个配置目标（原不存在的两个新文件删除），再按部署前清单恢复／移除本次新增运行时。Mason 会自动启用已安装 clangd，若本轮新装也需撤回才能恢复原基线；只撤配置不足。插件和 parser/site 依赖一起核对，保留后来由用户独立添加的状态，不删除项目 target 或共享缓存。默认 chezmoi source 仍需显式核查，不能用无 source 限定的全量 apply。
 
 当前只生成预览，没有创建 HOME 备份，没有 apply，也没有合入或 push。
+
+## 2026-10-22 独立审查与一次修复
+
+独立审查范围 `4fd5027..0e31780`：两项 Important，无 Critical／Minor。审查指出两项旧测试外层环境掩盖的真实问题，已在一次修复中处理：
+
+| 问题 | RED 证据 | 修复与 GREEN 证据 |
+|------|----------|------------------|
+| 只给 RA 设置禁自动安装变量，遗漏插件先执行的 Cargo metadata | 外层清除变量，用不执行 rustup 的受控 Cargo 代理记录实际 env；metadata 收到 None | 在 options.lua 提前设置 Neovim 子进程环境；metadata 与后续子进程均收到 0，2 项通过 |
+| 从工程外打开文件，RA shim 继承编辑器 cwd，选中默认 nightly | 编辑器在工程外、项目 rust-toolchain 指定已安装 stable、无外层 RUSTUP_TOOLCHAIN；原配置 RA 启动失败 | 使用 rustaceanvim 与 Neovim 公开 cmd/RPC 接口，以识别出的 root_dir 作为 RA 进程 cwd；定义请求成功，编辑器 cwd 不变，2 项通过 |
+
+最终整套测试不再从外部为 Rust 注入 RUSTUP_AUTO_INSTALL／stable override；项目通过自己的 rust-toolchain.toml 选择 stable。缺组件夹具仅按需显式模拟 nightly。整套结果：C/C++ 24、Rust 19、缺组件 2、snippets 7 组、公共回归 7、防自动安装 2、工程外打开 2，及原有输入法 30 项全部通过。命令 `bash /tmp/nvim-d-aoo_3076/full-suite.sh`，退出 0。
+
+禁止自动安装仅是 Neovim 及其后代进程的环境策略，不修改系统 Rustup 配置；从 Neovim 终端运行 Cargo 同样不自动拉取缺失工具链，用户仍可主动执行显式安装。Rust 的进程 cwd 通过公开接口设置，无上游补丁。
+
+未再次派发审查；两个修复均有先失败、后通过的独立场景和绿色整套回归。原 IME 物理体验、真实 HOME、实际工程完整分析、其他架构与在线 crates.io 查询依旧保留上述验收边界。
+
+### 实施调整与代价
+
+| 调整 | 代价／边界 |
+|------|------------|
+| Mason 安装后会自动启用 clangd，基线按有效设置与真实行为验收 | 不再把“有进程”当作 Extra 接入证明 |
+| 删除 RA 旧字段，通过 cargo.features 保留默认 features | 不维护更旧字段的兼容层 |
+| 补充 clangd 23 的布尔参数与标准编码协商 | 多维护两处兼容覆盖 |
+| 区分元数据重载与宏／构建产物重建 | 用户需区分两个原生命令 |
+| 本轮只保留既有 IME 自动化回归 | 不新增物理终端通过声明 |
+| HOME 部署等待六文件 diff 批准 | 日常 HOME 尚未获得本轮功能 |
+| 真实项目仅做前提核查，其他架构／在线查询未测 | 不能把临时夹具通过外推到这些场景 |
+
+没有待处理的 Minor。实现保留在 feature 分支，未合入、未 push。

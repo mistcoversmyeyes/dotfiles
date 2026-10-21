@@ -1,6 +1,6 @@
 # Neovim C/C++ 与 Rust 编辑环境设计
 
-状态：Approved，2026-10-21 已按批准的 Native inline 计划实施并完成隔离验收；HOME 待部署，独立审查待完成。
+状态：Approved，2026-10-21 已按批准的 Native inline 计划实施并完成隔离验收；独立审查问题已修复并通过整套回归，HOME 待部署。
 日期：2026-10-21
 工作分支：`feat/nvim-editing-experience`
 
@@ -86,6 +86,8 @@ rust-analyzer 自身诊断不等同于完整 rustc／Clippy 检查。保存时�
 rustaceanvim 固定 **v8.0.5** 并记录 lockfile commit；其声明支持 Neovim 0.11。最新主版本要求 Neovim 0.12，不能直接跟随最新版。其他新增插件同样经兼容性验收后记录 lockfile；保留原有插件锁定项。
 
 clangd 的 Mason 预编译包必须在目标 WSL/Linux 环境完成版本命令和真实 LSP 启动验证，再进入配置交付。不能把 registry 中“有下载包”等同于 glibc 兼容。若当前包不兼容，通过 Mason 固定可运行的官方历史版本并记录安装／恢复入口；不采用本地编译或升级系统库。若无兼容包，报告依赖阻塞，保留原配置。Mason 外部包版本不能只靠 lazy-lock.json 固定。
+
+Neovim 在插件加载前设置 `RUSTUP_AUTO_INSTALL=0`，覆盖插件侧 Cargo 探测及语言服务；RA 进程从已识别的项目根目录启动，编辑器自身 cwd 不变。该策略不修改系统 Rustup 配置。
 
 配置不包含用户绝对路径。另一台机器须具备适用的 Rust 工具链及组件，rustup shim 存在不代表每个项目选中的 toolchain 都有 rust-analyzer/rustfmt。缺失时给出明确诊断，基本编辑与 snippets 应继续可用；不自动安装／更新 Rust 工具链。当前验收平台为 WSL x86_64，不把通过结果外推为所有 Linux 架构的二进制可用性证明。
 
