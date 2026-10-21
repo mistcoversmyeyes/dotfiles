@@ -29,3 +29,7 @@
 探针修正记录：Lazy 不把逐项软链接当作已安装目录，改用仅测试进程的 dev 路径解析；头源切换应从配对的 lib 源文件测试，不能要求 main.c 找到不存在的 main.h。两项均未改产品逻辑。
 
 Rust、snippets 与日常工程核查结果将在对应任务后补充；当前不作通过声明。
+
+## clangd 23 参数兼容修正
+
+在真实 LSP 日志发现旧 Extra 的无值 `--function-arg-placeholders` 参数被判无效，以及旧 `offsetEncoding` 能力已废弃。分别改用显式 `true` 与标准 `general.positionEncodings={"utf-16"}`；再次执行 24 项通过，新的服务日志不再出现这两项警告。未修改 clangd 或 LazyVim 源码。
