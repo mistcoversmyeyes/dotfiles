@@ -1,6 +1,6 @@
 # Neovim C/C++ 与 Rust 编辑环境设计
 
-状态：Draft，待用户审阅书面规格；尚未实施。
+状态：Approved，2026-10-21 用户已批准书面规格；尚未实施。
 日期：2026-10-21
 工作分支：`feat/nvim-editing-experience`
 
@@ -135,4 +135,4 @@ clangd 的 Mason 预编译包必须在目标 WSL/Linux 环境完成版本命令�
 - [clangd 配置](https://clangd.llvm.org/config)：编译上下文与项目配置。
 - [已有通用编辑规格](2026-10-10-nvim-editing-experience-design.md)：本轮继承的交互基线。
 
-书面规格批准后再编写实现计划，由用户选择执行方式。
+书面规格已批准；[实施计划](../exec-plans/active/2026-10-21-nvim-c-cpp-rust.md)待用户审阅及选择执行方式。
