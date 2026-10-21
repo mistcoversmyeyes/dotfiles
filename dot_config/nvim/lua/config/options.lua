@@ -4,3 +4,6 @@
 
 -- Format explicitly with <leader>cf; saving keeps the current diff intact.
 vim.g.autoformat = false
+
+-- Use rust-analyzer diagnostics; Cargo checks are invoked explicitly.
+vim.g.lazyvim_rust_diagnostics = "rust-analyzer"

@@ -70,13 +70,13 @@
 
 **Interfaces:** 消费 Task 1 的隔离环境和手动格式化默认。产出固定 v8.0.5 的 rustaceanvim，以及其 `server.default_settings["rust-analyzer"]`、`dap.adapter = false`、无自动调试快捷键的 `server.on_attach(client, bufnr)`。
 
-- [ ] **Step 1：准备可重复场景。** 在含空格路径下创建无外部 crates 下载的临时 Cargo workspace：普通 lib/bin、`build.rs` 生成的符号、一个本地过程宏 crate。从项目目录核实 rustup 实际选择的工具链及 RA/rustfmt 可运行；不执行 rustup 更新／组件安装。检查 crates.nvim 的所选版本支持现有基线后在隔离目录下载；不以升级旧插件解决兼容失败。
-- [ ] **Step 2：记录未覆盖策略的证据。** 在禁止自动安装调试包的隔离进程中只合并官方 Extra，记录有效 checkOnSave、重建、全部 features、Mason 清单及调试映射默认值，证明哪些默认值违背 spec；此步骤不运行这些默认检查流程。
-- [ ] **Step 3：实现精确覆盖。** 添加 Rust Extra；固定 rustaceanvim v8.0.5。设置全局 Rust diagnostics 选 RA；将 spec 中五项布尔设置写入 `server.default_settings`；覆盖旧 `cargo.allFeatures=false` 并使用当前 `cargo.features={}`，保留项目默认 features。保留 lspconfig 的 rust_analyzer/bacon_ls 禁用。只过滤 Extra 引入的 codelldb/bacon 清单项，保留其他安装条目。
-- [ ] **Step 4：关闭调试初始化并保留已有 LSP 操作。** 用户 `config(_, opts)` 回调将合并后的 opts 写入 `vim.g.rustaceanvim`，通过公开 `dap.adapter=false` 跳过上游 adapter 构建；保留缺 RA 的提示。覆盖 `on_attach`，不创建 `<leader>dr`；复用已有 `Space c a` code action，避免 Extra 的 `<leader>cR` 覆盖通用重命名文件操作。验证全局 LSP 按键能作用于 rustaceanvim 客户端。
-- [ ] **Step 5：真实客户端验证。** 等待初始化空闲；打开同根多个 Rust 文件并检查只复用一个 RA 客户端、默认 features 未被强制扩大、build.rs／过程宏生成符号可跳转。记录 Cargo 子进程 argv／时间与 RA 日志，分别保存普通 `.rs`、build.rs、过程宏源码：不运行自动检查或重建；调用 v8.0.5 原有工作区重载命令后生成结果更新。Cargo.toml 修改引起元数据重载另记，不当作普通保存检查失败。
-- [ ] **Step 6：验证剩余接口与错误。** Rust 定义／引用、悬停、符号、补全、重命名、实时诊断与手动 rustfmt 均取得实际结果。隔离 PATH／工具链夹具模拟缺 RA、缺 rustfmt，确认有明确错误、不崩溃、不自动安装。读取 Cargo.toml 才加载 crates.nvim；有依赖查询的网络结果标明实际成功或限制，不伪造缓存成功。
-- [ ] **Step 7：核查依赖并提交。** 证明未安装 codelldb/bacon/DAP/neotest、无无效调试映射；运行 `stylua --check dot_config/nvim/lua/plugins/lang-rust.lua dot_config/nvim/lua/plugins/chinese.lua` 与 `git diff --check`，预期退出 0，核对旧 lock 条目未变。报告 `RUST_LSP_OK`、`RUST_SAVE_POLICY_OK` 的逐项依据，提交 `feat(nvim): 接入 Rust Extra 并限制保存检查`。
+- [x] **Step 1：准备可重复场景。** 在含空格路径下创建无外部 crates 下载的临时 Cargo workspace：普通 lib/bin、`build.rs` 生成的符号、一个本地过程宏 crate。从项目目录核实 rustup 实际选择的工具链及 RA/rustfmt 可运行；不执行 rustup 更新／组件安装。检查 crates.nvim 的所选版本支持现有基线后在隔离目录下载；不以升级旧插件解决兼容失败。
+- [x] **Step 2：记录未覆盖策略的证据。** 在禁止自动安装调试包的隔离进程中只合并官方 Extra，记录有效 checkOnSave、重建、全部 features、Mason 清单及调试映射默认值，证明哪些默认值违背 spec；此步骤不运行这些默认检查流程。
+- [x] **Step 3：实现精确覆盖。** 添加 Rust Extra；固定 rustaceanvim v8.0.5。设置全局 Rust diagnostics 选 RA；将 spec 中五项布尔设置写入 `server.default_settings`；覆盖旧 `cargo.allFeatures=false` 并使用当前 `cargo.features={}`，保留项目默认 features。保留 lspconfig 的 rust_analyzer/bacon_ls 禁用。只过滤 Extra 引入的 codelldb/bacon 清单项，保留其他安装条目。
+- [x] **Step 4：关闭调试初始化并保留已有 LSP 操作。** 用户 `config(_, opts)` 回调将合并后的 opts 写入 `vim.g.rustaceanvim`，通过公开 `dap.adapter=false` 跳过上游 adapter 构建；保留缺 RA 的提示。覆盖 `on_attach`，不创建 `<leader>dr`；复用已有 `Space c a` code action，避免 Extra 的 `<leader>cR` 覆盖通用重命名文件操作。验证全局 LSP 按键能作用于 rustaceanvim 客户端。
+- [x] **Step 5：真实客户端验证。** 等待初始化空闲；打开同根多个 Rust 文件并检查只复用一个 RA 客户端、默认 features 未被强制扩大、build.rs／过程宏生成符号可跳转。记录 Cargo 子进程 argv／时间与 RA 日志，分别保存普通 `.rs`、build.rs、过程宏源码：不运行自动检查或重建；调用 v8.0.5 原有工作区重载命令后生成结果更新。Cargo.toml 修改引起元数据重载另记，不当作普通保存检查失败。
+- [x] **Step 6：验证剩余接口与错误。** Rust 定义／引用、悬停、符号、补全、重命名、实时诊断与手动 rustfmt 均取得实际结果。隔离 PATH／工具链夹具模拟缺 RA、缺 rustfmt，确认有明确错误、不崩溃、不自动安装。读取 Cargo.toml 才加载 crates.nvim；有依赖查询的网络结果标明实际成功或限制，不伪造缓存成功。
+- [x] **Step 7：核查依赖并提交。** 证明未安装 codelldb/bacon/DAP/neotest、无无效调试映射；运行 `stylua --check dot_config/nvim/lua/plugins/lang-rust.lua dot_config/nvim/lua/plugins/chinese.lua` 与 `git diff --check`，预期退出 0，核对旧 lock 条目未变。报告 `RUST_LSP_OK`、`RUST_SAVE_POLICY_OK` 的逐项依据，提交 `feat(nvim): 接入 Rust Extra 并限制保存检查`。
 
 ## Task 3：整体验收、速查与部署交接
 
