@@ -1,6 +1,6 @@
 # Neovim C/C++ 与 Rust 编辑环境设计
 
-状态：Approved，2026-10-21 已按批准的 Native inline 计划实施并完成隔离验收；独立审查问题已修复并通过整套回归，HOME 待部署。
+状态：Implemented (topic)，已按批准的 Native inline 计划实施；独立审查问题已修复；2026-10-22 用户批准 HOME 部署，部署及复验完成。
 日期：2026-10-21
 工作分支：`feat/nvim-editing-experience`
 
@@ -125,7 +125,7 @@ Neovim 在插件加载前设置 `RUSTUP_AUTO_INSTALL=0`，覆盖插件侧 Cargo 
 
 记录服务端版本、有效配置、客户端数量与关键进程日志。clangd 基础诊断与 clang-tidy 的区别不能仅凭“有诊断／没诊断”判断；Rust 保存限制也不能仅凭配置字段存在判定通过。允许加载阶段完成后再观察保存阶段，分别标记事件。
 
-部署前预览限定文件 diff、备份受影响配置和版本清单；按批准的 feature source 定向 apply，不对真实 HOME 全量覆盖。外部工具安装、插件锁文件、parser/site 与配置的恢复责任分开记录，不把恢复配置误称为恢复全部运行时。用户已批准计划后的隔离实施；本轮 HOME 部署仍需具体 diff 审阅后批准。
+部署前预览限定文件 diff、备份受影响配置和版本清单；按批准的 feature source 定向 apply，不对真实 HOME 全量覆盖。外部工具安装、插件锁文件、parser/site 与配置的恢复责任分开记录，不把恢复配置误称为恢复全部运行时。用户已批准计划后的隔离实施；本轮具体 HOME diff 已于 2026-10-22 获批，已定向部署并复验。
 
 ## 8. 依据与验证边界
 
@@ -137,4 +137,4 @@ Neovim 在插件加载前设置 `RUSTUP_AUTO_INSTALL=0`，覆盖插件侧 Cargo 
 - [clangd 配置](https://clangd.llvm.org/config)：编译上下文与项目配置。
 - [已有通用编辑规格](2026-10-10-nvim-editing-experience-design.md)：本轮继承的交互基线。
 
-书面规格与[实施计划](../exec-plans/active/2026-10-21-nvim-c-cpp-rust.md)已批准，执行方式为 Native inline；不包含自动 HOME 部署。
+书面规格与[实施计划](../exec-plans/completed/2026-10-21-nvim-c-cpp-rust.md)已批准，执行方式为 Native inline；HOME 部署在单独批准后完成，未合入或 push。

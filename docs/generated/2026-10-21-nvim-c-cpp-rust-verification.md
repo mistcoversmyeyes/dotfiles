@@ -1,6 +1,6 @@
 # C/C++ 与 Rust 隔离验收
 
-日期：2026-10-21。当前：隔离验收完成；独立审查的两项 Important 已修复并完成整套回归。真实 HOME 未部署。
+日期：2026-10-21。当前：隔离验收完成；独立审查的两项 Important 已修复并完成整套回归。2026-10-22 已经用户批准部署至真实 HOME，并完成配置与运行时复验。
 
 ## 环境与依赖
 
@@ -73,9 +73,9 @@ snippets 与真实工程的静态前提核查结果见下文；静态核查不�
 | DragonOSDev/DADK | workspace 有四个 members，指定 nightly-2025-08-10；组件清单未声明 RA | 未运行 Cargo／build.rs；不能把 stable 夹具成功写成 DADK 工具链可用 |
 | rCore-Tutorial-Code-2025S | 指定 nightly-2024-05-02、minimal profile，组件清单未声明 RA | 未安装旧工具链，未启动工程分析 |
 
-## 待批准的真实 HOME 部署
+## 已批准的真实 HOME 部署范围
 
-完整限定 diff：[HOME 预览](2026-10-21-nvim-c-cpp-rust-home.diff)。预览由 builtin diff 生成，无 GUI 窗口。四个已有目标与实施前 feature 基线一致，两个新目标不存在；没有发现本次部署会覆盖额外手工改动。
+部署前完整限定 diff：[HOME 预览](2026-10-21-nvim-c-cpp-rust-home.diff)。预览由 builtin diff 生成，无 GUI 窗口。四个已有目标与实施前 feature 基线一致，两个新目标不存在；没有发现本次部署会覆盖额外手工改动。
 
 | 目标 | 动作 |
 |------|------|
@@ -92,7 +92,7 @@ snippets 与真实工程的静态前提核查结果见下文；静态核查不�
 
 回滚先恢复六个配置目标（原不存在的两个新文件删除），再按部署前清单恢复／移除本次新增运行时。Mason 会自动启用已安装 clangd，若本轮新装也需撤回才能恢复原基线；只撤配置不足。插件和 parser/site 依赖一起核对，保留后来由用户独立添加的状态，不删除项目 target 或共享缓存。默认 chezmoi source 仍需显式核查，不能用无 source 限定的全量 apply。
 
-当前只生成预览，没有创建 HOME 备份，没有 apply，也没有合入或 push。
+以上是部署前审阅范围；2026-10-22 用户回复“确认”后，已执行下方记录的定向部署，未合入或 push。
 
 ## 2026-10-22 独立审查与一次修复
 
@@ -118,7 +118,25 @@ snippets 与真实工程的静态前提核查结果见下文；静态核查不�
 | 补充 clangd 23 的布尔参数与标准编码协商 | 多维护两处兼容覆盖 |
 | 区分元数据重载与宏／构建产物重建 | 用户需区分两个原生命令 |
 | 本轮只保留既有 IME 自动化回归 | 不新增物理终端通过声明 |
-| HOME 部署等待六文件 diff 批准 | 日常 HOME 尚未获得本轮功能 |
+| HOME 部署单独审批 | 2026-10-22 已获批准，已限定六文件部署 |
 | 真实项目仅做前提核查，其他架构／在线查询未测 | 不能把临时夹具通过外推到这些场景 |
 
 没有待处理的 Minor。实现保留在 feature 分支，未合入、未 push。
+
+## 2026-10-22 真实 HOME 部署与复验
+
+用户明确确认上述六文件 diff 及已验证新依赖的部署。
+
+- 备份：`/home/yuming/.local/state/nvim-editing-backup/20261021T171354Z-c-cpp-rust`，包含六目标的存在性／权限／哈希、四个原文件、原插件 HEAD、Mason package 清单与 site 文件哈希；`manifest.json` 另记录部署后文件哈希及验收结果。
+- 来源：`feat/nvim-editing-experience` 的 `33c098a`；显式 source 定向 chezmoi apply 六文件，排除 scripts，未做全量 apply。
+- 新运行时：复用已验证的官方下载缓存安装 clangd 23.1.0 与三个锁定插件；准备 cpp/rust/ron parser 及对应 revision。不是修改上游插件，也没有批量更新旧插件。
+- 真实 HOME 配置与 source 六文件哈希完全一致；所有原插件 HEAD、无关 Neovim 配置哈希不变。Mason 只新增 clangd；Tree-sitter CLI 仍为 0.25.10。
+- 使用真实 `~/.config/nvim` 与 `~/.local/share/nvim`，没有 dev 路径替代，重新跑 C/C++ 24、Rust 19、缺组件 2、snippets 7 组、公共回归 7、防自动安装 2、工程外打开 2，全部通过。三个新 parser 均从真实 HOME 加载并解析有效文本成功。
+- 复验仅将 state/cache、工程夹具和日志放临时目录，关闭自动更新／安装、以测试 stub 禁用 IME 切换；未对物理输入法或终端 UI 作新验收声明。测试没有打开 GUI 窗口。
+- 当前默认 nightly 的 RA 组件仍缺失；没有安装或修改 Rust 工具链。已存在的 stable 由夹具的 rust-toolchain.toml 选择，验证项目工具链识别，不代表所有真实工程前提已满足。
+
+真实 HOME 命令：`bash /tmp/nvim-d-aoo_3076/full-home-suite.sh`，退出 0；输出与 JSON 位于该目录的 `*-home-result.log`／`*-home-results.json`。临时证据不是长期运行入口。之后重新启动 Neovim 即可日常试用。
+
+当前状态：D 组实现、独立审查修复、用户批准的 HOME 部署及复验均完成。保留 feature 分支供试用反馈；未合入、未 push。
+
+默认 source 实时核查：仍为 `/home/yuming/.local/share/chezmoi`，分支 `feat/config-edit-registry`；没有切换默认 source 或改动另一工作区。后续在合入前，重新部署本轮配置仍需显式指定 `/home/yuming/.codex/worktrees/8b48/chezmoi`；从默认 source 全量 apply 会使用另一分支的旧配置。
