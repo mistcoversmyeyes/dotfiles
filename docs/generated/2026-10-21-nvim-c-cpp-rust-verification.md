@@ -159,3 +159,21 @@ snippets 与真实工程的静态前提核查结果见下文；静态核查不�
 验证使用 `/tmp/nvim-d-aoo_3076/probe-stable.py`、`probe-stable-home.py` 的 `rust_stable`／`rust` 模式及 `stable-error-cases.lua`。临时工程使用真实已安装 nightly、自己的 rust-toolchain.toml，无外层 stable override；未对 DragonOS/DADK 业务工程运行构建脚本，也未验证所有历史 nightly 的兼容性。
 
 此次仅更新真实 HOME 的 `~/.config/nvim/lua/plugins/lang-rust.lua`。原文件备份：`~/.local/state/nvim-editing-backup/20261022T053931Z-stable-ra/lang-rust.lua`，同目录 manifest 记录目标与旧哈希。回滚时恢复该单文件，并同步调整 feature source，避免后续 apply 再覆盖。配置仍位于 `feat/nvim-editing-experience`；未合入或推送。
+
+
+## 2026-10-22：修复占位符内补全抢占 Tab
+
+用户现场：模板占位符内输入字符后出现补全菜单，Tab 接受候选，无法直接跳到下一占位符。原配置将 accept 放在 snippet_forward 之前；此前的占位符验收先调用 hide 收起菜单，遗漏了“有选中候选时仍应跳转”的场景。
+
+复现：Rust 社区 for 模板的首个占位符输入 form，选中 format 候选，按 Tab。旧配置插入 format!("") 而未跳转，回归断言失败。仅提前 snippet_forward 仍可能保留手动选择候选产生的 auto_insert 预览（format!），因此最终修复在跳转前通过 Blink 公开 cancel 接口撤销预览，再在回调中跳转；没有菜单时直接跳转。Tab 与 Shift+Tab 共用该逻辑；Enter 保持接受候选，模板外 Tab 保留原有接受候选、AI 操作与 fallback。
+
+| 验证 | 结果 |
+|------|------|
+| 菜单打开且手动选择候选，Tab | 取消预览，保留 form 原文并跳到下一占位符 |
+| 下一占位符输入 form 后打开并选择候选，Shift+Tab | 同样取消预览并保留输入，回到上一占位符 |
+| 占位符内 Enter | 接受选中的 format 模板 |
+| 原有 7 组回归 | C/C++/Rust 各自 Tab 与 Enter 展开一致；无菜单时正反向跳转；普通文本 Tab 缩进与 Enter 换行通过 |
+
+以上 3 项冲突场景与 7 组回归均在隔离 source 配置和真实 HOME 配置通过。使用 `/tmp/nvim-d-aoo_3076/probe-priority.py`、`probe-priority-home.py` 的 snips_priority 与 snips 模式；StyLua、git diff --check、source/HOME 单文件比对通过。测试使用实际 Blink/friendly-snippets 和真实按键输入，所有文本操作位于临时缓冲区。
+
+仅部署 `~/.config/nvim/lua/plugins/completion.lua`，旧文件备份到 `~/.local/state/nvim-editing-backup/20261022T071401Z-snippet-tab/completion.lua`。本节替代前文及旧速查表中“先收起菜单再跳占位符”的操作要求。现有 Neovim 进程需重新启动以加载新映射。

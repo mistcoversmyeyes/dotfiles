@@ -64,13 +64,13 @@
 |------|------|------|
 | 手动请求补全 | `Ctrl+Space` | 终端需把该组合传给 Neovim |
 | 下一项／上一项候选 | `Ctrl+n`／`Ctrl+p`，或方向键 | 沿用 Blink 默认选择操作 |
-| 确认已选候选 | `Tab`／`Enter` | 选中的 snippet 立即展开；其他已选候选同样确认 |
+| 确认已选候选 | `Tab`／`Enter` | 模板外两键均确认；模板内用 Enter 接受补全，Tab 优先跳到下一占位符 |
 | 选择并确认 | `Ctrl+y` | 沿用 LazyVim 现有映射 |
 | 取消候选 | `Ctrl+e` | 保留已经手工输入的前缀 |
-| 下一个／上一个 snippet 占位符 | `Tab`／`Shift+Tab` | Tab 优先确认选中候选；没有选中候选时才向前跳转。Shift+Tab 向后跳转 |
+| 下一个／上一个 snippet 占位符 | `Tab`／`Shift+Tab` | 有下一占位符时 Tab 优先跳转，即使补全菜单打开；Shift+Tab 向后跳转 |
 | 滚动补全说明 | `Ctrl+f`／`Ctrl+b` | 说明可用时操作；默认说明窗口自动出现 |
 
-2026-10-21：按用户要求改为 Tab／Enter 双键确认；候选菜单没有可接受项时，Tab 保留占位符跳转／缩进行为，Enter 保留换行。需要单纯跳转占位符时，可先用 Ctrl+e 收起候选菜单。
+2026-10-22：修复占位符内补全抢占 Tab。优先级为下一占位符 → 接受选中候选 → 现有 AI 操作 → 缩进；Enter 保持接受选中候选，无候选时换行。填写模板时不必先收起补全菜单；跳转会取消候选预览并保留实际输入。
 
 例如在 Lua 中输入 `forn`，选中社区 snippet 候选后按 Tab 或 Enter，可展开数值循环，再用 Tab／Shift+Tab 切换变量、起止值等占位符。语言服务候选、文件内容词语和 snippets 可能同时出现在列表中，按说明选择需要的项。
 
@@ -100,7 +100,7 @@ Lua 的定义、跨文件引用、悬停、补全说明、符号搜索、重命�
 |------------|------------|----------------|
 | C/C++ 头文件／源文件切换 | `Space c h` | 当前文件需要有可识别的配对文件；main.c 不一定有 main.h |
 | 手动格式化 | `Space c f` | C/C++ 经 clangd，Rust 经 RA/rustfmt；遵守项目配置；保存默认不格式化 |
-| 社区 snippets | 输入 `for`，选择 snippet 候选，按 Tab／Enter | C、C++、Rust 模板分别展开；无选中候选时 Tab／Shift+Tab 跳占位符 |
+| 社区 snippets | 输入 `for`，选择 snippet 候选，按 Tab／Enter | C、C++、Rust 模板分别展开；展开后 Tab／Shift+Tab 跳占位符，Enter 接受补全 |
 | Rust 完整编译检查 | 在工程终端主动执行 `cargo check` | 未开启保存检查；RA 自身诊断不能替代完整编译器诊断 |
 | Rust 刷新项目／依赖信息 | `:RustLsp reloadWorkspace` | 刷新 Cargo 项目元数据 |
 | Rust 更新 build.rs／过程宏产物 | `:RustLsp rebuildProcMacros` | 主动重建；保存源码不会自动重建。初次项目加载允许必要准备 |
@@ -108,7 +108,7 @@ Lua 的定义、跨文件引用、悬停、补全说明、符号搜索、重命�
 | Rust 服务缺失 | `rustup component add rust-analyzer --toolchain stable` | RA 共享 stable 组件，首次打开 Rust 时定位实际二进制；无需为每个项目工具链安装 RA |
 | Rust 格式化／标准库缺失 | 检查项目工具链中的 rustfmt／rust-src | Cargo、rustc、rustfmt 仍遵循项目工具链；Neovim 不自动安装组件 |
 
-选中的 snippet 可以进入选择模式（状态栏显示“选择”）。占位符内想前后跳转，先确认没有待接受的补全；当前 Tab 仍优先接受选中候选。`Ctrl+e` 是插入模式的补全取消键，不能把它在选择模式下当作通用菜单关闭键。
+选中的 snippet 可以进入选择模式（状态栏显示“选择”）。占位符内输入文字后仍可补全；Tab 优先向前跳转，Shift+Tab 向后跳转，Enter 接受选中的补全候选。`Ctrl+e` 是插入模式的补全取消键，不能把它在选择模式下当作通用菜单关闭键。
 
 Neovim 的子进程默认不自动下载 Rust 工具链，包括插件的 Cargo 探测和内置终端；缺失时先明确安装。服务从工程目录启动，不改变编辑器当前目录。
 
