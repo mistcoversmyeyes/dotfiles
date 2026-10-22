@@ -140,3 +140,22 @@ snippets 与真实工程的静态前提核查结果见下文；静态核查不�
 当前状态：D 组实现、独立审查修复、用户批准的 HOME 部署及复验均完成。保留 feature 分支供试用反馈；未合入、未 push。
 
 默认 source 实时核查：仍为 `/home/yuming/.local/share/chezmoi`，分支 `feat/config-edit-registry`；没有切换默认 source 或改动另一工作区。后续在合入前，重新部署本轮配置仍需显式指定 `/home/yuming/.codex/worktrees/8b48/chezmoi`；从默认 source 全量 apply 会使用另一分支的旧配置。
+
+
+## 2026-10-22：共享 stable RA（替代逐项目 RA shim）
+
+用户选择由 rustup stable 提供一份 RA。现场 `rustup which --toolchain stable rust-analyzer` 与实际版本命令确认 stable RA 1.98.1 已安装，因此没有重复安装、更新工具链或修改默认 nightly。
+
+`lang-rust.lua` 在 Rust 插件首次加载时定位 stable 的实际二进制；直接启动并保留项目根目录作为进程 cwd，不注入 stable 工具链环境变量。Cargo、rustc、rustfmt 继续按项目规则运行；提前设置的 `RUSTUP_AUTO_INSTALL=0` 保留。以上替代前文“项目缺少 RA 即无法启动服务”的旧行为，旧段落保留为当时的验收记录。
+
+| 验证 | 结果 |
+|------|------|
+| 原配置回归复现 | 临时工程指定已安装但缺 RA 的 nightly-2026-02-24；旧 shim 未能初始化 LSP |
+| 新配置隔离与真实 HOME 各 4 项 | 工程外打开文件后跨文件定义成功；编辑器 cwd 不变；实际进程使用 stable RA，环境无 RUSTUP_TOOLCHAIN 覆盖；工程 rustc 仍为 1.95.0-nightly |
+| nightly 工程 Rust 行为，隔离与真实 HOME 各 19 项 | 补全、说明、定义、引用、符号、重命名、build.rs／过程宏定义、单客户端、初次准备、保存策略、手动格式化、自身诊断、主动重建、Cargo.toml 延迟加载、无调试插件、缺格式化器报错均通过 |
+| 缺依赖 2 项 | 缺 rustup、缺 stable RA 均给出明确提示；受控 rustup 仅收到 which 参数，无自动安装命令 |
+| 配置检查 | StyLua 与 git diff --check 通过；真实 HOME 文件与 feature source 一致 |
+
+验证使用 `/tmp/nvim-d-aoo_3076/probe-stable.py`、`probe-stable-home.py` 的 `rust_stable`／`rust` 模式及 `stable-error-cases.lua`。临时工程使用真实已安装 nightly、自己的 rust-toolchain.toml，无外层 stable override；未对 DragonOS/DADK 业务工程运行构建脚本，也未验证所有历史 nightly 的兼容性。
+
+此次仅更新真实 HOME 的 `~/.config/nvim/lua/plugins/lang-rust.lua`。原文件备份：`~/.local/state/nvim-editing-backup/20261022T053931Z-stable-ra/lang-rust.lua`，同目录 manifest 记录目标与旧哈希。回滚时恢复该单文件，并同步调整 feature source，避免后续 apply 再覆盖。配置仍位于 `feat/nvim-editing-experience`；未合入或推送。

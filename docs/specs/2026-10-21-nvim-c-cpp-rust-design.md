@@ -18,7 +18,7 @@
 |------|------|
 | 接入方式 | 复用 LazyVim 维护的 `lang.clangd`、`lang.rust` Extras；用用户配置覆盖策略，不修改上游插件 |
 | clangd | 当前缺失，由 Mason 管理；安装前验证官方预编译包的系统兼容性 |
-| Rust 工具 | 复用现有 rustup 环境中的 rust-analyzer、cargo、rustfmt；不另外安装第二套 Rust 工具链 |
+| Rust 工具 | rustup stable 提供共享 rust-analyzer；cargo、rustc、rustfmt 仍按项目工具链选择 |
 | 格式化 | 手动执行 `Space c f`；关闭默认保存格式化 |
 | Rust 保存检查 | 关闭保存触发的 Cargo 检查；需要时由用户主动运行 cargo check |
 | Rust 语义准备 | 允许项目加载时为 build.rs、过程宏进行必要的 Cargo 准备；关闭源文件保存触发的构建脚本／过程宏重建 |
@@ -89,7 +89,7 @@ clangd 的 Mason 预编译包必须在目标 WSL/Linux 环境完成版本命令�
 
 Neovim 在插件加载前设置 `RUSTUP_AUTO_INSTALL=0`，覆盖插件侧 Cargo 探测及语言服务；RA 进程从已识别的项目根目录启动，编辑器自身 cwd 不变。该策略不修改系统 Rustup 配置。
 
-配置不包含用户绝对路径。另一台机器须具备适用的 Rust 工具链及组件，rustup shim 存在不代表每个项目选中的 toolchain 都有 rust-analyzer/rustfmt。缺失时给出明确诊断，基本编辑与 snippets 应继续可用；不自动安装／更新 Rust 工具链。当前验收平台为 WSL x86_64，不把通过结果外推为所有 Linux 架构的二进制可用性证明。
+配置不包含用户绝对路径。首次加载 Rust 插件时，通过 `rustup which --toolchain stable rust-analyzer` 定位 stable 的实际 RA 二进制，直接启动，不通过 `rustup run stable` 或设置 `RUSTUP_TOOLCHAIN=stable` 覆盖项目编译器。项目不必逐工具链安装 RA；cargo、rustc、rustfmt 仍按项目的 rustup 选择规则运行。另一台机器须具备 stable RA 及适用的项目工具链／rust-src／rustfmt。缺少 stable RA 时提示 `rustup component add rust-analyzer --toolchain stable`；不自动安装／更新工具链。当前验收平台为 WSL x86_64，不把通过结果外推为所有 Linux 架构的二进制可用性证明。
 
 保留 Extras 按相关文件类型加载的方式；不打开 C/C++、Rust、Cargo.toml 时，不启动这些语言服务或 Cargo 项目分析。打开相关工程后，首次索引、元数据查询与获准的语义准备会产生工作量，不承诺零开销或固定完成时间。正常工作区避免重复启动同一语言服务。
 
@@ -120,7 +120,7 @@ Neovim 在插件加载前设置 `RUSTUP_AUTO_INSTALL=0`，覆盖插件侧 Cargo 
 | 格式化 | 保存故意未格式化文件后字节不变；主动 `Space c f` 按项目规则格式化，只有一条有效处理路径 |
 | snippets | C/C++、Rust 各选实际社区模板，Tab／Enter 均展开选中项；占位符前后跳转及无候选时的按键行为正常 |
 | 调试与检查依赖 | 未因本次 Extra 安装 codelldb／bacon／DAP；无无效调试快捷键；clang-tidy 显式禁用 |
-| 缺少 Rust 组件 | 明确报告当前 toolchain 的缺失，编辑器正常可用，不启动自动安装流程 |
+| 缺少 Rust 组件 | 明确报告缺少 stable RA 或项目所需组件，编辑器正常可用，不启动自动安装流程 |
 | 真实项目 | 从实际使用项目只读核查根目录与编译／Cargo 上下文，记录依赖缺失、项目限制；不修改业务文件、不把小样例通过写成真实项目完全通过 |
 
 记录服务端版本、有效配置、客户端数量与关键进程日志。clangd 基础诊断与 clang-tidy 的区别不能仅凭“有诊断／没诊断”判断；Rust 保存限制也不能仅凭配置字段存在判定通过。允许加载阶段完成后再观察保存阶段，分别标记事件。

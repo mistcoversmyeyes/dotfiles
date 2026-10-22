@@ -105,7 +105,8 @@ Lua 的定义、跨文件引用、悬停、补全说明、符号搜索、重命�
 | Rust 刷新项目／依赖信息 | `:RustLsp reloadWorkspace` | 刷新 Cargo 项目元数据 |
 | Rust 更新 build.rs／过程宏产物 | `:RustLsp rebuildProcMacros` | 主动重建；保存源码不会自动重建。初次项目加载允许必要准备 |
 | clangd 报头文件／宏错误 | 检查项目已有编译数据库与 `.clangd` | 没有 compile_commands.json 时使用回退参数；不等于交叉编译上下文已正确 |
-| Rust 服务或格式化缺失 | 检查当前工具链中的 rust-analyzer／rustfmt | rustup shim 存在不代表组件可用；本轮不自动安装工具链。当前默认 nightly 缺 RA，已有 stable 可用于具备对应前提的工程 |
+| Rust 服务缺失 | `rustup component add rust-analyzer --toolchain stable` | RA 共享 stable 组件，首次打开 Rust 时定位实际二进制；无需为每个项目工具链安装 RA |
+| Rust 格式化／标准库缺失 | 检查项目工具链中的 rustfmt／rust-src | Cargo、rustc、rustfmt 仍遵循项目工具链；Neovim 不自动安装组件 |
 
 选中的 snippet 可以进入选择模式（状态栏显示“选择”）。占位符内想前后跳转，先确认没有待接受的补全；当前 Tab 仍优先接受选中候选。`Ctrl+e` 是插入模式的补全取消键，不能把它在选择模式下当作通用菜单关闭键。
 
