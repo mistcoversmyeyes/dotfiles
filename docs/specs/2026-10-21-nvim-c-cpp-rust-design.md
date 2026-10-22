@@ -23,7 +23,8 @@
 | Rust 保存检查 | 关闭保存触发的 Cargo 检查；需要时由用户主动运行 cargo check |
 | Rust 语义准备 | 允许项目加载时为 build.rs、过程宏进行必要的 Cargo 准备；关闭源文件保存触发的构建脚本／过程宏重建 |
 | C/C++ 额外检查 | 默认关闭 clang-tidy，保留 clangd 基础诊断 |
-| snippets | 复用 friendly-snippets；本轮不预先编写个人模板集合 |
+| snippets | 复用 friendly-snippets，经官方 coding.nvim-cmp Extra 的 nvim-snippets 接入原生 vim.snippet；不预先编写个人模板集合 |
+| 候选匹配 | 2026-10-22 用户批准替换为官方 coding.nvim-cmp Extra；LSP、模板、路径、词语、命令行补全统一连续前缀匹配，禁用模糊／分段匹配；英文字母忽略大小写 |
 | 补全按键 | 模板外 Tab／Enter 确认选中项；模板内 Tab 优先跳下一占位符，Enter 接受补全；无适用动作时保留缩进／换行 |
 | 版本边界 | 保留 Neovim、LazyVim、Tree-sitter 的现有兼容组合；新增插件固定兼容版本 |
 
@@ -35,7 +36,7 @@ LazyVim Extras + 本仓库策略覆盖
 │          clangd_extensions → 头文件／源文件切换等增强
 ├── Rust：rustaceanvim → 内置 LSP client → 现有 rust-analyzer
 │         crates.nvim → 仅 Cargo.toml 的依赖说明与补全
-└── 共用：Blink + friendly-snippets + 现有 Tree-sitter／中文提示
+└── 共用：nvim-cmp + nvim-snippets + friendly-snippets + 现有 Tree-sitter／中文提示
 ```
 
 “官方 Extra”指 LazyVim 维护的可选配置组合，不是 Neovim 内置功能。相比自行拼装，复用组合保留其语言集成与后续维护路径；本仓库只拥有用户策略和兼容性约束。
