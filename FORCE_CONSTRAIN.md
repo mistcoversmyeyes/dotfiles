@@ -19,6 +19,7 @@
 - `.agents` 由独立仓库管理，不纳入本仓库。
 - SSH 私钥、known_hosts、认证状态、缓存、历史、数据库和 GUI 运行时状态不得纳入 chezmoi。
 - systemd user units 只管理文件，不自动 enable/start。
+- `scripts/` 为仓库一次性维护工具，由 `.chezmoiignore` 排除，不部署为 HOME 命令。
 
 ## Documentation Maintenance
 

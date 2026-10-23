@@ -11,16 +11,23 @@
 | DEV-03 | Agent runtime 配置与使用体验优化 | 首批考虑 Codex、Claude Code TUI；保留用户当前 CC Switch 管理优先级，后续明确与 chezmoi、独立 Skills 仓库的职责和配置写入边界；考虑配置复现、日常使用与开销优化，敏感值、认证及会话运行状态按仓库约束处理 | Backlog；用户暂不展开 |
 | DEV-04 | Git CLI 配置与交互体验优化 | 2026-10-11 用户提出 Git CLI 配置需要调整；首个场景是希望分离 HEAD 时，`git checkout HEAD` 未进入 detached HEAD 的操作痛点。后续核查原生命令语义及现有配置／alias，再确定配置或操作入口的改法，具体范围待讨论 | Backlog |
 | DEV-05 | Codex Memory 调优与记忆维护 | 2026-10-19 用户提出：调优 Memory，使 Codex 执行任务时更理解个人偏好、习惯与工作上下文。进阶需求：支持跨机器迁移复用、持续改进，并能识别和丢弃过时记忆；具体方案与验收标准待讨论 | Backlog |
-| DEV-06 | Git 主仓别名切换与 CNB 备份 | 以 topic 最终方案为准：通过 `work:` 切换主平台，保留固定 GitHub／CNB 镜像入口，完成本轮快照与 LFS 备份；双推留待逐项目配置 | 用户于 2026-10-27 确认本轮实施完成；待合入；遗留仓库条件见下文 |
+| DEV-06 | Git 主仓别名切换与 CNB 备份 | 全局 insteadOf 负责主仓切换；GitHub 镜像保留 owner/repo，CNB 原生项目单独存放；双推留待逐项目配置 | 本轮实施完成；51 项统一三个 remote（含 3 项 LFS）；原剩余 12 项中已完成 6 项，3 项仍需备份条件、3 项来源不适用三入口改写；合入状态以 Git 历史为准 |
 
-### DEV-06 实施结果与合入状态（2026-10-27）
+### DEV-06 当前设计范围
 
-- 用户确认已在 fork session 完成本轮实施，但尚未合入。实现分支为 `feat/github-hot-backup-config`，本次核对 HEAD 为 `37945d7`；该提交尚不在 `dev/systemetic-dev-tools-optimize` 的历史中。本次只同步 backlog，不 merge、不 push。
-- 最终设计替代 2026-10-23 的默认双推草案：`origin=work:<owner>/<repo>.git` 为可切换工作入口，`github=github:<owner>/<repo>.git` 与 `cnb-mirror=cnb-mirror:<owner>/<repo>.git` 为固定平台入口。全局别名由 chezmoi 管理，当前设计以 CNB 为主仓；不新增自动双推、后台同步或日常 Git 包装器，双推留待逐项目配置。
-- 按实现分支截至 2026-10-26 的结果记录：累计 51 个符合条件的仓库统一 remote；三个 LFS 仓库完成独立空缓存恢复验收。备份按冻结的 GitHub 远端分支快照执行，不等同于全部本地分支／标签均已上传。本次未重新执行云端或运行时验收。
+- 全局只维护固定 `github:`／`cnb:`／`cnb-mirror:` 和可切换 `work:`；仓库 origin 使用 `work:<owner>/<repo>.git`。
+- 目标镜像路径为 `mistcoversmyeys/github.com/<owner>/<repo>`；CNB 原生项目使用该层级之外的路径与固定 `cnb:` 前缀。
+- 当前不新增 pushurl、推送模式开关或后台同步；以后双推按项目配置，不属于全局别名设计。
+- 42 项既有备份已迁入镜像 owner 层级；全局别名已部署，临时规则已清理。范围及契约见[spec](../specs/2026-10-24-github-cnb-repository-backup-design.md)。
+- 早期 both／默认双推设想已被上述设计替代；首次抢救事实见[抢救记录](../generated/2026-10-24-dotfiles-cnb-rescue.md)。
+
+### DEV-06 实施结果与整合记录（2026-10-27）
+
+- 用户确认本轮实施完成，并明确批准将已发布的 DEV-06 历史重整、rebase 后合入 `dev/systemetic-dev-tools-optimize`。整理前 topic 为 `feat/github-hot-backup-config` 的 `37945d7`；按“别名配置、备份实现与测试、规格及验收记录”归为三个原子提交，保留私有恢复 bundle；本次不 push 或 force-push。
+- 本节与上文最终设计替代 2026-10-23 的默认双推草案。当前工作入口为 `origin=work:<owner>/<repo>.git`，固定平台入口为 `github` 与 `cnb-mirror`；不新增自动双推、后台同步或日常 Git 包装器。Submodule 保持单一克隆来源，失效时手动修改；凭据沿用独立认证机制，不写入 URL 或版本库。
+- 按实现分支截至 2026-10-26 的结果记录：累计 51 个符合条件的仓库统一 remote；三个 LFS 仓库完成独立空缓存恢复验收。备份按冻结的 GitHub 远端分支快照执行，不等同于全部本地分支／标签均已上传。本次整理只运行隔离测试和离线配置验证，不重新执行云端备份或 HOME apply。
 - 遗留项保留：`harness-forge` 缺失浅边界父提交；`SCUT-MicroserverAndContainer-Resource`、`SICP-Lisp-ZhCN` 待恢复可信远端快照；`CMU15-445Lab`、`vllm-omni`、`deb-downloader` 因来源／上游关系不套用本轮个人 origin 统一规则，不能记为全部备份完成。
-- Submodule 保持单一克隆来源，失效时手动修改；凭据沿用独立认证机制，不写入 URL 或版本库。
-- 规格、完成计划与结果报告当前位于实现分支：`docs/specs/2026-10-24-github-cnb-repository-backup-design.md`、`docs/exec-plans/completed/2026-10-24-git-url-aliases-cnb-backup.md`、`docs/exec-plans/completed/2026-10-25-cnb-lfs-snapshot-backup.md`、`docs/generated/2026-10-26-three-repository-backup-result.md`。合入时以 topic 的详细执行记录为准，保留本条最新状态。
+- 交付包含[规格](../specs/2026-10-24-github-cnb-repository-backup-design.md)、[首次备份完成计划](completed/2026-10-24-git-url-aliases-cnb-backup.md)、[LFS 完成计划](completed/2026-10-25-cnb-lfs-snapshot-backup.md)与[最新收尾报告](../generated/2026-10-26-three-repository-backup-result.md)；下文批次记录按日期保留历史事实。
 
 ## 已解决
 
@@ -31,3 +38,21 @@
 | 统一 `config <tool>` 配置编辑入口 | 用户确认已搞定；实现与验证记录见[规格](../specs/2026-10-07-managed-config-command-design.md)及[实施计划](active/2026-10-09-managed-config-edit.md) |
 
 “已解决”记录用户对体验主题的收尾决定；Git 合入状态以实际分支为准。Herdr／WezTerm 专项问题继续由[技术债清单](tech-debt-tracker.md)追踪。
+
+### DEV-06 批次执行与最新工作入口（2026-10-24）
+
+以下记录首次批次执行事实：当时固定 github:/cnb:，origin 使用 work:owner/repo，经 owner 特例映射至扁平 CNB 目录；单端 CNB。已有 both 兼容入口保留，不作为默认路由。后续已按上文设计完成 42 项仓库转移与别名切换，见[迁移报告](../generated/2026-10-24-cnb-mirror-migration-result.md)。
+
+58 项检查完毕：41 个仓库的新建私有 CNB 备份（87 个 GitHub 远端快照分支）与 dotfiles 仅配置迁移完成；8 个疑似敏感、3 个 LFS、3 个无快照、1 个浅克隆、1 个既有 CNB 命名空间冲突暂停。本 session 没有向 GitHub 推送，没有上传标签/本地领先分支。已有公开仓库按用户补充指示保持公开。
+
+首次备份遗留上述暂停项和贡献旧日期回填验证，独立于主仓切换设计；邮箱读取权限 403，未改账号。完整名单、扫描边界、配置 diff 和回滚见[批次报告](../generated/2026-10-24-github-cnb-batch-result.md)。本 topic 已由用户改名为 feat/github-hot-backup-config，未自动合入其他分支。
+
+DragonOS 已由用户手动修正至 github.com/mistcoversmyeyes/DragonOS，不计入自动迁移 42 项；其本地 origin 与敏感历史上传暂停状态保留。
+
+后续状态：四个疑似敏感仓库已由用户批准私有原样备份，见[复核与结果](../generated/2026-10-24-cnb-private-backup-review.md)；45 个符合原 GitHub-origin 条件的就绪仓库已统一为 origin/github/cnb-mirror，见[统一报告](../generated/2026-10-24-git-remote-standardization.md)。原 Codeup 来源的 MCPRewrite 本轮跳过，其他 12 个未完成备份仓库保持原配置。
+
+2026-10-25：三个 LFS 暂停项已完成 CNB 私有备份与独立空缓存恢复，10 个分支、11 个 LFS 对象通过；本轮按用户要求保留源 remote/LFS/分支配置，未纳入三个 remote 的统一。其余 9 项待处理，见[结果报告](../generated/2026-10-25-cnb-lfs-backup-result.md)。
+
+2026-10-25 remote 续行：原 12 项已逐项复核，三个 LFS 仓库在用户明确批准默认 LFS 随 work: 切换后补齐三个 remote；累计统一 48 项。另 6 项备份门槛待解除，CMU15-445Lab / deb-downloader / vllm-omni 三项因 origin 来源关系不适用，不应继续作为“漏改 origin”处理。DragonOS 已自行采用 work:，但尚缺 16 个冻结个人分支；master 在 CNB 已向前演进。本轮未上传、未改其他九项配置，见[逐仓核查与剩余动作](../generated/2026-10-25-remaining-remote-standardization.md)。
+
+2026-10-26：按用户具体确认，DragonOS 保持公开补齐 16 个冻结个人分支，CubeSandbox/orca 新建私有镜像并备份；三项均独立恢复、补齐三个 remote，累计 51 项。剩余实际门槛为 harness-forge 两个祖先对象缺失，以及 MicroserverAndContainer-Resource / SICP-Lisp-ZhCN 缺可信远端快照；其他三项仍按来源关系排除。见[备份与收尾报告](../generated/2026-10-26-three-repository-backup-result.md)。
