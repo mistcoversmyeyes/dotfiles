@@ -11,6 +11,16 @@
 | DEV-03 | Agent runtime 配置与使用体验优化 | 首批考虑 Codex、Claude Code TUI；保留用户当前 CC Switch 管理优先级，后续明确与 chezmoi、独立 Skills 仓库的职责和配置写入边界；考虑配置复现、日常使用与开销优化，敏感值、认证及会话运行状态按仓库约束处理 | Backlog；用户暂不展开 |
 | DEV-04 | Git CLI 配置与交互体验优化 | 2026-10-11 用户提出 Git CLI 配置需要调整；首个场景是希望分离 HEAD 时，`git checkout HEAD` 未进入 detached HEAD 的操作痛点。后续核查原生命令语义及现有配置／alias，再确定配置或操作入口的改法，具体范围待讨论 | Backlog |
 | DEV-05 | Codex Memory 调优与记忆维护 | 2026-10-19 用户提出：调优 Memory，使 Codex 执行任务时更理解个人偏好、习惯与工作上下文。进阶需求：支持跨机器迁移复用、持续改进，并能识别和丢弃过时记忆；具体方案与验收标准待讨论 | Backlog |
+| DEV-06 | GitHub＋CNB 双端推送备份 | 2026-10-23 用户选择 CNB 替代 GitLab 作为备份端，避免单个平台账号不可访问导致云端代码不可用；逐仓库手工配置，已确认选择见下文 | Backlog；尚未实施 |
+
+### DEV-06 已确认的选择与待落实事项
+
+- 每个仓库手工创建 `github`、`cnb`、`both` 三个 remote；`github` 与 `cnb` 各指向单个平台，`both` 是具有两个 `pushurl` 的真实 remote，不使用 remote group 作为默认推送目标。
+- 默认双推；需要时显式选择 GitHub 单端或 CNB 单端，支持 1＋1、1＋0、0＋1。采用这一可选择方案，不再要求显式选择单端时仍强制额外备份。
+- 任一目标推送失败时，本次 push 报失败；不承诺跨平台原子性，已成功的一端不会自动回滚。
+- Submodule 保持单一克隆来源，失效时手动修改 URL，不配置双源或自动换源；父仓库的推送不等同于子模块历史备份，子模块自身的备份范围仍需落实。
+- 复用已有 `CNB_ACCESS_TOKEN` 与 CNB HTTPS credential helper；现有 Token 有效期、目标仓库写权限在实施时验证，不将 Token 写入 remote URL 或版本库。
+- 实施前明确首次全量备份的分支／标签范围及后续同步方式；GitHub fork 在 CNB 上的关联保留能力另行核查，不能将代码历史迁移等同于 fork 元数据迁移。
 
 ## 已解决
 
