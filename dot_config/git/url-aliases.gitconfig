@@ -1,0 +1,12 @@
+# Fixed platform aliases. Only work: changes with the active platform.
+[url "git@github.com:"]
+    insteadOf = github:
+
+[url "https://cnb.cool/"]
+    insteadOf = cnb:
+
+# GitHub mirrors on CNB; retain the original owner/repo path.
+# Move only work: to the GitHub block when switching the primary platform.
+[url "https://cnb.cool/mistcoversmyeys/github.com/"]
+    insteadOf = cnb-mirror:
+    insteadOf = work:
