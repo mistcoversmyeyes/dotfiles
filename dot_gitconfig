@@ -34,3 +34,6 @@
 	helper = "!f() { if [ \"$1\" != get ]; then exit 0; fi; if [ -z \"${CNB_ACCESS_TOKEN:-}\" ]; then echo \"CNB_ACCESS_TOKEN is not set\" >&2; printf \"quit=1\\n\"; exit 0; fi; printf \"password=%s\\n\" \"$CNB_ACCESS_TOKEN\"; }; f"
 [sequence]
 	editor = ~/.local/bin/git-vscode-editor
+
+[include]
+	path = ~/.config/git/url-aliases.gitconfig
