@@ -6,7 +6,7 @@
 
 | ID | 主题 | 范围 | 状态 |
 |----|------|------|------|
-| DEV-01 | VS Code 系统开发常用文件格式编辑体验优化 | 合并原“系统开发常用文件格式的编辑支持”和“Makefile 编辑体验”；关注补全、说明、定义跳转、符号搜索及 snippets，并考虑插件开销 | 待推进 |
+| DEV-01 | VS Code 系统开发常用文件格式编辑体验优化 | 合并原“系统开发常用文件格式的编辑支持”和“Makefile 编辑体验”；关注补全、说明、定义跳转、符号搜索及 snippets，并考虑插件开销 | Nix／CMake／DeviceTree／Kconfig 批次已验收并合入 dev；CUDA 基础编辑由用户确认完成；其他格式按需继续 |
 | DEV-02 | Neovim 系统开发常用文件格式编辑体验优化 | 新建独立主题，关注系统开发常用文件格式的编辑支持；覆盖范围与具体配置待讨论 | 待推进 |
 | DEV-03 | Agent runtime 配置与使用体验优化 | 首批考虑 Codex、Claude Code TUI；保留用户当前 CC Switch 管理优先级，后续明确与 chezmoi、独立 Skills 仓库的职责和配置写入边界；考虑配置复现、日常使用与开销优化，敏感值、认证及会话运行状态按仓库约束处理 | Backlog；用户暂不展开 |
 | DEV-04 | Git CLI 配置与交互体验优化 | 2026-10-11 用户提出 Git CLI 配置需要调整；首个场景是希望分离 HEAD 时，`git checkout HEAD` 未进入 detached HEAD 的操作痛点。后续核查原生命令语义及现有配置／alias，再确定配置或操作入口的改法，具体范围待讨论 | Backlog |
@@ -15,6 +15,12 @@
 | DEV-07 | 新 CLI 的 Zsh 补全一键接入 | 2026-10-27 用户提出：为新 CLI 提供一键添加 completions 到 Zsh 配置的入口，并纳入 chezmoi 管理，减少手工接线。后续核查现有补全目录与加载顺序，再讨论补全获取／生成、更新与生效方式，同时评估 Shell 启动开销；命令形式与具体方案尚未确定 | Backlog；本轮仅登记 |
 | DEV-08 | 跨机器命令行开发环境自动恢复 | 将 dotfiles 仓库发展为自包含、可迁移的命令行开发环境恢复入口：在全新 Windows／Linux 机器上，自动恢复所需软件依赖与配置，而不只同步 dotfiles。保留此前因 Windows 环境闭包过大而搁置的背景，具体平台分工和恢复范围待设计 | 重要长期目标；尚未排期，本轮仅登记 |
 | DEV-09 | VS Code 配置同步的账号独立替代方案 | 面向 GitHub 账号受限、公司机器可能无法登录 Microsoft 账号的情景，管理 Settings Sync 当前覆盖的九类内容，尽可能还原现有同步体验；覆盖能力、同步机制及与 chezmoi 的分工待核查 | 重要待办；本轮仅登记 |
+
+### DEV-01 已完成批次与整合记录（2026-11-05）
+
+- Nix、CMake、DeviceTree、Kconfig 已完成真实 Default／WSL 验收；规格和实施计划随 `feat/vscode-system-editing` 合入 `dev/systemetic-dev-tools-optimize`。见[规格](../specs/2026-10-17-vscode-system-formats-design.md)、[完成计划](completed/2026-10-17-vscode-system-formats.md)及[验收结果](../generated/vscode-devicetree-client-acceptance.md)。
+- CUDA 基础编辑插件由用户于 2026-10-27 确认已配置完成；本次合入只记录该确认，没有新增 CUDA 配置，也不处理工具链维护。GPU 调试与性能分析未纳入本轮实施范围。
+- 本次使用普通 merge 保留四个已发布功能提交，不重写共享历史、不推送、不执行 HOME apply。此前验收报告中的“尚未合入”保留为当时快照，当前整合状态以本条和 Git 历史为准；更广泛的格式覆盖仍可按实际需求继续。
 
 ### DEV-06 当前设计范围
 

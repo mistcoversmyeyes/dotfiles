@@ -52,3 +52,7 @@ scripts/                一次性仓库维护工具，不部署到 HOME
 Move the single `work:` mapping between the CNB mirror and GitHub blocks in the chezmoi source, then selectively apply the alias file. Current mirrors preserve the original owner/repo under `mistcoversmyeys/github.com/`; CNB native projects use the fixed `cnb:` prefix. Global configuration resolves addresses; per-repository push combinations are separate and deferred. No owner-specific or repository-local transition rules are retained.
 
 `scripts/cnb_snapshot_backup.py` is a one-shot migration utility with real-Git tests. `.chezmoiignore` excludes it and its dedicated test from HOME targets; private audit/config backups remain under the Git common directory, outside source-state.
+
+## VS Code 系统开发格式
+
+`dot_config/vscode-system-editing/` 保存固定后端声明、定点设置合并及项目示例；`dot_local/bin/executable_vscode-system-editing-setup` 是 WSL 显式入口。chezmoi 只部署这些文件，不在 apply／编辑器开窗时安装依赖或启动后端。install 安装公开固定包，configure 定点合并 WSL Remote Machine 设置，rollback 只恢复受管键。私有备份与运行状态留在本机，不进入 source。当前交付 Nix/CMake/Kconfig；设备树使用官方独立客户端，configure-devicetree 定点迁移语言关联/编辑选项，接受 C/C++/YAML 连带触发；设计见 [格式接入规格](docs/specs/2026-10-17-vscode-system-formats-design.md)。

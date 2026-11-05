@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+setup_dir="${XDG_CONFIG_HOME:-$HOME/.config}/vscode-system-editing"
+command -v node >/dev/null 2>&1 || { echo 'Node.js >=20 is required.' >&2; exit 1; }
+[[ -f "$setup_dir/setup.mjs" ]] || { echo "Setup script missing: $setup_dir/setup.mjs" >&2; exit 1; }
+exec node "$setup_dir/setup.mjs" "$@"
