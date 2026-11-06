@@ -5,3 +5,7 @@ docs/agents/**
 {{ if eq .chezmoi.os "windows" }}
 *
 {{ end }}
+
+# Archived Windows Herdr configuration is not a deployment target.
+.config/herdr-app
+.config/herdr-app/**
