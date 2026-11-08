@@ -1,0 +1,10 @@
+{
+  "version_exit": 0,
+  "version": "herdr-app 0.1.13",
+  "mod": "/tmp/herdr-editor-feasibility-jmn4q10k/editor-probe",
+  "isolated_app_home": "\\\\wsl.localhost\\Ubuntu\\tmp\\herdr-editor-feasibility-jmn4q10k\\app-home",
+  "check_exit": 0,
+  "stdout": "check passed: \\\\wsl.localhost\\Ubuntu\\tmp\\herdr-editor-feasibility-jmn4q10k\\editor-probe\n",
+  "stderr": "",
+  "scope": "headless component materialization and programmatic EditorState value/event subscription only; no real pane, keyboard or save test"
+}
