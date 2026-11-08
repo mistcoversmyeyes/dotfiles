@@ -32,3 +32,7 @@
 ## 后续消费
 
 本地工单规则供 `to-spec`、`to-tickets`、`triage`、`wayfinder` 等工程技能读取；领域文档规则供探索、评审和 domain-modeling 使用。后续可直接维护 `docs/agents/*.md`。
+
+## 合入前复核修正
+
+独立复核发现，原“未关闭、未领取且依赖已解决”的领取条件未区分地图决策子票与普通实施工单。已明确：普通实施工单执行前必须为 `ready-for-agent` 且依赖已解决；Wayfinding 仅选择所选地图明确链接的子票，以 `open` / `claimed` / `resolved` 表达生命周期，不要求 triage 就绪标签。共享目录中的历史债务和普通实施工单不会自动成为地图子票。

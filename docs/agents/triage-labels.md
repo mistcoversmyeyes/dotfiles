@@ -14,4 +14,6 @@
 
 五个 canonical role 保持上述映射。另用 `claimed` 表示执行中、`resolved` 表示对应工单的完成条件已满足；这两个值是生命周期状态。
 
+Wayfinding 决策子票采用 `open` / `claimed` / `resolved` 生命周期，归属所选地图并按 Type 派发；普通实施工单使用上述 triage 角色决定执行就绪状态。地图成员和领取规则见 [issue tracker](issue-tracker.md)。
+
 迁移时保留原有的关闭或废弃结论。规格的 Current / Deprecated 与工单的分诊、执行状态分别记录；规格仍有效不代表需要重新实施。

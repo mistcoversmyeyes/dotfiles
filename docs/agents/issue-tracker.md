@@ -21,12 +21,15 @@
 - “fetch the relevant ticket”：读取指定工单、依赖和讨论。
 - 已有规格是拆票依据时，工单引用该规格，正文保持一个维护位置。
 - 迁移历史遗留待办默认 `needs-triage`；只有重新确认范围、前提和验收条件后，才标记 `ready-for-agent`。
+- 普通实施工单供 Agent 执行前，必须为 `Status: ready-for-agent` 且所有依赖已 `resolved`；`needs-triage` 先分诊，`needs-info` 先补齐信息，`ready-for-human` 交由人工处理。
 
 ## Wayfinding
 
 - 探索地图：`.scratch/<effort>/map.md`，包含 Notes / Decisions-so-far / Fog。
 - 子票：`issues/<NN>-<slug>.md`；`Type:` 为 research / prototype / grilling / task。
-- 从未关闭、未领取、且所有依赖已 `resolved` 的工单中，按编号选择下一票。
+- Wayfinding 的 frontier 仅包含所选 `map.md` 明确链接的子票；读取该地图的成员关系，不扫描目录内全部工单。
+- 决策子票用 `Status: open` / `claimed` / `resolved` 表达生命周期；按类型派发，不要求 `ready-for-agent`。
+- 从该地图 `Status: open` 且所有依赖已 `resolved` 的子票中，按编号选择下一票。普通实施工单和历史债务票依照前节的分诊就绪条件执行，不因共享目录而成为地图子票。
 - 领取前保存 `Status: claimed`。
 - 解决后追加 `## Answer` 和证据，设为 `resolved`，并向地图的 Decisions-so-far 添加结论和链接。
 - 探索问题已解决只表示该问题有答案；实现验收按对应 task 的完成条件判断。
