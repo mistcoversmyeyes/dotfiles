@@ -1,6 +1,12 @@
 # 跨平台 Bash Dotfiles Implementation Plan
 
-> **已废弃（2026-07-23）：** Windows Git Bash 已从部署目标中移除。当前决策见 [Windows Git Bash 部署目标退役设计](../../specs/2026-07-23-retire-windows-git-bash-target-design.md)。
+Record status: Deprecated
+
+Source: `docs/exec-plans/completed/2026-07-21-cross-platform-bash-dotfiles.md` @ `0c34a1074464c44bb9951607456a83afa5078a19`
+
+> **历史执行记录：** 以下步骤、技能要求、命令及验证结果记录原工作流，不作为当前执行入口。旧路径与新位置的对应关系见 [迁移映射](../../matt-skills-setup/migration.md)。
+
+> **已废弃（2026-07-23）：** Windows Git Bash 已从部署目标中移除。当前决策见 [Windows Git Bash 部署目标退役设计](../../retire-windows-git-bash-target/spec.md)。
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

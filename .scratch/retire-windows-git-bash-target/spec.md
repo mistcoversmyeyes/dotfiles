@@ -1,5 +1,9 @@
 # Windows Git Bash 部署目标退役设计
 
+Spec status: Current
+
+Source: `docs/specs/2026-07-23-retire-windows-git-bash-target-design.md` @ `0c34a1074464c44bb9951607456a83afa5078a19`
+
 ## 背景
 
 本仓库曾尝试用同一份 Bash 配置覆盖 Linux/WSL 与 Windows Git Bash。实际使用表明，Git for Windows 的 MSYS 进程启动与文件系统访问成本会放大补全、语法高亮和 prompt 渲染延迟。即使设置专用低延迟分支，Windows 端仍需要持续维护平台判断与功能降级，不符合 Windows 低频使用场景的投入收益。
@@ -50,9 +54,9 @@
 
 以下文档在开头增加“已废弃”说明，并指向本设计：
 
-- `docs/specs/2026-07-20-cross-platform-bash-dotfiles-design.md`
-- `docs/specs/2026-07-22-git-bash-performance-profile-design.md`
-- `docs/exec-plans/completed/2026-07-21-cross-platform-bash-dotfiles.md`
+- `.scratch/cross-platform-bash-dotfiles/spec.md`
+- `.scratch/git-bash-performance-profile/spec.md`
+- `.scratch/cross-platform-bash-dotfiles/history/2026-07-21-cross-platform-bash-dotfiles.md`
 
 历史文档不删除，以保留方案演进与远端操作记录。
 

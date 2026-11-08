@@ -1,3 +1,7 @@
+# Repository-only skill configuration
+docs/agents
+docs/agents/**
+
 {{ if eq .chezmoi.os "windows" }}
 *
 {{ end }}

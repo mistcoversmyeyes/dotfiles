@@ -24,11 +24,15 @@ Git repository (chezmoi source)
 dot_* / private_dot_*   chezmoi source-state 文件与目录
 dot_config/             XDG 配置的 source-state
 dot_oh-my-zsh/          Oh My Zsh 自定义配置与 completion
-docs/                   设计、约束、执行计划、参考资料与生成报告
+.scratch/               版本化工作规格、工单、可选计划与历史证据
+docs/agents/            工单、triage 与领域文档消费规则
+docs/                   仓库约束、参考资料与生成报告
 .chezmoiignore          平台 target 边界
 .chezmoiexternal.toml.tmpl
                         非 Windows 平台的固定外部资源
 ```
+
+`.scratch/` 的隐藏目录由 chezmoi 自动忽略，`docs/agents/` 由 `.chezmoiignore` 显式排除；两者用于仓库协作，不进入 HOME target。工作入口见 [.scratch/index.md](.scratch/index.md)。
 
 ## Cross-Cutting Constraints
 

@@ -24,11 +24,14 @@
 
 - 变更部署边界、秘密管理方式或 source layout 时，同步更新对应 spec、ARCHITECTURE.md 与本文件。
 
-## Superpowers Artifact Paths
+## Workspace Artifact Paths
 
-- Design specs: `docs/specs/`（覆盖默认 `docs/superpowers/specs/`）
-- Active implementation plans: `docs/exec-plans/active/`（覆盖默认 `docs/superpowers/plans/`）
-- Completed plans: `docs/exec-plans/completed/`
+- 工作入口：[.scratch/index.md](.scratch/index.md)。
+- 规格：`.scratch/<feature>/spec.md`；工单：`.scratch/<feature>/issues/<NN>-<slug>.md`。
+- 可选执行计划：`.scratch/<feature>/plan.md`；历史计划与证据：`.scratch/<feature>/history/`。
+- 所有技能在本仓库使用以上工作文档路径；GLOSSARY 与 ADR 布局见 [domain rules](docs/agents/domain.md)。
+- `.scratch/` 为版本化仓库记录；其隐藏目录由 chezmoi 自动忽略，`docs/agents/` 在 `.chezmoiignore` 中显式排除。
+- 旧分支合入前先独立提交文档迁移，完成条件见 [分支规则](docs/constraints/BRANCHING.md)。
 
 ## Git Constraints
 

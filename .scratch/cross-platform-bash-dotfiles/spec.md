@@ -1,6 +1,10 @@
 # 跨平台 Bash Dotfiles 设计
 
-> **已废弃（2026-07-23）：** Windows Git Bash 已从部署目标中移除。当前决策见 [Windows Git Bash 部署目标退役设计](./2026-07-23-retire-windows-git-bash-target-design.md)。
+Spec status: Deprecated
+
+Source: `docs/specs/2026-07-20-cross-platform-bash-dotfiles-design.md` @ `0c34a1074464c44bb9951607456a83afa5078a19`
+
+> **已废弃（2026-07-23）：** Windows Git Bash 已从部署目标中移除。当前决策见 [Windows Git Bash 部署目标退役设计](../retire-windows-git-bash-target/spec.md)。
 
 日期：2026-07-20（2026-07-21 简化修订）
 
