@@ -1,5 +1,7 @@
 # Windows Herdr App 配置管理
 
+状态：Historical。本文保留旧分支已验收的 Windows 配置管理记录；现行部署边界以仓库约束为准，禁止 Windows apply。
+
 ## 已确认范围
 
 2026-11-07，用户先确认保留当前 Campbell 配色并纳入 chezmoi，随后确认收录已应用的设置、快捷键和自定义布局。当前先管理 Windows App，其他平台后续逐步开放。

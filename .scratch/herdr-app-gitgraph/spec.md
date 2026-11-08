@@ -1,26 +1,28 @@
-# Herdr 社区 GitGraph 适配规格
+# Herdr 社区 GitGraph 适配
 
-状态：Working，Agent 维护。交付项：H-02。用户要求按社区 mod 实际能力决定功能范围，不 review 规格文档；Agent 负责核实与维护。上游能力核实与本机运行验收分别记录。
+Spec status: Working
 
-## 问题与目标
+## Problem Statement
 
 用户主要通过 VS Code Git Graph 查看 Git 提交、分支和变化，希望在 Herdr 内完成这类查看工作。实际 Git 操作仍主要交给命令行或 Agent，避免为此重建一套完整 Git GUI。
 
-## 交付范围
+## Solution
 
 以社区 [rabeeh-ta/herdr-git-graph](https://github.com/rabeeh-ta/herdr-git-graph) mod 为基础，交付能在当前 Windows Herdr App / WSL 项目环境使用的 Git 查看入口及必要适配。一个执行 session、一个独立 topic branch 负责从兼容性验证到查看体验、配置收录和验收的完整交付。
 
-## 用户使用场景
+## User Stories
 
-1. 在 Herdr 内查看当前项目的提交和分支关系，减少为查看历史切换到 VS Code。
-2. 沿用社区 mod 已提供的查看交互，辅助与 Agent 讨论代码；详情和 diff 以固定版本实际能力为准，不额外预设功能开发。
-3. 在命令行或 Agent 改变仓库后，从 GitGraph 更新视图，看到新的仓库状态。
-4. 能明确知道当前图展示的是哪个项目和 machine，避免把 Windows 与 WSL 仓库混淆。
-5. 按需要将 GitGraph 放在工作区域，与已有终端或 Agent 配合；具体组合在兼容性验证后确定。
-6. 保持现有 Campbell 视觉基线，若上游存在硬编码颜色，再做必要适配。
-7. 换设备时能根据已收录配置、来源和固定版本重建扩展，而不依赖本机缓存。
+1. 作为 Git 查看者，我希望在 Herdr 内查看提交与分支关系，以减少切换到 VS Code。
+2. 作为与 Agent 协作的开发者，我希望使用社区 mod 已有的详情和文件变化查看能力，以讨论代码而不重新开发 Git GUI。
+3. 作为使用 CLI / Agent 操作 Git 的用户，我希望沿上游机制刷新视图，以看到新的仓库状态。
+4. 作为多 machine 用户，我希望核实当前图对应正确的项目和 machine，以避免混淆 Windows 与 WSL 仓库。
+5. 作为终端与 Agent 协作者，我希望将 GitGraph 放在适合任务的工作区域，以减少跨 App 切换；具体组合在兼容性验证后确定。
+6. 作为 Campbell 主题使用者，我希望优先沿用上游主题 token，以保持已有视觉基线且只做必要适配。
+7. 作为多设备配置维护者，我希望保存扩展来源和固定版本，以便重建而不依赖本机缓存。
 
-## 功能与约束
+## Implementation Decisions
+
+### Requirements
 
 | 编号 | 要求 | 决定状态 |
 |---|---|---|
@@ -33,9 +35,9 @@
 | G-F07 | 不替换现有整套按键配置；不因安装上游示例而覆盖主题、布局或原有快捷键。 | 既有配置保护约束 |
 | G-F08 | 管理实际需要的个人 mod 及可选自定义 layout，记录上游来源、固定 commit / release、许可、依赖和本地差异。 | Agent 负责交付维护 |
 
-## 固定上游基线与能力范围
+### Upstream baseline
 
-来源提交：2f4fe0fc22e7cc726f3c1a2a654887c96227c37b，源码版本 0.3.2。基线由本轮实际克隆和源码核对建立，不代表 GitHub release 版本核验，也不代表 Windows / WSL 已通过运行验收。详见[固定版本能力清单](../references/2026-11-08-herdr-gitgraph-upstream-capabilities.md)。
+来源提交：2f4fe0fc22e7cc726f3c1a2a654887c96227c37b，源码版本 0.3.2。基线由本轮实际克隆和源码核对建立，不代表 GitHub release 版本核验，也不代表 Windows / WSL 已通过运行验收。详见[固定版本能力清单](../../docs/references/2026-11-08-herdr-gitgraph-upstream-capabilities.md)。
 
 | 上游实际能力 | 本项处理 |
 |---|---|
@@ -50,7 +52,7 @@
 
 不要求用户批准上述功能菜单；这是上游事实清单与用户“复用、查看优先”目标的对应关系。优先确认基本接入，若其中存在影响主要查看路径的实际缺口，Agent 记录后决定最小修复或说明限制。
 
-## 实现决定与未决能力
+### Technical decisions
 
 - 执行时以已固定 commit 为来源，复核安装说明、许可、依赖与访问需求。若升级上游版本，记录新 commit 及能力差异，不静默改成浮动最新版本。
 - 网页读取失败后已通过 Git shallow clone 获取上游，完成源码能力清单。上游只声明测试 macOS Herdr 0.1.9–0.1.12，Windows / Linux 未测试；不能据源码核对宣称 Windows App / WSL 可用。
@@ -61,7 +63,7 @@
 - 上游现有 Git 写操作保留与否不是本项新增需求。验收查看功能使用可丢弃仓库，不在用户真实仓库调用写操作。确认读到正确 machine / repo 不等于新增专用身份栏；保留上游已有显示即可。
 - 切换状态、焦点和位置恢复没有已确认承诺，后续实际验证后再决定；若影响本项可用性，应在交付说明中形成明确结论。
 
-## 验证与验收
+## Testing Decisions
 
 主要验证边界为“当前 machine / folder → mod 内可见的正确 Git 信息”。检查对象是展示结果及实际项目身份，不以导入成功代替 UI 功能通过。
 
@@ -77,20 +79,24 @@
 
 GitGraph 的真实 GUI 验收覆盖机器 / 项目识别，以及固定上游版本中纳入交付的查看能力；图、详情和 diff 是否纳入，以源码能力表为准。已有能力不重写测试框架；如果本地适配增加路径转换或命令逻辑，则在该公开行为边界补有意义的回归测试。
 
-## 排除范围
+## Out of Scope
 
 完整 Git GUI 替代、PR / MR 服务接入、插件市场或通用插件管理器、独立 Editor、跨平台一次部署以及 Herdr App/Core 源码改造。非 Windows 平台差异可在后续通过 chezmoi 平台条件扩展，本项不提前部署。
 
-## 规格维护与执行入口
+## Further Notes
+
+### Workflow and prerequisites
 
 用户不 review 规格。Agent 自行核实社区实现并决定最小必要适配，不要求用户批准人为拟定的功能菜单；只有实际能力不能满足目标、必须扩大范围或存在个人体验取舍时，再向用户说明具体问题。
 
-执行入口：[H-02 工作包](../exec-plans/active/2026-11-08-herdr-h02-gitgraph.md)。
+执行入口：[H-02 工作包](issues/01-gitgraph.md)。
 
-## 来源
+当前部署前提统一见[项目规格](../herdr-app/spec.md#further-notes)；不得从需求规格推断 Windows apply 授权。
 
-- [需求及用户决定](2026-11-07-herdr-workflow-requirements.md)
-- [Windows 配置管理边界](2026-11-07-herdr-theme-windows-management.md)
+### Sources
+
+- [需求及用户决定](../herdr-app/spec.md)
+- [Windows 配置管理边界](../herdr-app/history/2026-11-07-herdr-theme-windows-management.md)
 - [社区 GitGraph 仓库](https://github.com/rabeeh-ta/herdr-git-graph)：复用来源。
-- [固定 commit 源码能力报告](../references/2026-11-08-herdr-gitgraph-upstream-capabilities.md)：含逐项 immutable GitHub 源码行号链接、依赖、许可与兼容性证据。
-- [交付 WBS](2026-11-08-herdr-delivery-wbs.md)
+- [固定 commit 源码能力报告](../../docs/references/2026-11-08-herdr-gitgraph-upstream-capabilities.md)：含逐项 immutable GitHub 源码行号链接、依赖、许可与兼容性证据。
+- [交付 WBS](../herdr-app/plan.md)

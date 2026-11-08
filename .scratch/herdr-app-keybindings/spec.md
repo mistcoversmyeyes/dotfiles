@@ -1,28 +1,30 @@
-# Herdr 快捷键与 layout 切换规格
+# Herdr 快捷键与 layout 切换
 
-状态：Working，Agent 维护。交付项：H-01。用户不 review 规格文档，由 Agent 自行检查一致性、可行性与范围；具体按键习惯仍按既有约定批量确认。尚未开始实施。
+Spec status: Working
 
-## 问题与目标
+## Problem Statement
 
 用户在 Windows Terminal 与 Windows Herdr App 之间切换，希望终端操作习惯尽量一致，同时保留 Herdr 原生功能。现有绑定需要批量整理，尤其是常用 layout 的快速切换，配置还需要便于手动维护。
 
-## 交付范围
+## Solution
 
 交付一份经用户审核的快捷键配置及对应绑定说明，优先利用现有命令。包含新增、调整、解绑和保持现状的动作，以及常用 layout 的指定切换。一个执行 session、一个独立 topic branch 交付此项；批量审核、修改和验证是该交付内部步骤。
 
 不把主题重设计、GitGraph 适配、独立 Editor 或 App/Core 源码修改并入本项。
 
-## 用户使用场景
+## User Stories
 
-1. 在 WT 与 Herdr 中执行同义终端操作时，尽量使用一致的按键。
-2. 使用 zsh 时，应用层新增绑定不抢占已知的 shell 快捷键，特别是 Alt+L。
-3. 保留仍有用的 Herdr 原生功能入口，例如 pane zoom、sidebar 和 picker。
-4. 用确定的入口切到常用 layout，无需盲目循环经过不相关布局。
-5. 一批审核完整的绑定变化，避免逐条反复确认。
-6. 手动编辑配置时，能查到动作、命令、作用范围和改动理由。
-7. 只调整本轮确认的绑定，保留未涉及的已接受配置。
+1. 作为同时使用 WT 与 Herdr 的用户，我希望同义终端操作尽量使用一致按键，以减少习惯冲突。
+2. 作为 zsh 用户，我希望应用层绑定保留 Alt+L 等 shell 操作，以继续使用已有交互功能。
+3. 作为 Herdr 用户，我希望保留 pane zoom、sidebar 和 picker 等入口，以继续使用原生能力。
+4. 作为多场景开发者，我希望直接切到常用 layout，以减少循环经过不相关布局的操作。
+5. 作为配置使用者，我希望一次审核一批绑定变化，以避免逐条反复确认。
+6. 作为手动维护配置的用户，我希望能查到动作、命令、作用范围与理由，以便审查和修改。
+7. 作为已有配置的使用者，我希望本轮仅调整确认的绑定，以保留已接受的操作习惯。
 
-## 功能与约束
+## Implementation Decisions
+
+### Requirements
 
 | 编号 | 要求 | 依据与决定状态 |
 |---|---|---|
@@ -35,7 +37,7 @@
 | K-F07 | 使用 App 支持的配置格式与命令，不为快捷键修改终端启动方式或布局结构。 | 本项实现边界 |
 | K-F08 | 已审核配置继续由 Windows chezmoi 管理；不引入运行时状态，也不改变 Linux / WSL 的部署排除。 | 既有管理约束 |
 
-## 实现决定与待决事项
+### Technical decisions
 
 - 修改对象是用户快捷键配置及对应维护说明；依赖现有 Herdr 命令接口，不新建快捷键框架。
 - 安装版指南已确认 layout.switch 可按 name 指定布局；具名参数可使用绑定对象表达。具体写法在执行时对照安装版接口核实。
@@ -44,7 +46,7 @@
 - 状态保留、焦点和滚动位置尚未决定，不作为本项默认恢复承诺。若实际切换出现丢失运行现场等行为，先记录并明确该项是否可接受，再决定是否需要另立源码工作，不擅自扩展本项。
 - 尚未创建的 Git layout 不作为本项完成的前置条件；先使用已存在、用户确认的布局验证具名切换。GitGraph 项在交付后再决定是否需要增加专属直达键。
 
-## 验证与验收
+## Testing Decisions
 
 验证边界为“配置被 App 接受 → 按键触发目标动作”，以及“chezmoi source → Windows 目标文件”。配置解析不能代替真人按键验收。
 
@@ -59,19 +61,23 @@
 
 纯声明式绑定不编写镜像配置的单元测试；如果核实必须增加代码，先重新界定该项范围和有意义的测试接口。应用真实配置和真人按键的验证步骤，在执行方案中明确目标及授权，不对用户界面伪造输入。
 
-## 排除范围
+## Out of Scope
 
 新增四向分屏、App/Core 开发、窗口或终端生命周期改造、Editor、自动多平台部署，以及主题重新设计。不把本轮配置规格视为推送、合并或创建其他平台环境的授权。
 
-## 规格维护与执行入口
+## Further Notes
+
+### Workflow and prerequisites
 
 2026-11-08 用户明确表示不 review 规格。本文不是等待用户逐份批准的文档；Agent 负责补齐技术事实、维护验收条件，只向用户询问真实的个人偏好或取舍。不把这一决定解释为所有候选按键都已被接受。
 
-执行入口：[H-01 工作包](../exec-plans/active/2026-11-08-herdr-h01-keybindings.md)。
+执行入口：[H-01 工作包](issues/01-keybindings.md)。
 
-## 来源
+当前部署前提统一见[项目规格](../herdr-app/spec.md#further-notes)；不得从需求规格推断 Windows apply 授权。
 
-- [需求及用户决定](2026-11-07-herdr-workflow-requirements.md)
-- [Windows 配置管理边界](2026-11-07-herdr-theme-windows-management.md)
+### Sources
+
+- [需求及用户决定](../herdr-app/spec.md)
+- [Windows 配置管理边界](../herdr-app/history/2026-11-07-herdr-theme-windows-management.md)
 - 安装版 Herdr App 指南的 Layouts、Keys 与 Commands 章节；本文记录接口能力，不代表按键实机验收已完成。
-- [交付 WBS](2026-11-08-herdr-delivery-wbs.md)
+- [交付 WBS](../herdr-app/plan.md)
