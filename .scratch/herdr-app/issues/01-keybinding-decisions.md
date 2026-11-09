@@ -1,7 +1,7 @@
 # 确定常用布局入口与完整快捷键方案
 
 Type: grilling
-Status: open
+Status: claimed
 Blocked by: None
 
 ## Question
@@ -21,3 +21,5 @@ Blocked by: None
 ## Comments
 
 - 2026-11-09：随串行决策地图创建，尚未领取或解决；没有修改实际配置。
+
+- 2026-11-09：当前协调会话领取本票，开始核对最新环境并组织批量绑定讨论；尚未确定候选键或修改正式配置。
