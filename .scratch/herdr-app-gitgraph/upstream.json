@@ -1,0 +1,128 @@
+{
+  "repository": "https://github.com/rabeeh-ta/herdr-git-graph",
+  "commit": "2f4fe0fc22e7cc726f3c1a2a654887c96227c37b",
+  "source_version": "0.3.2",
+  "license": "MIT; icons ISC (Lucide)",
+  "local_changes": [
+    {
+      "files": [
+        "git.js",
+        "graph.js"
+      ],
+      "reason": "Preserve literal committed and tracked paths/statistics using NUL framing; fixes quoted Unicode/tab/newline paths opening an empty diff.",
+      "patch": ".scratch/herdr-app-gitgraph/patches/0001-preserve-literal-git-paths.patch",
+      "test": "tests/herdr-gitgraph-paths.test.mjs"
+    },
+    {
+      "files": [
+        "graph.js"
+      ],
+      "reason": "Allow the graph content to select an independent palette via props.theme, leaving terminal/layout colors untouched. Missing or absent theme falls back to the current layout palette.",
+      "patch": ".scratch/herdr-app-gitgraph/patches/0002-graph-theme-prop.patch",
+      "verification": "Native Herdr check and real window screenshot with independently colored graph and terminal."
+    },
+    {
+      "files": [
+        "main.js",
+        "mod.json"
+      ],
+      "reason": "Opt the graph into Herdr directional pane navigation and hand focus commands to its existing focus handle. Overlay roles keep their own focus behavior.",
+      "verification": "Herdr native check; targeted chezmoi verify; live pane.go left/up/down/right and screenshots. Physical Alt-arrow keys await user confirmation.",
+      "record": ".scratch/herdr-app-gitgraph/history/2026-11-12-pane-navigation.md"
+    },
+    {
+      "files": [
+        "graph.js"
+      ],
+      "reason": "Read-only keyboard browsing: commit cursor, file selection, diff scrolling, visible focus/selection, and layered Escape return. Preserve modified shortcuts for the host.",
+      "test": "tests/herdr-gitgraph-keyboard.test.mjs",
+      "record": ".scratch/herdr-app-gitgraph/history/2026-11-12-keyboard-browsing.md"
+    },
+    {
+      "files": [
+        "graph.js"
+      ],
+      "reason": "Use native GPUI focus state styling for the border instead of sampling is_focused during JS render; prevents stale accent border after leaving the graph.",
+      "verification": "Same three real command/screenshot focus cycles before and after: left-edge accent pixels after exit 3696 -> 0 in all cycles.",
+      "record": ".scratch/herdr-app-gitgraph/history/2026-11-12-focus-border.md"
+    }
+  ],
+  "hash_normalization": "Replace CRLF with LF before SHA-256 (text checkout portability)",
+  "sha256_lf": {
+    "LICENSE": "8220c0f32f0d9d4ebfb1d2a12734e26bbdf1a3d2127e103b041dfefd9a4628cf",
+    "act.js": "43d8dc41d6e25201299b65d545e207e9ab7be24d88f25595cf77591066cc5f84",
+    "dialog.js": "1722bbe127560e51102297897dbbc8297817ab044cb287e0f5d7dbdaa812d2f6",
+    "execute.js": "073819119b037022aba2c93891edc216209a011679dca2655d6ecbc5f0f0b4e9",
+    "git.js": "c95227ff965c37cb913024b3428ca3983dbd3f7bb00cf2effa94e9aa381b5f03",
+    "graph.js": "1ab3b59ccb10a70021321542da2002969e189c15056f58ca06afef73abacb9a0",
+    "icons/LICENSE-lucide.txt": "25869d4cb36de0814aa5cf775f5312f6ce8e3749d9c381b18de2e86858c33e09",
+    "icons/back.svg": "dc7c29df20e2deb2e6da89f0baa12ccfa048e3e8119a5f55aa35621bfc65aa44",
+    "icons/branch.svg": "ab2b756edd3e1f12b4ef83a5fd635f84e1de89d830520fb00c4288ca24b0255d",
+    "icons/check.svg": "b530d60d6c39c3ff4aa172743239767ced4b2f1ebf3309c06dc15335a64076cc",
+    "icons/cherry.svg": "689b82f1706a6cdfe7d355338365380ca0d05a134ae8bc0199b8eedff26b7f41",
+    "icons/cloud.svg": "374b9a9a69c1ebf3fa5d115ae56cee812367a75e87cbfb0f1163edb99324940f",
+    "icons/commit.svg": "d2db5a02b5e86b2a973b555151aaa12981bfe9fc9158b63b8a8b6ae08e9bb38f",
+    "icons/copy.svg": "a843b3977ad6be55232c4cc4fa618f26c3d25f6901fdf2a5d1bde008583d9a27",
+    "icons/fetch.svg": "58e4dfb3b5f8c5433cb6ed6a8f0a550d59166f45258d246306a739dedce80a23",
+    "icons/folder.svg": "1ad63c84bf9288bcba5724ee8a626aecd44ff972778d7663a3852076fadc7909",
+    "icons/graph.svg": "eb133cb50fad44be960eb83b07ab22ed52c8be9307b753738b22c4e5d8369e83",
+    "icons/merge.svg": "f8e4a1fe342b35a1f95e24919e813a7f99d9884ce6b1bc231dba3c2c1100086b",
+    "icons/plus.svg": "2b9a2e22b4c367eea96a8757ac9a358e59a5b05a435c0e12a30b27ae77ba26b4",
+    "icons/push.svg": "d394b6a5b8e2fd10ea403e4cf153b8126d9c241ebf4bf292f62c60efcd61d83a",
+    "icons/rebase.svg": "ed1335306841d50a2725fdfb399c3d50b71e152652ff00f706a3bd2e79822241",
+    "icons/refresh.svg": "432be206c20a5e00e9b2279d19e276926d1216228492a381f6c76353a21071cd",
+    "icons/rename.svg": "439e5772e3b585d45639678409226c580e633160d661be6a9e7a65f8122520bf",
+    "icons/reset.svg": "e774de36a2ad7603dbad24eff55eeb063242091cfd5b97ab52f4272900044333",
+    "icons/revert.svg": "1f35d5b8d4fb27a2c524097e46d38790db87732af6e59d3d638d86a812520885",
+    "icons/settings.svg": "624d32fbe7eb22912893c520cebddeb7f7e864e1f233001e79f7d4069b489222",
+    "icons/stash.svg": "2f3687c71668b8db5975d1efec56a83af75711bc77fe7743de32ceb9a66077fe",
+    "icons/tag.svg": "c14e922d8fe26974a8a74b181c8eeba0ed76658771a88a74da7451a2d03229b8",
+    "icons/trash.svg": "66e0cd0adc2f7ed95886bb37c4490a7c8b93a8ec2f965d4fe8180138363e8893",
+    "lanes.js": "998b1afc7fda86a83875bcb21fccac8f5b57aef8cd8fc4a9856afe1f56b05abe",
+    "main.js": "6bb41b46cb8e6f76c5ea99c313a11aa4778655db79c899daa50cf783ce68643a",
+    "menu.js": "59acdee7d2c5957c8fa07c62d9e45274305b93f49279401f3ed211faefcddddf",
+    "mod.json": "8ded8a3a0cff0e5348d95b12d363fdbdfea201dd66f37107c289852048f9191d",
+    "repos.js": "617c0b0b835927350b39ca1ad3d80a8821ac07e7ddc5b7ce0901ccfd91ff2571",
+    "settings.js": "c35baf4f93f1c669667521fdcf7d912a89c6eac7b71c8a87649f1292508a45e8",
+    "update.js": "533a4935063f6285227db16ccadc7fb639b792f8ad86d7af853b2b1e5dc6017b"
+  },
+  "upstream_sha256_lf": {
+    "LICENSE": "8220c0f32f0d9d4ebfb1d2a12734e26bbdf1a3d2127e103b041dfefd9a4628cf",
+    "act.js": "43d8dc41d6e25201299b65d545e207e9ab7be24d88f25595cf77591066cc5f84",
+    "dialog.js": "1722bbe127560e51102297897dbbc8297817ab044cb287e0f5d7dbdaa812d2f6",
+    "execute.js": "073819119b037022aba2c93891edc216209a011679dca2655d6ecbc5f0f0b4e9",
+    "git.js": "6358bce970cc57df01f497998155b5072527caa9ef55d159882dc695e3930b84",
+    "graph.js": "63dbd182b5339e65f73a8a23eeab67b93230293df2e6f5527a1a9675ef4bbc03",
+    "icons/LICENSE-lucide.txt": "25869d4cb36de0814aa5cf775f5312f6ce8e3749d9c381b18de2e86858c33e09",
+    "icons/back.svg": "dc7c29df20e2deb2e6da89f0baa12ccfa048e3e8119a5f55aa35621bfc65aa44",
+    "icons/branch.svg": "ab2b756edd3e1f12b4ef83a5fd635f84e1de89d830520fb00c4288ca24b0255d",
+    "icons/check.svg": "b530d60d6c39c3ff4aa172743239767ced4b2f1ebf3309c06dc15335a64076cc",
+    "icons/cherry.svg": "689b82f1706a6cdfe7d355338365380ca0d05a134ae8bc0199b8eedff26b7f41",
+    "icons/cloud.svg": "374b9a9a69c1ebf3fa5d115ae56cee812367a75e87cbfb0f1163edb99324940f",
+    "icons/commit.svg": "d2db5a02b5e86b2a973b555151aaa12981bfe9fc9158b63b8a8b6ae08e9bb38f",
+    "icons/copy.svg": "a843b3977ad6be55232c4cc4fa618f26c3d25f6901fdf2a5d1bde008583d9a27",
+    "icons/fetch.svg": "58e4dfb3b5f8c5433cb6ed6a8f0a550d59166f45258d246306a739dedce80a23",
+    "icons/folder.svg": "1ad63c84bf9288bcba5724ee8a626aecd44ff972778d7663a3852076fadc7909",
+    "icons/graph.svg": "eb133cb50fad44be960eb83b07ab22ed52c8be9307b753738b22c4e5d8369e83",
+    "icons/merge.svg": "f8e4a1fe342b35a1f95e24919e813a7f99d9884ce6b1bc231dba3c2c1100086b",
+    "icons/plus.svg": "2b9a2e22b4c367eea96a8757ac9a358e59a5b05a435c0e12a30b27ae77ba26b4",
+    "icons/push.svg": "d394b6a5b8e2fd10ea403e4cf153b8126d9c241ebf4bf292f62c60efcd61d83a",
+    "icons/rebase.svg": "ed1335306841d50a2725fdfb399c3d50b71e152652ff00f706a3bd2e79822241",
+    "icons/refresh.svg": "432be206c20a5e00e9b2279d19e276926d1216228492a381f6c76353a21071cd",
+    "icons/rename.svg": "439e5772e3b585d45639678409226c580e633160d661be6a9e7a65f8122520bf",
+    "icons/reset.svg": "e774de36a2ad7603dbad24eff55eeb063242091cfd5b97ab52f4272900044333",
+    "icons/revert.svg": "1f35d5b8d4fb27a2c524097e46d38790db87732af6e59d3d638d86a812520885",
+    "icons/settings.svg": "624d32fbe7eb22912893c520cebddeb7f7e864e1f233001e79f7d4069b489222",
+    "icons/stash.svg": "2f3687c71668b8db5975d1efec56a83af75711bc77fe7743de32ceb9a66077fe",
+    "icons/tag.svg": "c14e922d8fe26974a8a74b181c8eeba0ed76658771a88a74da7451a2d03229b8",
+    "icons/trash.svg": "66e0cd0adc2f7ed95886bb37c4490a7c8b93a8ec2f965d4fe8180138363e8893",
+    "lanes.js": "998b1afc7fda86a83875bcb21fccac8f5b57aef8cd8fc4a9856afe1f56b05abe",
+    "main.js": "ded8eeb2eaa649a7f4d5caedd4e188cf3fa595b9dea42fde810d6e2f48e129d0",
+    "menu.js": "59acdee7d2c5957c8fa07c62d9e45274305b93f49279401f3ed211faefcddddf",
+    "mod.json": "e8e0a91d23a0addf19f9f4dab48f597f252a1d44e5063e4d6ae884a88cbf735d",
+    "repos.js": "617c0b0b835927350b39ca1ad3d80a8821ac07e7ddc5b7ce0901ccfd91ff2571",
+    "settings.js": "c35baf4f93f1c669667521fdcf7d912a89c6eac7b71c8a87649f1292508a45e8",
+    "update.js": "533a4935063f6285227db16ccadc7fb639b792f8ad86d7af853b2b1e5dc6017b"
+  },
+  "maintenance_mode": "Personal derivative; managed mod source and Git history are authoritative. Upstream upgrades are optional and reviewed; historical patches are references, not the required development workflow."
+}

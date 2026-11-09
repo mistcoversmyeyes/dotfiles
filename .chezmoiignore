@@ -7,3 +7,7 @@ docs/agents/**
 .config/herdr-app
 .config/herdr-app/**
 {{ end }}
+
+# Repository-only GitGraph regression (imports chezmoi source paths)
+tests/herdr-gitgraph-paths.test.mjs
+tests/herdr-gitgraph-keyboard.test.mjs

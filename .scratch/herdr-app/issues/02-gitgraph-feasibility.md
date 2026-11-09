@@ -1,7 +1,7 @@
 # 确认 GitGraph 在 Windows App / WSL 中的最小接入路径
 
 Type: prototype
-Status: open
+Status: resolved
 Blocked by: 01-keybinding-decisions.md
 
 ## Question
@@ -25,3 +25,13 @@ Blocked by: 01-keybinding-decisions.md
 ## Comments
 
 - 2026-11-09：随串行决策地图创建，等待快捷键方案理清；尚未进行原型或运行验收。
+
+- 2026-11-09：用户显式调用 implement gitgraph，转入完整实施；本决策问题复用实施中的实机证据回答，未另开独立 prototype session。
+
+## Answer
+
+可行。固定上游的基本图无需修改 mod 代码，即能在 Windows App 通过 desktop-home-wsl 读取 WSL 测试仓库；真实提交图、local/remote/tag/HEAD refs、中文标题、未提交计数与 Git 输出一致，CLI 新提交经远端轮询自动出现。没有传 props.folder。证据见 [实施记录](../../herdr-app-gitgraph/history/2026-11-09-implementation.md)。
+
+最小入口已实现为 git-campbell 个人布局：左图右 active tab，保留现有主题 / keys / 运行终端；无需 App/Core 改造。图 block 不能用 pane.zoom 最大化；用户可继续试用布局、再决定比例与直达键。详情 / diff / 筛选 / 分页交互仍待验收，未跟踪内容预览疑点和 Windows 本地 Manygit 限制见实施记录。这里只回答基本接入可行，不表示实施票的全部 G-A01 至 G-A07 已通过。
+
+后续完整实施评审发现已提交中文文件 diff 路径缺陷，已补最小 NUL 分隔修复和回归；该补丁不改变上述基本连接可行性结论，完整 UI 验收仍按实施票记录。

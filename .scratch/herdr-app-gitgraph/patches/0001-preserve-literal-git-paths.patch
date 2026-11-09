@@ -1,0 +1,39 @@
+--- a/mods/git-graph/git.js
++++ b/mods/git-graph/git.js
+@@ -385,15 +385,18 @@
+   const base = range ? ["diff", "--no-renames", "--no-ext-diff", ...range] : ["diff-tree", "--root", "--no-commit-id", "-r", "--no-renames", commit.hash];
+-  return { status: [...base, "--name-status"], numstat: [...base, "--numstat"] };
+-}
+-
++  return { status: [...base, "--name-status", "-z"], numstat: [...base, "--numstat", "-z"] };
++}
++
++// NUL framing preserves Git's literal paths, including Unicode, tabs and newlines.
+ export function joinFiles(statusText, numstatText) {
+   const stats = new Map();
+-  for (const line of numstatText.split("\n").filter(Boolean)) {
+-    const [a, d, ...path] = line.split("\t");
++  for (const record of numstatText.split("\0").filter(Boolean)) {
++    const [a, d, ...path] = record.split("\t");
+     stats.set(path.join("\t"), { add: Number(a) || 0, del: Number(d) || 0, binary: a === "-" });
+   }
+-  return statusText.split("\n").filter(Boolean).map((line) => {
+-    const [s, ...path] = line.split("\t"), p = path.join("\t");
+-    return { path: p, status: s[0], ...(stats.get(p) ?? { add: 0, del: 0 }) };
+-  });
++  const fields = statusText.split("\0"), files = [];
++  for (let i = 0; i + 1 < fields.length; i += 2) {
++    const status = fields[i], path = fields[i + 1];
++    files.push({ path, status: status[0], ...(stats.get(path) ?? { add: 0, del: 0 }) });
++  }
++  return files;
+ }
+--- a/mods/git-graph/graph.js
++++ b/mods/git-graph/graph.js
+@@ -511,4 +511,4 @@
+         if (commit.uncommitted) {
+-          const numstat = this.head ? await git(["diff", "--no-renames", "--no-ext-diff", "--numstat", "HEAD"]) : { stdout: "" };
+-          const stats = joinFiles(this.files.map((f) => `${f.status}\t${f.path}`).join("\n"), numstat.stdout);
++          const numstat = this.head ? await git(["diff", "--no-renames", "--no-ext-diff", "--numstat", "-z", "HEAD"]) : { stdout: "" };
++          const stats = joinFiles(this.files.map((f) => `${f.status}\0${f.path}\0`).join(""), numstat.stdout);
+           details = { files: stats.slice(0, 500), more: Math.max(0, stats.length - 500) };

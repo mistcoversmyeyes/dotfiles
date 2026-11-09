@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
+  <rect width="640" height="400" rx="12" fill="#0c0c0c"/>
+  <g fill="#242424"><rect x="8" y="8" width="106" height="384" rx="6"/><rect x="122" y="8" width="510" height="32" rx="6"/></g>
+  <g fill="#1f1f1f" stroke="#2b2b2b"><rect x="122" y="48" width="304" height="314" rx="6"/><rect x="434" y="48" width="198" height="314" rx="6" fill="#0c0c0c"/></g>
+  <g fill="#ccc" font-family="sans-serif" font-size="14"><text x="22" y="32">Spaces</text><text x="136" y="30">Git work</text><text x="136" y="72">Git Graph</text><text x="448" y="72">Terminal / Agent</text></g>
+  <path d="M150 100v220m0-170c0 35 30 20 30 55v65" stroke="#2472c8" stroke-width="3" fill="none"/>
+  <g fill="#0dbc79"><circle cx="150" cy="100" r="5"/><circle cx="150" cy="150" r="5"/><circle cx="180" cy="230" r="5"/><circle cx="150" cy="290" r="5"/></g>
+  <g stroke="#868686" stroke-width="5"><path d="M200 100h180m-180 50h145m-145 80h170m-170 60h140"/><path d="M450 102h130m-130 24h95"/></g>
+</svg>

@@ -8,7 +8,7 @@ Spec status: Working
 
 ## Solution
 
-以社区 [rabeeh-ta/herdr-git-graph](https://github.com/rabeeh-ta/herdr-git-graph) mod 为基础，交付能在当前 Windows Herdr App / WSL 项目环境使用的 Git 查看入口及必要适配。一个执行 session、一个独立 topic branch 负责从兼容性验证到查看体验、配置收录和验收的完整交付。
+以社区 [rabeeh-ta/herdr-git-graph](https://github.com/rabeeh-ta/herdr-git-graph) mod 为基础，交付能在当前 Windows Herdr App / WSL 项目环境使用的 Git 查看入口及必要适配。一个执行 session、一个独立 topic branch 负责从兼容性验证到查看体验、配置收录和验收的完整交付。用户于 2026-11-12 确认后续按个人定制版本二开，以当前仓库源码为准；保留上游来源和许可，升级可选，不要求将开发限制为最小补丁。
 
 ## User Stories
 
@@ -17,7 +17,7 @@ Spec status: Working
 3. 作为使用 CLI / Agent 操作 Git 的用户，我希望沿上游机制刷新视图，以看到新的仓库状态。
 4. 作为多 machine 用户，我希望核实当前图对应正确的项目和 machine，以避免混淆 Windows 与 WSL 仓库。
 5. 作为终端与 Agent 协作者，我希望将 GitGraph 放在适合任务的工作区域，以减少跨 App 切换；具体组合在兼容性验证后确定。
-6. 作为 Campbell 主题使用者，我希望优先沿用上游主题 token，以保持已有视觉基线且只做必要适配。
+6. 作为按工作视图选择配色的用户，我希望 GitGraph 图 / 列表 / 详情独立使用 Dark Modern，终端与侧栏继续使用 Campbell，以适应不同阅读需求。
 7. 作为多设备配置维护者，我希望保存扩展来源和固定版本，以便重建而不依赖本机缓存。
 
 ## Implementation Decisions
@@ -57,9 +57,9 @@ Spec status: Working
 - 执行时以已固定 commit 为来源，复核安装说明、许可、依赖与访问需求。若升级上游版本，记录新 commit 及能力差异，不静默改成浮动最新版本。
 - 网页读取失败后已通过 Git shallow clone 获取上游，完成源码能力清单。上游只声明测试 macOS Herdr 0.1.9–0.1.12，Windows / Linux 未测试；不能据源码核对宣称 Windows App / WSL 可用。
 - 先验证现有 mod 在 Windows App / WSL 工作区的加载、路径与 Git 执行，再选择最小入口或适配。固定 props.folder 在本版本强制 on:null；远端路由应先使用上游自动跟随 active space.machine 的方式验证，不把 WSL 路径直接当 Windows 本地目录。未证明缺口前不修改 Herdr App/Core。
-- 常见的左 shell / 右 Agent 不构成 Git 区域固定左右位置的限制；不预设必须永久占据第三栏或新建一个 layout。上游已有 theme() 语义颜色和 ANSI lanes，先观察 Campbell 下的现有效果，不提前重写色表。
+- 常见的左 shell / 右 Agent 不构成 Git 区域固定左右位置的限制；不预设必须永久占据第三栏或新建一个 layout。上游已有 theme() 语义颜色和 ANSI lanes。用户于 2026-11-12 试用全布局 Dark Modern 后认为太灰，改为 GitGraph 独立 Dark Modern，终端与侧栏保持 Campbell。以最小 `content.props.theme` 适配选择图的调色板，不移植 VS Code 插件 CSS 或重写标签样式。
 - 若兼容性或能力缺口超过一个可交付项能承担的适配范围，保留证据，更新规格并另拆任务；不能只凭 headless check 宣称功能可用。
-- 新增 mods / layout 的 chezmoi 管理范围必须逐项枚举，并同步相应白名单和管理文档；不扩大为递归收录整个 App home。
+- 新增 mods / layout 的 chezmoi 管理范围必须逐项枚举，并同步管理文档；不扩大为递归收录整个 App home。
 - 上游现有 Git 写操作保留与否不是本项新增需求。验收查看功能使用可丢弃仓库，不在用户真实仓库调用写操作。确认读到正确 machine / repo 不等于新增专用身份栏；保留上游已有显示即可。
 - 切换状态、焦点和位置恢复没有已确认承诺，后续实际验证后再决定；若影响本项可用性，应在交付说明中形成明确结论。
 
@@ -73,7 +73,7 @@ Spec status: Working
 | G-A02 | 在与用户使用方式一致的 WSL machine 中，能识别测试仓库并正确显示提交和分支关系。 | 在可丢弃仓库创建已知分支 / 提交，核对展示与 git 输出 |
 | G-A03 | 固定上游版本的实际查看能力表与交付范围一致，纳入范围的能力在目标环境可用；不存在的上游功能未被虚构为本地承诺。 | Agent 对照源码能力表选择已知提交 / 文件，核对 UI 与 git；中文或含空格路径按环境覆盖 |
 | G-A04 | CLI 改变测试仓库后，使用规定刷新方式能得到新结果。 | 通过 CLI 创建测试提交并刷新，不依赖 mod 写操作 |
-| G-A05 | 最终入口可重开，Campbell 配色和已有配置未被意外覆盖；布局和焦点相关限制记录清楚。 | 实际 UI 查看、配置差异及恢复验证 |
+| G-A05 | 最终入口可重开，GitGraph 与终端使用已确认的独立配色，其他布局 Campbell 配色和已有配置未被意外覆盖；布局和焦点相关限制记录清楚。 | 实际 UI 查看、配置差异及恢复验证 |
 | G-A06 | 新增管理目标逐项列出，Windows 渲染及 verify 通过；缓存、App 状态、认证和上游内置文件未被收录。 | managed 清单、diff / verify 与 Git diff 审核 |
 | G-A07 | 本地定制有来源对照，提供更新与卸载步骤；不把尚未验证能力标成完成。 | 审查维护说明和测试记录 |
 
@@ -100,3 +100,11 @@ Windows apply 已按用户决定开放，当前部署边界统一见[项目规�
 - [社区 GitGraph 仓库](https://github.com/rabeeh-ta/herdr-git-graph)：复用来源。
 - [固定 commit 源码能力报告](../../docs/references/2026-11-08-herdr-gitgraph-upstream-capabilities.md)：含逐项 immutable GitHub 源码行号链接、依赖、许可与兼容性证据。
 - [交付 WBS](../herdr-app/plan.md)
+
+实施中的必要适配：上游已提交文件列表使用非 NUL 输出，中文 / 控制字符路径会被 Git 转义，导致 diff 查询空白。实际复现后仅修改 git.js / graph.js 的记录分隔方式；补丁、回归与准确验收状态见 [实施记录](history/2026-11-09-implementation.md)。
+
+2026-11-12 用户确认的主题增量及验证见 [Dark Modern 记录](history/2026-11-12-dark-modern.md)，Microsoft 固定来源见 [主题来源](dark-modern-source.json)。这不替代原 G-A03 的详情 / diff 等交互验收。
+
+2026-11-12 用户批准沿用 Alt＋方向键在图与相邻终端之间切换焦点；不另加绑定，不改变普通方向键或 Escape 的现有行为。通过 mod focusable / nextCommand 接入宿主导航，见 [导航记录](history/2026-11-12-pane-navigation.md)。
+
+用户随后确认焦点应支持实际键盘浏览：提交用 ↑↓ 选择、Enter 进入文件 / diff、Esc 逐层返回。新增高亮和滚动跟随，保留 Alt 等宿主组合键。只覆盖当前单仓库查看路径，Manygit 列表 / 分支选择器及 Git 写操作不扩展。见 [键盘浏览记录](history/2026-11-12-keyboard-browsing.md)。

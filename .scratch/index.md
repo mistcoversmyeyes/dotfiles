@@ -8,10 +8,10 @@
 |---|---|---|---|
 | Herdr App 工作流 | Working | [spec](herdr-app/spec.md) | [决策地图](herdr-app/map.md)、[WBS](herdr-app/plan.md)、[接入迁移记录](herdr-app/history/2026-11-08-main-migration.md)、[Matt 格式迁移](herdr-app/history/2026-11-09-matt-format-migration.md)、[旧 Windows 管理记录](herdr-app/history/2026-11-07-herdr-theme-windows-management.md) |
 | Herdr 快捷键与 layout 切换 | Working | [spec](herdr-app-keybindings/spec.md) | 本轮保持现状；原改键取消，布局直达暂缓 |
-| Herdr 社区 GitGraph 适配 | Working | [spec](herdr-app-gitgraph/spec.md) | 可领取，见 H-02 工单 |
+| Herdr 社区 GitGraph 适配 | Working | [spec](herdr-app-gitgraph/spec.md) | 已实现并部署；真实交互待验收，见 H-02 工单 |
 | Matt skills 文档迁移 | Current | [spec](matt-skills-setup/spec.md) | [迁移映射](matt-skills-setup/migration.md)、[执行清单](matt-skills-setup/plan.md) |
 | Herdr WezTerm CLI launcher | Current | [spec](herdr-wezterm-cli-launcher/spec.md) | [历史执行记录](herdr-wezterm-cli-launcher/history/2026-08-17-herdr-wezterm-cli-launcher.md) |
-| Windows apply | Current | [spec](windows-apply/spec.md) | 已开放部署能力；本次未执行 apply |
+| Windows apply | Current | [spec](windows-apply/spec.md) | 已开放部署能力；GitGraph 按目标逐项部署 |
 | Windows Git Bash 部署目标退役 | Partially superseded | [spec](retire-windows-git-bash-target/spec.md) | 退役前记录见下两项 |
 | 跨平台 Bash dotfiles | Deprecated | [spec](cross-platform-bash-dotfiles/spec.md) | [已废弃执行记录](cross-platform-bash-dotfiles/history/2026-07-21-cross-platform-bash-dotfiles.md) |
 | Git Bash 性能分支 | Deprecated | [spec](git-bash-performance-profile/spec.md) | 规格内保留原测量记录 |
