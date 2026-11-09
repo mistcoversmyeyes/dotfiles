@@ -38,7 +38,7 @@ Spec status: Working
 
 ### Decisions
 
-- 用户目标先面向 Windows Herdr App，后续平台差异可用 chezmoi 模板表达；现行部署授权另见 Further Notes，不自动放开任何平台。
+- 用户目标先面向 Windows Herdr App，后续平台差异可用 chezmoi 模板表达；部署规则见 Further Notes，本轮功能验收仍只覆盖 Windows App / WSL 项目。
 - 配置可以覆盖的需求归实际平台的 chezmoi；需要 App/Core 源码的需求在 herdr_custom 项目另立工作，不混入本轮两票。
 - 快捷键以用户现有 WT 习惯处理终端同义 / 冲突动作，优先解绑冗余映射；Herdr 原生功能倾向保留，兼顾 zsh。
 - GitGraph 按固定社区版本实际能力决定范围，不建立一个人为功能菜单，也不将“主要查看”误写成删除上游写操作。
@@ -52,7 +52,7 @@ Spec status: Working
 - 测试边界是用户可观察行为：按键实际触发指定动作，GitGraph 在正确 machine / repo 展示已有 Git 信息；配置解析、源码阅读或 headless check 不能代替实际 UI 验收。
 - 两个交付规格分别维护 K-A、G-A 完成条件；工单逐项给证据，不将未实测内容标为通过。
 - chezmoi 的 source / 渲染 / target 与管理清单验证只能在当前授权边界内进行；隔离 fixture 的结果不等于真实 App 或 HOME 验收。
-- 当前两票为 needs-info。明确部署前提后再按本地 tracker 更新就绪状态，依赖 None 不代表已经可以实施。
+- Windows 部署前提已由用户明确解除，两票为 ready-for-agent；执行前仍需核对最新现场，按各票完成验证。就绪状态不代表功能已验收。
 - 既有 Campbell 配置、调研证据和恢复基线应保留；本次格式迁移不改动它们。
 
 ## Out of Scope
@@ -64,9 +64,11 @@ Spec status: Working
 
 ## Further Notes
 
-### Deployment prerequisite
+### Deployment boundary
 
-当前仓库规则仍禁止 Windows（含 Git Bash）apply，Herdr source 目录被部署规则排除。旧的 Windows 管理例外仅保留为[历史记录](history/2026-11-07-herdr-theme-windows-management.md)。Windows Herdr 的需求目标继续保留，但需明确允许的维护 / 部署边界后才能完成对应真实目标验收；本次整理不替用户作出这个决定。
+2026-11-09 用户决定全面放开 Windows apply，替代此前的整个平台禁令及 Herdr 专属例外方案。规则见 [Windows apply 规格](../windows-apply/spec.md)与 [FORCE_CONSTRAIN.md](../../FORCE_CONSTRAIN.md)。现有 Herdr 配置在 Windows 恢复管理，Linux / WSL 继续排除；后续新增 mod / layout 按实际文件纳入。apply 前审查 diff，明确 source、平台和目标 HOME；状态、认证和缓存仍不属于配置管理范围。
+
+此次边界变更没有执行真实 HOME apply，也没有代替具体按键选择、运行验证或其他功能交付。
 
 ### References and provenance
 

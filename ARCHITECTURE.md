@@ -11,7 +11,7 @@ Git repository (chezmoi source)
                                        chezmoi apply
                                               │
                                               ▼
-                                  Linux Server / WSL HOME
+                                  Linux Server / WSL / Windows HOME
 ```
 
 本仓库以 chezmoi source 作为 dotfiles 的唯一版本化来源。
@@ -31,6 +31,8 @@ docs/                   仓库约束、参考资料与生成报告
 .chezmoiexternal.toml.tmpl
                         非 Windows 平台的固定外部资源
 ```
+
+Windows apply 与 Linux Server / WSL 同属可用部署流程，不再将 Windows target 整体清空。平台条件按配置表达；当前 Herdr App 配置仅管理 Windows，shell 外部依赖仍仅用于非 Windows 平台。开放部署能力不表示已有 Linux 配置已经过 Windows 兼容性验收。
 
 `.scratch/` 的隐藏目录由 chezmoi 自动忽略，`docs/agents/` 由 `.chezmoiignore` 显式排除；两者用于仓库协作，不进入 HOME target。工作入口见 [.scratch/index.md](.scratch/index.md)。
 

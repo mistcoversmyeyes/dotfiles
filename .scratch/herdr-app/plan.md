@@ -9,7 +9,7 @@ Plan status: Working
 | H-01 | 在 App 中使用经过批量确认的绑定，并能直达常用 layout | [01：快捷键](../herdr-app-keybindings/issues/01-keybindings.md) | None |
 | H-02 | 在 Windows App / WSL 项目中使用社区 GitGraph 的已有查看能力，配置可维护 | [01：GitGraph](../herdr-app-gitgraph/issues/01-gitgraph.md) | None |
 
-以工单的 Status 和验收结果为准。两项功能互不阻塞；当前共同待确认的部署前提见[项目规格](spec.md#further-notes)，不能把 None 当成就绪状态。
+以工单的 Status 和验收结果为准。两项功能互不阻塞，Windows 部署前提已解除，两票均可领取；当前部署边界见[项目规格](spec.md#further-notes)。
 
 ## Work breakdown
 

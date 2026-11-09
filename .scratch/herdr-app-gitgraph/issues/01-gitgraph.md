@@ -1,6 +1,6 @@
 # 01：社区 GitGraph 查看适配
 
-Status: needs-info
+Status: ready-for-agent
 Legacy ID: H-02
 Blocked by: None
 
@@ -44,9 +44,10 @@ Blocked by: None
 
 ## Open prerequisites
 
-main 当前禁止 Windows apply，而原验收包含 Windows 目标部署与一致性检查。当前仅保留配置 source 与可离线核实的成果；先明确允许的 Windows 配置维护 / 部署流程，再按本地规则转为 ready-for-agent。该前提不意味着两张票存在功能依赖，也不允许执行 Agent 自行放开部署边界。
+Windows 部署前提已解除：用户于 2026-11-09 明确全面放开 Windows apply，当前规则见[项目规格](../../herdr-app/spec.md#further-notes)。执行前核对 source、Windows 目标 HOME 与 diff；本项按自身范围实施并完成原有验收。
 
 ## Comments
 
 - 2026-11-08：随旧分支接入 main 迁入本地 tracker，保留原范围与验收；原工作包编号记录为 Legacy ID。未实施、未关闭，未继承已撤回的外部 tracker 状态。
 - 2026-11-09：按 Matt 本地工单结构转换，保留 Legacy ID、依赖、验收及未满足前提；未实施，未变更就绪状态。
+- 2026-11-09：用户明确全面放开 Windows apply，移除部署阻塞并转为 ready-for-agent；本票尚未领取或实施，原验收清单保留。

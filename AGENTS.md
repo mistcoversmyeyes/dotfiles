@@ -1,6 +1,6 @@
 # AGENTS.md — Repo Map
 
-> 使用 chezmoi 与 1Password 管理 Linux Server / WSL dotfiles。
+> 使用 chezmoi 与 1Password 管理 Linux Server / WSL / Windows dotfiles。
 
 ```text
 AGENTS.md                          ← 当前入口与仓库级约束
@@ -22,7 +22,7 @@ docs/
 
 ## Repository Constraints
 
-- 本仓库仅支持 Linux Server / WSL；Windows（包括 Windows Git Bash）禁止 apply。
+- 支持 Linux Server / WSL / Windows apply；平台适配与部署边界见 [FORCE_CONSTRAIN.md](FORCE_CONSTRAIN.md)。
 - 非敏感配置由 chezmoi 管理，敏感配置由 1Password 管理。
 - 本地 dotfile 含敏感内容时，必须先用 `op` 上传，再改成 apply 时渲染的模板。
 

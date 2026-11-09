@@ -91,7 +91,7 @@ GitGraph 的真实 GUI 验收覆盖机器 / 项目识别，以及固定上游版
 
 执行入口：[H-02 工作包](issues/01-gitgraph.md)。
 
-当前部署前提统一见[项目规格](../herdr-app/spec.md#further-notes)；不得从需求规格推断 Windows apply 授权。
+Windows apply 已按用户决定开放，当前部署边界统一见[项目规格](../herdr-app/spec.md#further-notes)；具体改动按本项范围实施并先审查 diff。
 
 ### Sources
 

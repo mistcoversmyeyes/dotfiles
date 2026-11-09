@@ -1,6 +1,6 @@
 # Windows Herdr App 配置管理
 
-状态：Historical。本文保留旧分支已验收的 Windows 配置管理记录；现行部署边界以仓库约束为准，禁止 Windows apply。
+状态：Historical。本文保留旧分支已验收的 Windows 配置管理记录；现行部署边界见 [Windows apply 规格](../../windows-apply/spec.md)。2026-11-09 用户已全面解除 Windows apply 禁令。
 
 ## 已确认范围
 

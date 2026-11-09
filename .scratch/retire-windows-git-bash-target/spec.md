@@ -1,6 +1,8 @@
 # Windows Git Bash 部署目标退役设计
 
-Spec status: Current
+Spec status: Partially superseded
+
+2026-11-09：用户决定[全面放开 Windows apply](../windows-apply/spec.md)。下文关于“Windows 不再是部署目标”“禁止 apply”和“Windows target 为零”的结论已被取代；Git Bash 交互美化配置退役及原远端操作记录继续保留。下文是原设计记录，不要求撤销已完成的远端退役。
 
 Source: `docs/specs/2026-07-23-retire-windows-git-bash-target-design.md` @ `0c34a1074464c44bb9951607456a83afa5078a19`
 
