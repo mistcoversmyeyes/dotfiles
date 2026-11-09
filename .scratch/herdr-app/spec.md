@@ -8,7 +8,7 @@ Spec status: Working
 
 ## Solution
 
-本轮按两个完整功能交付：[快捷键与 layout 切换](../herdr-app-keybindings/spec.md)、[社区 GitGraph 适配](../herdr-app-gitgraph/spec.md)。每项使用独立执行 session、分支与 worktree，包含必要的核实、实现、验证和配置维护。独立代码编辑器仍为后续方向，不并入本轮实施。具体功能规范只在各自规格维护，交付分解见[计划](plan.md)。
+本轮按两个完整功能交付：[快捷键与 layout 切换](../herdr-app-keybindings/spec.md)、[社区 GitGraph 适配](../herdr-app-gitgraph/spec.md)。每项使用独立执行 session、分支与 worktree，包含必要的核实、实现、验证和配置维护。独立代码编辑器仍为后续方向，不并入本轮实施。具体功能规范只在各自规格维护，交付分解见[计划](plan.md)。未决问题按[决策地图](map.md)串行理清：先快捷键，再 GitGraph。
 
 ## User Stories
 
