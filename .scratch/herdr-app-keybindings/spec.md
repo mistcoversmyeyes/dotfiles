@@ -71,7 +71,7 @@ Spec status: Working
 
 2026-11-08 用户明确表示不 review 规格。本文不是等待用户逐份批准的文档；Agent 负责补齐技术事实、维护验收条件，只向用户询问真实的个人偏好或取舍。不把这一决定解释为所有候选按键都已被接受。
 
-执行入口：[H-01 工作包](issues/01-keybindings.md)。
+执行入口：[H-01 工作包](issues/01-keybindings.md)。 当前按键讨论见[完整绑定表](bindings.md)，以用户选择为准。
 
 Windows apply 已按用户决定开放，当前部署边界统一见[项目规格](../herdr-app/spec.md#further-notes)；具体改动按本项范围实施并先审查 diff。
 
