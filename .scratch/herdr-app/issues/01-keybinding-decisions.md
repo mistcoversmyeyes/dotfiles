@@ -1,7 +1,7 @@
 # 确定常用布局入口与完整快捷键方案
 
 Type: grilling
-Status: claimed
+Status: resolved
 Blocked by: None
 
 ## Question
@@ -25,3 +25,11 @@ Blocked by: None
 - 2026-11-09：当前协调会话领取本票，开始核对最新环境并组织批量绑定讨论；尚未确定候选键或修改正式配置。
 
 - 2026-11-09：核对 source / live 绑定一致与现有布局，形成[完整讨论表](../../herdr-app-keybindings/bindings.md)。候选直达键与保留循环尚待用户确认，未执行 apply 或按键验收。
+
+## Answer
+
+2026-11-09 用户对完整表给出明确选择：新建 tab 改为 Ctrl+T，旧 Ctrl+Shift+T 解绑；Ctrl+Shift+F1 / F2 难按，不采用，布局直达键等待实际布局落地后再选；其余绑定保留，包括现有循环与命令面板入口。
+
+全部键位决定见[完整绑定表](../../herdr-app-keybindings/bindings.md)。Ctrl+T 的静态冲突核实和接管 shell 默认字符交换的影响已记录；未实机验证。按新决定更新规格与实施票，原要求至少两个布局直达验证的条件明确延期，不计为通过。
+
+本票仅完成方案决策。正式 keys.json、App 状态与布局均未改动，实施工单仍待独立交付。下一项为地图中的 GitGraph 最小接入路径；不在本次决策收尾时启动原型。

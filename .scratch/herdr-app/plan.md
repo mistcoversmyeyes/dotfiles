@@ -6,7 +6,7 @@ Plan status: Working
 
 | 交付项 | 独立可演示的结果 | 工单 | 依赖 |
 |---|---|---|---|
-| H-01 | 在 App 中使用经过批量确认的绑定，并能直达常用 layout | [01：快捷键](../herdr-app-keybindings/issues/01-keybindings.md) | None |
+| H-01 | 新建 tab 使用 Ctrl+T，旧键解绑，其余绑定保持；布局直达键暂缓 | [01：快捷键](../herdr-app-keybindings/issues/01-keybindings.md) | None |
 | H-02 | 在 Windows App / WSL 项目中使用社区 GitGraph 的已有查看能力，配置可维护 | [01：GitGraph](../herdr-app-gitgraph/issues/01-gitgraph.md) | None |
 
 以工单的 Status 和验收结果为准。两项功能互不阻塞，Windows 部署前提已解除，两票均可领取；当前部署边界见[项目规格](spec.md#further-notes)。
@@ -18,7 +18,7 @@ Plan status: Working
 | 0 | 规格与交付规划 | Agent 自审两份规格与 WBS，未决事项有责任与处理时点；工作包可独立执行 | 当前规划会话 |
 | 1 | H-01：快捷键与 layout 切换完整交付 | 用户审核的绑定在 Windows App 中可用，配置可维护 | 执行 session K / 单独分支 |
 | 1.1 | 现状与冲突表 | 当前绑定、WT 对照、zsh 冲突、已安装 layout、拟定行为可批量审核 | H-01 内部 |
-| 1.2 | 审核后的绑定及直达入口 | 选定动作有可用绑定；指定 layout 入口基于现有命令实现 | H-01 内部 |
+| 1.2 | 已确认的新建 tab 映射 | Ctrl+T 对应 tab.new，旧 Ctrl+Shift+T 解绑；其余保持，布局直达键不新增 | H-01 内部 |
 | 1.3 | 实际验证、配置收录与维护说明 | K-A01 至 K-A06 有结果，未实测项明确，只有审核目标纳入管理 | H-01 内部 |
 | 2 | H-02：GitGraph 查看适配完整交付 | 能在用户实际的 Windows App / WSL 环境查看目标 Git 信息并可重建 | 执行 session G / 单独分支 |
 | 2.1 | 上游版本与最小可用验证 | 来源、许可、依赖明确；实际 pane 能读取 WSL 测试仓库 | H-02 内部 |
@@ -34,7 +34,7 @@ Plan status: Working
 
 开始前阅读对应规格和工单，核对最新 HEAD、工作区、实际 App / machine 与允许的操作范围。按本地规则从 ready-for-agent 领取后实施，完成 Standards / Spec 审查并保存本地原子提交。具体按键习惯在 H-01 批量确认，GitGraph 的上游能力由 Agent 自行核实。
 
-共享的索引和管理文档按实际差异协调；H-02 可用命令 / UI 入口独立验收，不提前争用 H-01 的绑定。未来 Git layout 如需直达键，在目标存在后明确增量归属。
+共享的索引和管理文档按实际差异协调；H-02 可用命令 / UI 入口独立验收，不提前争用 H-01 的绑定。布局直达键已按用户决定整体暂缓；未来实际 layout 落地后，再确认目标、按键及增量归属。
 
 ## Validation boundaries
 
