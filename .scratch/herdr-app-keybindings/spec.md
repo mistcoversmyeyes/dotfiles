@@ -8,7 +8,7 @@ Spec status: Working
 
 ## Solution
 
-交付一份经用户审核的快捷键配置及对应绑定说明，优先利用现有命令。本轮将新建 tab 改为 Ctrl+T、解绑旧 Ctrl+Shift+T，其余现有绑定保留。常用 layout 直达键等待实际布局落地后再决定，本轮不添加。一个执行 session、一个独立 topic branch 交付此项；批量审核、修改和验证是该交付内部步骤。
+交付一份经用户审核的快捷键配置及对应绑定说明，优先利用现有命令。用户报告 Ctrl+T 与 Codex TUI 冲突后撤回改键，本轮保留 Ctrl+Shift+T 新建 tab，全部现有绑定保持原样，无需配置变更。常用 layout 直达键等待实际布局落地后再决定，本轮不添加。一个执行 session、一个独立 topic branch 交付此项；批量审核、修改和验证是该交付内部步骤。
 
 不把主题重设计、GitGraph 适配、独立 Editor 或 App/Core 源码修改并入本项。
 
@@ -36,7 +36,7 @@ Spec status: Working
 | K-F06 | 保留 Ctrl+Shift+L 循环切换与 Ctrl+Shift+P 命令面板的已有布局选择入口；本轮不增加返回上个布局的动作。 | 2026-11-09 其余绑定保留 |
 | K-F07 | 使用 App 支持的配置格式与命令，不为快捷键修改终端启动方式或布局结构。 | 本项实现边界 |
 | K-F08 | 已审核配置继续由 Windows chezmoi 管理；不引入运行时状态，也不改变 Linux / WSL 的部署排除。 | 既有管理约束 |
-| K-F09 | 新建 tab 从 Ctrl+Shift+T 改为 global Ctrl+T；移除旧映射，不保留两个同义入口，其余绑定保持。 | 2026-11-09 用户选择 |
+| K-F09 | 保留 Ctrl+Shift+T 新建 tab，不新增 global Ctrl+T；Ctrl+T 留给 Codex TUI 等终端内程序。 | 2026-11-09 用户报告冲突，撤回改键 |
 
 ### Technical decisions
 
@@ -46,7 +46,7 @@ Spec status: Working
 - WT 以用户现有配置为主要对照，先自行读取能够访问的配置；只有无法查证的个人习惯才问用户。
 - 状态保留、焦点和滚动位置尚未决定，不作为本项默认恢复承诺。若实际切换出现丢失运行现场等行为，先记录并明确该项是否可接受，再决定是否需要另立源码工作，不擅自扩展本项。
 - 布局直达键等待实际布局落地，不要求用现有两个布局先行验收。后续 GitGraph 基本可行且具体入口明确时，再讨论相应直达映射。
-- Ctrl+T 在所查 Herdr / WT 显式配置中未占用；应用层 global 映射会接管同键的 shell 动作，包括干净 zsh 的 transpose-chars。具体上下文路由仍需实测，事实与影响见完整绑定表。
+- 用户现场反馈 Ctrl+T 与 Codex TUI 冲突，故撤回候选。未来全局键的冲突检查覆盖实际使用的 TUI；不能仅凭 Herdr / WT 显式配置未占用就宣称可用。
 
 ## Testing Decisions
 
@@ -55,7 +55,7 @@ Spec status: Working
 | 编号 | 完成标准 | 验证方式 |
 |---|---|---|
 | K-A01 | 本轮全部动作在批量绑定表中有最终决定；每个改动能对应动作、候选键、冲突分析与用户审核结论。 | 审核绑定表与配置 diff |
-| K-A02 | Ctrl+T 在目标上下文触发 tab.new，旧 Ctrl+Shift+T 不再触发该动作；其他绑定保持已确认行为。 | App 接受检查与真人按键；无法实测部分明确标记 |
+| K-A02 | 本轮绑定保持原样：Ctrl+Shift+T 仍对应 tab.new，没有新增 global Ctrl+T。 | source / live 基线对照；本轮无改动，不重复声称按键实测 |
 | K-A03 | 本轮不新增 layout 直达键，Ctrl+Shift+L 与命令面板入口保持原配置；新增具名切换的原验收延期到实际布局落地后。 | 核对配置差异；新增直达能力标记暂缓，不能声称已通过 |
 | K-A04 | 已知 zsh Alt+L 使用习惯不因本轮新增绑定被阻断；未审核的基线绑定保持不变。 | 配置差异检查与 shell 实际操作 |
 | K-A05 | Windows 渲染结果和验收后的目标一致，diff / verify 通过；Linux / WSL 不新增 Herdr 管理目标。 | 显式指定 Windows source 与 HOME 的 chezmoi 检查 |
@@ -73,7 +73,7 @@ Spec status: Working
 
 2026-11-08 用户明确表示不 review 规格。本文不是等待用户逐份批准的文档；Agent 负责补齐技术事实、维护验收条件，只向用户询问真实的个人偏好或取舍。不把这一决定解释为所有候选按键都已被接受。
 
-执行入口：[H-01 工作包](issues/01-keybindings.md)。 本轮已确认选择见[完整绑定表](bindings.md)，具体实施和按键验收尚未完成。
+执行入口：[H-01 工作包](issues/01-keybindings.md)。 本轮已确认选择见[完整绑定表](bindings.md)，本轮无正式配置差异，已取消原改键实施票；布局直达键后续再定。
 
 Windows apply 已按用户决定开放，当前部署边界统一见[项目规格](../herdr-app/spec.md#further-notes)；具体改动按本项范围实施并先审查 diff。
 

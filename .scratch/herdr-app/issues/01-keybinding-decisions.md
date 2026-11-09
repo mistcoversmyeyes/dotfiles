@@ -26,10 +26,12 @@ Blocked by: None
 
 - 2026-11-09：核对 source / live 绑定一致与现有布局，形成[完整讨论表](../../herdr-app-keybindings/bindings.md)。候选直达键与保留循环尚待用户确认，未执行 apply 或按键验收。
 
+- 2026-11-09 更正：用户报告 Ctrl+T 被 Codex TUI 占用，撤回前一轮改键选择。正式配置未改动，保留原 Ctrl+Shift+T。
+
 ## Answer
 
-2026-11-09 用户对完整表给出明确选择：新建 tab 改为 Ctrl+T，旧 Ctrl+Shift+T 解绑；Ctrl+Shift+F1 / F2 难按，不采用，布局直达键等待实际布局落地后再选；其余绑定保留，包括现有循环与命令面板入口。
+以用户最新反馈为准：Ctrl+T 留给 Codex TUI，不建立 Herdr 全局映射；保留原 Ctrl+Shift+T 新建 tab，全部现有绑定保持。Ctrl+Shift+F1 / F2 候选不采用，布局直达键等待实际布局落地后再选。
 
-全部键位决定见[完整绑定表](../../herdr-app-keybindings/bindings.md)。Ctrl+T 的静态冲突核实和接管 shell 默认字符交换的影响已记录；未实机验证。按新决定更新规格与实施票，原要求至少两个布局直达验证的条件明确延期，不计为通过。
+此前改为 Ctrl+T 的选择已撤回；仅查 Herdr / WT 显式绑定会漏掉终端内程序占用。完整决定见[绑定表](../../herdr-app-keybindings/bindings.md)，规格与实施票已同步更正。
 
-本票仅完成方案决策。正式 keys.json、App 状态与布局均未改动，实施工单仍待独立交付。下一项为地图中的 GitGraph 最小接入路径；不在本次决策收尾时启动原型。
+本票完成方案决策；本轮不再有正式配置差异，原改键实施票取消，不标记原按键或具名切换验收通过。正式 keys.json、App 状态与布局始终未改动。下一项为地图中的 GitGraph 最小接入路径。

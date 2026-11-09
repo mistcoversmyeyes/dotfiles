@@ -19,7 +19,7 @@
 
 ## Decisions so far
 
-- [确定常用布局入口与完整快捷键方案](issues/01-keybinding-decisions.md#answer)：新建 tab 改为 Ctrl+T，旧键解绑，其余保留；布局直达键等实际布局落地后再定。
+- [确定常用布局入口与完整快捷键方案](issues/01-keybinding-decisions.md#answer)：Ctrl+T 留给 Codex TUI，全部现有绑定保留，本轮无需配置变更；布局直达键等实际布局落地后再定。
 
 ## Not yet specified
 
