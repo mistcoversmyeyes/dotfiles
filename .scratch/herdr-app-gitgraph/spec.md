@@ -2,6 +2,8 @@
 
 Spec status: Working
 
+按需临时查看 / replace-resume 增量现以[独立规格](../herdr-gitgraph-on-demand/spec.md)为单一维护正文；本文件保留既有适配范围与历史讨论，不再并行维护增量要求。
+
 ## Problem Statement
 
 用户主要通过 VS Code Git Graph 查看 Git 提交、分支和变化，希望在 Herdr 内完成这类查看工作。实际 Git 操作仍主要交给命令行或 Agent，避免为此重建一套完整 Git GUI。
@@ -108,3 +110,50 @@ Windows apply 已按用户决定开放，当前部署边界统一见[项目规�
 2026-11-12 用户批准沿用 Alt＋方向键在图与相邻终端之间切换焦点；不另加绑定，不改变普通方向键或 Escape 的现有行为。通过 mod focusable / nextCommand 接入宿主导航，见 [导航记录](history/2026-11-12-pane-navigation.md)。
 
 用户随后确认焦点应支持实际键盘浏览：提交用 ↑↓ 选择、Enter 进入文件 / diff、Esc 逐层返回。新增高亮和滚动跟随，保留 Alt 等宿主组合键。只覆盖当前单仓库查看路径，Manygit 列表 / 分支选择器及 Git 写操作不扩展。见 [键盘浏览记录](history/2026-11-12-keyboard-browsing.md)。
+
+### 2026-11-13：tab 内 mod pane 与普通分屏（历史讨论；当前以按需临时查看为准）
+
+本节记录新增需求，不代表现有部署已迁移，也不关闭原交互验收项。当前部署仍把 GitGraph 放在 layout 固定区域。
+
+已确认的目标：
+
+- GitGraph 绑定到 tab，与终端共同组成该 tab 的 pane 布局；切换 tab 后显示各自的组合。
+- GitGraph 应与终端共用方向焦点、上下左右交换位置、最大化和关闭等 pane 操作。
+- 普通分屏始终创建默认 shell，即使当前焦点在 GitGraph；不复制 GitGraph，不在每次分屏时弹出类型选择。
+- 分屏切开当前聚焦 pane 的区域，包括 GitGraph 占据的区域。
+- 分屏完成后，焦点立即移到新创建的 pane。
+- 从 GitGraph 分屏时，新 shell 从图当前显示的仓库根目录开始；从终端分屏时仍跟随该终端的当前目录。这是目标行为，原生接口是否满足尚待验证。
+- GitGraph 由用户主动加入当前 tab；切换 layout 不自动创建 GitGraph。用户选择主动添加后指出当前找不到对应的新建入口，此入口需要纳入后续设计。
+
+待澄清：
+
+- GitGraph 加入 tab 的具体可见入口；不能把底层有 `pane.split` 当作已有专用命令。
+- 用户要求先研究命令面板新增命令的约束，再决定入口设计；尚未确认选择命令面板或按钮。
+
+技术事实与验证边界：安装版扩展指南提供 `pane.split {direction, mod, props}` 和 mod tab 入口，说明 mod pane 可随 tab 保存并支持分屏、zoom 和关闭。当前快捷键的普通 split 不传 mod，创建终端。现有 layout 固定区域不在 tab 的 pane 树中，不能据其 swap / zoom 限制判断原生 mod pane 的能力。原生 GitGraph pane 的真实 WSL 仓库识别、焦点、swap、zoom、分屏目录和 tab 切换仍需隔离验证；本节不宣称通过，也不预设必须修改 App/Core。
+
+命令面板调研基线为本机实际安装的 0.1.15，而非本地旧源码版本。内置面板不提供 mod 贡献命令的公开接口；可另建个人命令面板 mod 并修改其快捷键入口，但这不替换原生 `app.palette` 的其他调用。修改内置面板文件不能作为持久方案，因为启动时会重建内部 frame 文件。详见[命令面板扩展约束](../../docs/references/2026-11-13-herdr-command-palette-extensibility.md)。源码路径分析不等于已完成 GUI 原型；用户尚未选择具体入口实现方案。
+
+### 2026-11-14：按需临时查看（用户已选择 B）
+
+用户补充实际工作流：日常保持左 Shell、右 Agent，需要看 Git 历史时在 Shell 运行 `git log --graph --all`；希望有更易读的 GUI，但不长期固定在 layout，也不增加长期占位的 pane。此前围绕“新建永久 GitGraph pane”讨论的入口与分屏，不作为当前已经决定的实施方案。
+
+用户调用 prototype 比较两种候选：A 为工作区临时浮层，关闭后恢复原双栏；B 为左侧 Shell 区域临时切换到 GitGraph，右侧 Agent 继续可操作，返回后 Shell 会话仍在。两者都要求保留原工作现场。`gg` 是原型中的候选启动交互，尚未作为真实命令安装。
+
+浏览器原型保存在独立分支 `prototype/herdr-gitgraph-on-demand`，提交 `38e6dd5`，文件路径 `.scratch/herdr-app-gitgraph/prototype/`。该分支从 `acea782` 分出，仅保留原型与说明，不合入正式配置。上下文和验证边界见 [H-02 工单](issues/01-gitgraph.md#comments)。原型使用示例数据，只回答交互选择，不证明 Herdr 支持某种原生实现；用户试用选择后再验证可行性。
+
+用户试用后明确选择 **B**：GitGraph 临时使用原 Shell pane 的区域，右侧 Agent 保持可操作；关闭查看器后恢复原 Shell 会话，不新增长期占位的 pane，也不终止或重建原终端。原型分支后续提交 `b56a999` 保存该选择，并将无 URL 参数时的默认方案设为 B；A 保留作对照。选择确认的是交互方向，未把浏览器中的状态模拟等同于原生 Herdr 验证，也未选定真实 `gg` 命令的跨 WSL / Windows 启动实现。
+
+原生接口调查见[临时 pane 内容边界](../../docs/references/2026-11-14-herdr-temporary-pane-content.md)。当前安装版仍为 0.1.15；`terminal.show` 仅临时显示另一个终端，现有 overlay 不提供 pane 锚定与尺寸跟随，`layout.set` 也不改 tab 的 pane 内容。尚未找到完整满足 B 的现成接口。后续最小宿主改造方向是在原 pane 矩形内临时显示 mod、保留原持久内容和 TerminalView，关闭恢复；该方向尚未实施，也未确定接口名称。宿主源码工作应在 Herdr 源码项目进行，配置和个人 mod 仍由 chezmoi 管理；不在本轮直接以 layout 绕过或部署近似浮窗代替 B。
+
+用户随后提出关闭回调方案。已核实 mod 有 `async close(cx)`，可研究 `terminal.park` 保留原 Shell 进程、关闭 GitGraph 时 `terminal.keep` 挂回同一终端的组合；当前仅确认这些原语存在，异步顺序、位置比例和关闭上下文保护均未实机验证。下一步优先用一次性终端核实该组合，不将缺少原生替换接口直接等同于必须改 Rust。详见上述报告补充节。
+
+用户授权的一次性原生验证已完成，见[实验记录](history/2026-11-14-native-restore-probe.md)。配置 / mod 组合在等分双栏中恢复了同一 Shell 进程、变量、cwd、左右顺序和尺寸，无需修改 App。实验发现 close 可读到删除前旧快照而误恢复；延后到宿主更新后判断的版本最后一轮通过正常恢复与整 tab 关闭保护，但还不能承诺异常退出、慢连接、多层或非等分布局以及完整视图状态。产物在原型分支 `35cdb88`，未作为日常配置安装；此前“必须新增宿主能力”不作为该目标的既定结论。
+
+### 收尾评估：高频 replace / resume 是否值得维护自用 App 分支
+
+用户要求最终收尾必须根据实际验收效果，针对后续频繁“临时替换 pane 内容、结束后恢复”的使用场景，明确建议是否维护自用 Herdr App 分支；不能只以一次原型正常流程跑通作为结论，也不在此直接创建源码分支或部署自用 App。
+
+评估依据：会话与视图状态（进程、输入、滚动、选择、焦点、布局比例）的实际保留程度；关闭 pane / tab、切换 tab、慢连接与异常退出下的恢复行为；配置方案是否依赖固定等待和清理时限；扩展到多个 mod 后是否重复维护恢复流程。与这些成本对比自用 App 的构建、安装和跟进上游成本。
+
+目前判断仅为初步建议：单一低频 GitGraph 可以继续试验配置组合；若 replace / resume 成为多个工具共用的高频基础交互，倾向用少量宿主改动提供统一生命周期与显示能力。最终结论需列明已验收事实、未验证边界及两条路线的维护代价，不把配置可行性直接等同于长期适合，也不把自用分支当作本轮已经决定实施的方案。

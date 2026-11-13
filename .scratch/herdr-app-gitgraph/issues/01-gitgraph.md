@@ -64,3 +64,15 @@ Windows 部署前提已解除：用户于 2026-11-09 明确全面放开 Windows 
 - 2026-11-12：用户确认补齐提交 → 文件 → diff → 返回的键盘浏览。已实现方向键 / Enter / Esc、高亮和滚动；真实 Git 回归、原生渲染与定向 apply 校验通过，物理键盘手感待试用。见 [键盘浏览记录](../history/2026-11-12-keyboard-browsing.md)，不据此关闭原 G-A03 待验收项。
 
 - 2026-11-12：修复用户反馈的失焦后蓝框延迟，使用原生 focus 样式代替 JS 渲染时采样。相同三次实机往返验证移出首帧截图无残留，4 项回归与原生 check 通过。见 [边框修复](../history/2026-11-12-focus-border.md)。
+
+- 2026-11-14：用户进一步说明希望按需临时查看 GitGraph，不希望其长期挤占 tab 空间，调用 prototype 比较“工作区浮层”和“左侧临时切换”。原型在分支 `prototype/herdr-gitgraph-on-demand`、提交 `38e6dd5`，路径 `.scratch/herdr-app-gitgraph/prototype/{prototype.html,serve.py,README.md}`；可用 `git show prototype/herdr-gitgraph-on-demand:.scratch/herdr-app-gitgraph/prototype/README.md` 查看说明。当前 worktree 为 `C:/Users/26677/.local/share/chezmoi/.worktrees/herdr-gitgraph-prototype`，运行 `python3 .scratch/herdr-app-gitgraph/prototype/serve.py` 后访问 `http://localhost:8768/prototype.html?variant=A` 或 `?variant=B`。原型只使用内存中的示例数据，浏览器操作检查通过；用户尚未选定方案，未部署到 Herdr，也未把本次结果等同于原 G-A03 验收通过。
+
+- 2026-11-14（原型选择）：用户选择 B，要求在原 Shell 区域临时查看 GitGraph，同时保留右侧 Agent 可操作性，关闭后恢复原 Shell 会话。选择记录在原型分支 `b56a999`；此前待选状态是历史记录。原型默认方案与 A/B 显式链接经浏览器检查正常，尚未实施原生 pane 内容切换，不据此关闭原待验收项。
+
+- 2026-11-14（接口调查）：本机 0.1.15 的公开接口未提供按 pane 临时显示 mod 的能力；`terminal.show`、overlay、layout.set 和自定义 mod 内嵌原终端均不能直接完整满足 B。详见[报告](../../../docs/references/2026-11-14-herdr-temporary-pane-content.md)。新增宿主 pane 显示层是后续方案，未实施、未做原生 UI 验证，不扩大本票现有已完成验收的声明。
+
+- 2026-11-14（关闭回调实验）：用户提出并授权验证 park / close / keep 组合。真实 GitGraph 与一次性 WSL Shell 的基本双栏恢复已验证，原 Shell PID / 变量 / cwd、左右顺序和尺寸保留，无需修改 App。整 tab 关闭曾复现旧快照误恢复，保留失败证据；延后判断版本最后一轮正常与关闭保护通过。见[实验与边界](../history/2026-11-14-native-restore-probe.md)，源码在原型分支 `35cdb88`。临时 mod / space 清理、测试终端结束、焦点恢复及原 43 项配置哈希检查通过；未接入日常配置，不据此关闭原待验收项。
+
+- 2026-11-14（收尾要求）：用户要求根据最终验收效果，判断后续频繁使用 replace / resume pane 是否需要维护自用 Herdr App 分支。已补入增量收尾标准；现阶段保留配置路线试验与高频通用能力之间的区别，不提前宣称已决定源码实施。
+
+- 2026-11-14（to-spec）：用户调用 to-spec；按需查看、日常入口、恢复可靠性和高频使用维护结论现归[独立规格](../../herdr-gitgraph-on-demand/spec.md)，状态 ready-for-agent。该增量收尾要求从本票验收清单转由新规格维护，未丢弃或标为完成；本票原 G-A01 至 G-A07 与 ready-for-human 状态不变。未自动拆票或部署。

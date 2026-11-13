@@ -9,6 +9,7 @@
 | Herdr App 工作流 | Working | [spec](herdr-app/spec.md) | [决策地图](herdr-app/map.md)、[WBS](herdr-app/plan.md)、[接入迁移记录](herdr-app/history/2026-11-08-main-migration.md)、[Matt 格式迁移](herdr-app/history/2026-11-09-matt-format-migration.md)、[旧 Windows 管理记录](herdr-app/history/2026-11-07-herdr-theme-windows-management.md) |
 | Herdr 快捷键与 layout 切换 | Working | [spec](herdr-app-keybindings/spec.md) | 本轮保持现状；原改键取消，布局直达暂缓 |
 | Herdr 社区 GitGraph 适配 | Working | [spec](herdr-app-gitgraph/spec.md) | 已实现并部署；真实交互待验收，见 H-02 工单 |
+| Herdr GitGraph 按需查看与 Shell 恢复 | Working | [spec](herdr-gitgraph-on-demand/spec.md) | 三票已发布，串行 01 → 02 → 03；当前可领取 01，尚未实施 |
 | Matt skills 文档迁移 | Current | [spec](matt-skills-setup/spec.md) | [迁移映射](matt-skills-setup/migration.md)、[执行清单](matt-skills-setup/plan.md) |
 | Herdr WezTerm CLI launcher | Current | [spec](herdr-wezterm-cli-launcher/spec.md) | [历史执行记录](herdr-wezterm-cli-launcher/history/2026-08-17-herdr-wezterm-cli-launcher.md) |
 | Windows apply | Current | [spec](windows-apply/spec.md) | 已开放部署能力；GitGraph 按目标逐项部署 |
@@ -22,6 +23,9 @@
 |---|---|
 | H-01 | [01：快捷键与 layout 切换](herdr-app-keybindings/issues/01-keybindings.md) |
 | H-02 | [01：社区 GitGraph 适配](herdr-app-gitgraph/issues/01-gitgraph.md) |
+| OD-01 | [01：启动与正常返回闭环](herdr-gitgraph-on-demand/issues/01-launch-and-resume.md) |
+| OD-02 | [02：关闭保护与失败恢复](herdr-gitgraph-on-demand/issues/02-safe-close-and-recovery.md) |
+| OD-03 | [03：日常双栏兼容与正式交付](herdr-gitgraph-on-demand/issues/03-daily-delivery-and-maintenance.md) |
 | TD-2026-08-20-01 | [01：direct Tab 编码](herdr-wezterm-cli-launcher/issues/01-direct-tab-key-encoding.md) |
 | TD-2026-08-21-01 | [02：无窗口 GUI 恢复](herdr-wezterm-cli-launcher/issues/02-windowless-gui-recovery.md) |
 | TD-2026-08-21-02 | [03：controller 锁预算](herdr-wezterm-cli-launcher/issues/03-controller-lock-budget.md) |
