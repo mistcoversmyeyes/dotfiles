@@ -8,6 +8,7 @@
 
 - 命令为 `git worktree cd <path>`，允许一次性 chezmoi shell 集成，不修改或替换系统 Git。
 - 只接受当前仓库已注册 worktree 的根目录；Tab 插入完整路径，包含主 worktree。无参数显示用法。
+- 体验反馈新增：候选列表显示短 commit hash 与分支指针，detached worktree 显示 detached HEAD；这些是显示信息，选中后仍只插入路径。
 - 在当前 shell 改变目录；`git worktree cd <path> && pwd` 的 `pwd` 立即看到目标；普通 `cd -` 能返回；失败 cwd 不变且返回非零。
 - `command git`、`env git`、绝对 Git 路径保留原生绕过；原生 worktree 管理与补全应继续工作。
 - 先比较并实际尝试多种机制，再做隔离 prototype 体验，由用户选择后正式实现。
@@ -123,3 +124,9 @@ python3 /tmp/git-worktree-cd-prototype/prototype/git-worktree-cd/lab.py zsh alia
 原始结果快照在原型分支的 `prototype/git-worktree-cd/evidence/`：`results.json`、`edge-results.json`、`compatibility-results.json`、`interactive-results.json`、`git-alias-results.json`。最初机制探测和后续原型分开保留；初探的硬编码校验器不是正式路径解析器。操作脚本及临时原始终端日志仍在 `/tmp/worktree-cd-mechanism-probes/`，路径可能随系统清理失效，持久引用以原型分支中的快照为准。
 
 目前 function 和 alias 两种方案均可体验，signal 保留为失败对照。用户尚未选择正式实现，未新增部署配置，也未执行 chezmoi apply。下一步根据体验选定机制，再将决定沉淀为设计与实现验收范围。
+
+### 体验反馈：候选描述
+
+原型后续提交 `4989685` 在 Zsh 中增加与原生 `remove` 相同格式的描述：`<完整路径> <9 位 hash> [branch]`，detached 记录显示 `(detached HEAD)`。底层仍从 `git worktree list --porcelain -z` 读取数据，路径与显示描述分开传给 Zsh；没有把描述附加到命令参数中。三种模式均在真实终端验证了列表内容、选中带空格路径后导航和 `cd -`，也验证了运行中重新加载补全文件的方式。结果保存在原型分支的 `evidence/descriptions-results.json`；增强后六组终端插入/导航记录另存为 `evidence/interactive-results-after-descriptions.json`，保留初版快照。
+
+在已启动的 Zsh 原型内可执行 `source "$GWT_LAB_SOURCE/completion.zsh"` 加载这项更新。Bash 原型仍使用普通 Readline 的路径候选，本轮未实现独立描述栏，也未给 Bash 增加自定义 Tab widget；该显示需求在 Bash 的实现方式仍是待解决项。
