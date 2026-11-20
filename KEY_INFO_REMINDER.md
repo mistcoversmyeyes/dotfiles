@@ -20,3 +20,9 @@
 
 - Bash completion 的生成命令和版本记录在 `dot_config/bash/completions/README.md`。
 - `dot_config/oh-my-posh/powerlevel10k_modern.omp.json` 是仓库管理的主题文件。
+
+## Git Worktree Navigation
+
+- 入口与依赖说明见 `dot_config/git-worktree/README.md`；需要 Python 3 与支持 `worktree list --porcelain -z` 的 Git。
+- Bash 模块在最终 ble-attach 前加载；Zsh 在 OMZ 和用户配置后加载，使用既有菜单，不重跑 compinit。
+- 部署后开启新 shell；普通 Readline 没有独立描述栏，ble.sh / Zsh 分别提供候选说明。

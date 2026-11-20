@@ -1,6 +1,6 @@
 # Git worktree cd 与 shell 补全集成设计
 
-> Status: Approved — 2026-11-20 用户明确批准实现。
+> Status: Current — 2026-11-20 批准，2026-11-21 在 source 中实现并完成隔离验收；未向真实 HOME apply。
 >
 > Date: 2026-11-16
 
@@ -37,11 +37,11 @@
 
 只解析命令名前的前缀，不把 `-c` 的值或目标路径误当成命令。查询上下文交给真实 Git，不能为了查询先在父 shell 试做 cd。遇到不认识的全局前缀即原样转交 Git，不继续猜测嵌套命令；该写法不会获得 cd 扩展。`--git-dir`、`--work-tree` 和其他全局选项不在本次 cd 扩展的承诺范围内，普通 Git 使用它们仍须原样工作。
 
-`-C` 从原来的开放评估项进入上述有限范围，依据是原型已经通过单次、连续相对、空参数 -C 的导航探测。多重 -C 的真实交互补全仍须在正式实现验收中补齐，不能沿用原型的未覆盖声明冒充已通过。
+`-C` 从原来的开放评估项进入上述有限范围，依据是原型已经通过单次、连续相对、空参数 -C 的导航探测。正式实现随后补齐多重 -C、从仓库外导航与带引号字面 -C 路径的真实交互验收，结果见[验收记录](../generated/git-worktree-cd-verification.md)。
 
 ## 实现职责与接入位置
 
-共享模块拟放在 `dot_config/git-worktree/`，不建立新的 Git 管理器，也不安装 PATH 上的替代 git 程序。
+共享模块位于 `dot_config/git-worktree/`，不建立新的 Git 管理器，也不安装 PATH 上的替代 git 程序。
 
 | 文件 / 接入点 | 职责 |
 | --- | --- |
@@ -64,7 +64,7 @@
 
 Zsh 使用原生独立描述能力，并遵循现有 OMZ completion 上下文、样式与键位。不得重新 compinit、重绑 Tab/方向键、覆盖 menu style 或切换行编辑器；须兼容现有带高亮光标的菜单、连续 Tab、Shift-Tab 和方向键选择。隔离原型未加载完整 OMZ 菜单配置，因此原型中列出候选的体验不代表此项已验收。正式验收要在临时 HOME 中加载本机 OMZ 的相关配置比较，同时检查原生 remove / move 的表现。
 
-Bash 的完整路径插入沿用 programmable completion。候选说明优先接入仓库已配置的 ble.sh，保持显示与插入分离；不得在 COMPREPLY 路径后直接拼说明来伪装支持。该适配尚未实测，实施时必须先验证已安装版本的扩展接口。没有 ble.sh 的普通 Readline 提供路径补全，描述栏不保证，文档必须明确这一退化边界。若既有 ble.sh 接口不能满足需求，应回到本设计调整适配方式，不自行引入新的终端 UI 或改变 Bash 键位。
+Bash 的完整路径插入沿用 programmable completion。候选说明接入仓库已配置的 ble.sh，保持显示与插入分离；不得在 COMPREPLY 路径后直接拼说明来伪装支持。该适配已在固定的 ble.sh 版本下完成真实终端验收，保留现有菜单样式及延迟 fzf 前端。没有 ble.sh 的普通 Readline 提供路径补全，描述栏不保证，文档明确这一退化边界。未来接口变化时应回到本设计调整适配方式，不自行引入新的终端 UI 或改变 Bash 键位。
 
 原生 remove / move 等子命令保持现有补全与过滤规则。本机原生 Bash 对带空格路径插入未转义空格的问题保留在调研记录中；本次不顺手修改这些命令的上游补全实现，也不将其候选存在等同于安全执行通过。
 
@@ -79,3 +79,5 @@ Bash 的完整路径插入沿用 programmable completion。候选说明优先接
 7. 检查重复加载、加载顺序、已有 git 包装冲突与依赖缺失；完成 shell/Python 语法及 chezmoi source/render 检查。
 
 本次正式实现只修改并验证 chezmoi source；未经另行明确授权，不从本 worktree 向真实 HOME apply，不 merge、不 push。原型与原始实验快照保留在独立分支。新共享模块的 source layout、Python 依赖及维护方式在实现交付时同步到 ARCHITECTURE.md 与相关维护文档。
+
+实现与人工部署说明见 [git-worktree README](../../dot_config/git-worktree/README.md)，执行计划见[完成记录](../exec-plans/completed/2026-11-20-git-worktree-cd.md)。
