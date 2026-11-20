@@ -1,5 +1,6 @@
 """NUL-delimited registered-worktree queries for the shell integration."""
 import os
+import stat
 import subprocess
 import sys
 
@@ -50,11 +51,19 @@ def printable(value):
 def query(operation, prefix, target=None):
     entries = worktrees(prefix)
     if operation == 'resolve':
-        identity = os.path.realpath(os.path.join(context_cwd(prefix), target))
+        if not target:
+            raise ValueError('target must not be empty')
+        # stat the original traversal: realpath alone collapses missing/.. and
+        # file/.. into an apparently valid root without actually reaching it.
+        target_stat = os.stat(os.path.join(context_cwd(prefix), target))
+        if not stat.S_ISDIR(target_stat.st_mode):
+            raise ValueError('target is not a directory')
         for root, _, _ in entries:
-            if os.path.realpath(root) == identity:
-                if not os.path.isdir(root):
-                    raise ValueError('registered worktree directory no longer exists')
+            try:
+                root_stat = os.stat(root)
+            except OSError:
+                continue
+            if (root_stat.st_dev, root_stat.st_ino) == (target_stat.st_dev, target_stat.st_ino):
                 return [root]
         raise ValueError('target is not a registered worktree root')
     fields = []

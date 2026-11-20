@@ -28,6 +28,7 @@ class Fixture(unittest.TestCase):
         cls.git('-C', cls.main, 'worktree', 'add', '-b', 'feature', cls.target)
         cls.git('-C', cls.main, 'worktree', 'add', '--detach', cls.newline)
         (cls.main / 'subdir').mkdir()
+        (cls.main / 'plain-file').write_text('not a directory')
         (cls.root / 'link').symlink_to(cls.target, target_is_directory=True)
 
     @classmethod
@@ -64,7 +65,7 @@ class Navigation(Fixture):
 
     def test_invalid_targets_preserve_cwd_and_oldpwd(self):
         for shell in ('bash', 'zsh'):
-            for target in ('"$MAIN/subdir"', '"$ROOT"', '"$ROOT/missing"', 'feature'):
+            for target in ('"$MAIN/subdir"', '"$ROOT"', '"$ROOT/missing"', 'feature', "''", './absent/..', './plain-file/..'):
                 with self.subTest(shell=shell, target=target):
                     p = self.run_shell(shell, 'OLDPWD=sentinel; git worktree cd ' + target +
                                        ' && exit 99; printf "%s\\0%s" "$PWD" "$OLDPWD"')
@@ -75,6 +76,7 @@ class Navigation(Fixture):
         for shell in ('bash', 'zsh'):
             cases = [('git -C "$ROOT" -C main worktree cd ../link', self.target),
                      ('git -C "" worktree cd ../link', self.target),
+                     ('git worktree cd "$MAIN/subdir/.."', self.main),
                      ('git -P -c probe.value=worktree worktree cd "$NEWLINE"', self.newline)]
             for command, expected in cases:
                 with self.subTest(shell=shell, command=command):
@@ -164,6 +166,49 @@ class Navigation(Fixture):
 
 
 class Completion(Fixture):
+    def test_late_frontend_can_wrap_us_without_becoming_our_backend(self):
+        p = self.run_shell('bash', '''
+source "$MODULE/completion.bash" || exit 90
+late_frontend() { __cgw_complete_bash "$@"; }
+complete -F late_frontend git
+before=$(complete -p git)
+source "$MODULE/completion.bash" || exit 91
+FUNCNEST=20
+COMP_WORDS=(git statu) COMP_CWORD=1 COMP_LINE='git statu' COMP_POINT=9
+late_frontend git statu git
+printf '%s\\0' "${COMPREPLY[@]}"
+printf 'FRONTEND-END\\0%s\\0%s' "$before" "$(complete -p git)"
+''')
+        self.assertEqual(p.returncode, 0, p.stderr)
+        candidates, registration = p.stdout.split('FRONTEND-END\0')
+        self.assertIn('status ', candidates.split('\0'))
+        before, after = registration.split('\0')
+        self.assertEqual(before, after)
+
+    def test_ble_native_service_survives_missing_bash_completion(self):
+        p = self.run_shell('bash', '''
+BLE_VERSION=test-fixture
+function ble/cmdinfo/complete:git { printf native-ble-response; }
+source "$MODULE/completion.bash" || exit 90
+# Simulate an unavailable external Bash completion installation.
+__cgw_bash_ensure_native() { return 1; }
+comp_words=(git status '') comp_cword=2 COMPV=''
+ble/cmdinfo/complete:git
+''')
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(p.stdout, 'native-ble-response')
+
+    def test_native_completion_retry_status_is_preserved(self):
+        p = self.run_shell('bash', '''
+native_retry() { return 124; }
+complete -F native_retry git
+source "$MODULE/completion.bash" || exit 90
+COMP_WORDS=(git status '') COMP_CWORD=2
+COMP_LINE='git status ' COMP_POINT=11
+__cgw_complete_bash git '' status
+''')
+        self.assertEqual(p.returncode, 124, p.stderr)
+
     def test_external_completion_registration_is_not_overwritten(self):
         p = self.run_shell('bash', '''
 complete -C /bin/echo git

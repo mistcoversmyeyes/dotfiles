@@ -12,8 +12,8 @@ HAS_PEXPECT = importlib.util.find_spec('pexpect') is not None
 if HAS_PEXPECT:
     import pexpect
 
-OMZ = Path('/home/yuming/.oh-my-zsh')
-BLE = Path('/home/yuming/.config/bash/vendor/blesh/ble.sh')
+OMZ = Path(os.environ.get('CGW_TEST_OMZ', str(Path.home() / '.oh-my-zsh')))
+BLE = Path(os.environ.get('CGW_TEST_BLE', str(Path.home() / '.config/bash/vendor/blesh/ble.sh')))
 
 
 @unittest.skipUnless(HAS_PEXPECT, 'PTY acceptance requires existing pexpect')
@@ -69,7 +69,15 @@ PS1='CGW-READY> '
             child.logfile_read = log
             self.addCleanup(log.close)
         self.addCleanup(self.close_session, child)
-        self.expect(child, re.escape(str(self.main)) + r'\$ ' if startup else 'CGW-READY> ')
+        prompt = re.escape(str(self.main)) + r'\$ ' if startup else 'CGW-READY> '
+        self.expect(child, prompt)
+        if ble or startup:
+            # ble-attach draws a prompt before its asynchronous keymap setup
+            # finishes. A command round trip proves the editor is accepting
+            # input; merely seeing that first prompt is not readiness.
+            child.sendline('printf "__CGW_SESSION_READY__\\0"')
+            self.expect(child, r'__CGW_SESSION_READY__\x00')
+            self.expect(child, prompt)
         return child
 
     @staticmethod
@@ -92,6 +100,20 @@ PS1='CGW-READY> '
                 child.terminate(force=True)
         child.close()
 
+    def highlighted_row(self, child, previous=None, expected=None):
+        pattern = r'\x1b\[(?:0;)?7m([^\r\n]*?)\x1b\[(?:0|27)m'
+        while True:
+            output = self.expect(child, pattern)
+            row = re.findall(pattern, output)[-1]
+            row = re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', row)
+            # Repainting the current row is normal. Wait for the requested
+            # change rather than mistaking an old redraw for cursor movement.
+            if expected is not None:
+                if row == expected:
+                    return row
+            elif previous is None or row != previous:
+                return row
+
     def test_zsh_omz_cursor_menu_and_path_only_execution(self):
         if not (OMZ / 'lib/completion.zsh').exists():
             self.skipTest('local OMZ not available')
@@ -100,10 +122,16 @@ PS1='CGW-READY> '
         self.expect(child, 'CGW-READY> ')
         child.send('git -C ' + str(self.root) + ' -C main worktree cd ' + str(self.root) + '/\t\t')
         display = self.expect(child, r'\[main\]')
-        display += self.expect(child, r'\x1b\[(?:0;)?7m')
+        initial = self.highlighted_row(child)
         child.send('\x1b[B')  # Move the menu cursor down.
+        down = self.highlighted_row(child, previous=initial)
         child.send('\t')
+        forward = self.highlighted_row(child, previous=down)
         child.send('\x1b[Z')  # Shift-Tab back.
+        backward = self.highlighted_row(child, expected=down)
+        self.assertNotEqual(initial, down)
+        self.assertNotEqual(down, forward)
+        self.assertEqual(backward, down)
         child.sendline('')    # Accept selection, retaining the command line.
         child.sendline('')    # Execute the selected path.
         self.expect(child, 'CGW-READY> ')
@@ -112,7 +140,22 @@ PS1='CGW-READY> '
         actual = selected.rsplit('__SELECTED__', 1)[1].rstrip('\x00')
         self.assertIn(actual, [str(self.main), str(self.target), str(self.newline)])
         self.assertRegex(display, r'[0-9a-f]{9}')
-        self.assertRegex(display, r'\x1b\[(?:0;)?7m', 'must use a highlighted cursor menu, not a plain list')
+        self.assertRegex(backward, r'[0-9a-f]{9} (?:\[|\(detached HEAD\))', 'menu selection must retain the commit description')
+
+    def test_zsh_native_remove_and_move_keep_cursor_menus(self):
+        if not (OMZ / 'lib/completion.zsh').exists():
+            self.skipTest('local OMZ not available')
+        for command in ('remove', 'move'):
+            child = self.session()
+            child.send('git worktree ' + command + ' ' + str(self.root) + '/\t\t')
+            self.expect(child, r'\[main\]')
+            initial = self.highlighted_row(child)
+            child.send('\x1b[B')
+            moved = self.highlighted_row(child, previous=initial)
+            self.assertNotEqual(initial, moved)
+            # Never execute a deletion/move: this is completion acceptance.
+            child.terminate(force=True)
+            child.close()
 
     def test_bash_readline_tab_executes_registered_path(self):
         child = self.session('bash')
@@ -147,6 +190,40 @@ PS1='CGW-READY> '
         actual = output.rsplit('__BLE_NAV__', 1)[1].rstrip('\x00')
         self.assertEqual(actual, str(self.target))
 
+    def test_ble_wrapper_does_not_evaluate_command_line_expressions(self):
+        if not BLE.exists():
+            self.skipTest('local pinned ble.sh not available')
+        child = self.session('bash', ble=True)
+        marker = self.root / 'evaluated-during-completion'
+        payload = '$(touch ' + shlex.quote(str(marker)) + ')'
+        # Suppress the separately owned native fallback to isolate the real
+        # wrapper callback, still running against the actual ble.sh vendor.
+        code = ('function __cgw_ble_fallback { return 0; }; '
+                'comp_words=(git --version ' + shlex.quote(payload) + ' ""); '
+                'comp_cword=3; COMPV=""; ble/cmdinfo/complete:git; '
+                'printf "__SAFE_COMPLETION__\\0"')
+        child.sendline(code)
+        self.expect(child, r'__SAFE_COMPLETION__\x00')
+        self.assertFalse(marker.exists(), 'completion must not execute the provided expression')
+
+    def test_bash_wordbreak_characters_complete_without_duplicate_prefix(self):
+        for name in ('colon:one', 'equals=one'):
+            target = self.root / name
+            self.git('-C', self.main, 'worktree', 'add', '--detach', target)
+            try:
+                prefix = str(target)[:-2]
+                for argument in (prefix, "'" + prefix + "'", prefix.replace(':', '\\:').replace('=', '\\=')):
+                    with self.subTest(argument=argument):
+                        child = self.session('bash')
+                        child.send('git worktree cd ' + argument + '\t')
+                        child.sendline(' && printf "__WORDBREAK_NAV__%s\\0" "$PWD"')
+                        output = self.expect(child, r'__WORDBREAK_NAV__[^\x00]*\x00')
+                        actual = output.rsplit('__WORDBREAK_NAV__', 1)[1].rstrip('\x00')
+                        self.assertEqual(actual, str(target))
+                        self.close_session(child)
+            finally:
+                self.git('-C', self.main, 'worktree', 'remove', target)
+
     def test_bash_managed_startup_loads_navigation_before_ble_attach(self):
         if not BLE.exists():
             self.skipTest('local pinned ble.sh not available')
@@ -157,6 +234,15 @@ PS1='CGW-READY> '
         output = self.expect(child, r'__STARTUP_NAV__[^\x00]*\x00')
         actual = output.rsplit('__STARTUP_NAV__', 1)[1].rstrip('\x00')
         self.assertEqual(actual, str(self.target))
+
+    def test_bash_managed_startup_completes_ordinary_git(self):
+        if not BLE.exists():
+            self.skipTest('local pinned ble.sh not available')
+        child = self.session('bash', startup=True)
+        child.send('git statu\t')
+        self.expect(child, r'status')
+        child.sendline(' --short && printf "__NATIVE_GIT_COMPLETED__\\0"')
+        self.expect(child, r'__NATIVE_GIT_COMPLETED__\x00')
 
     def test_quoted_C_context_completion(self):
         context = self.main / 'quoted context'
