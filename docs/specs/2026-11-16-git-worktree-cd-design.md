@@ -1,6 +1,6 @@
 # Git worktree cd 与 shell 补全集成设计
 
-> Status: Proposed — 基于已体验的 function 原型，待书面设计审阅。
+> Status: Approved — 2026-11-20 用户明确批准实现。
 >
 > Date: 2026-11-16
 
