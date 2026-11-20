@@ -10,7 +10,7 @@ REPO = Path(__file__).resolve().parents[1]
 MODULE = REPO / 'dot_config/git-worktree'
 
 
-class Navigation(unittest.TestCase):
+class Fixture(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.temp = tempfile.TemporaryDirectory(prefix='test-worktree-cd-')
@@ -44,6 +44,8 @@ class Navigation(unittest.TestCase):
         return subprocess.run(args + ['-c', before + '\nsource "$MODULE/integration.sh" || exit 88\n' + code],
                               cwd=cwd or self.main, env=env, capture_output=True, text=True, timeout=10)
 
+
+class Navigation(Fixture):
     def test_navigation_is_synchronous_and_cd_minus_returns(self):
         for shell in ('bash', 'zsh'):
             with self.subTest(shell=shell):
@@ -133,6 +135,87 @@ class Navigation(unittest.TestCase):
                 p = subprocess.run(args + ['-c', code], cwd=self.main, env=self.env, capture_output=True, text=True)
                 self.assertEqual(p.stdout, 'preserved', p.stderr)
                 self.assertIn('conflict', p.stderr)
+
+    def test_final_cd_permission_failure_preserves_state(self):
+        if os.geteuid() == 0:
+            self.skipTest('root bypasses directory permissions')
+        locked = self.root / 'locked'
+        self.git('-C', self.main, 'worktree', 'add', '--detach', locked)
+        locked.chmod(0)
+        try:
+            for shell in ('bash', 'zsh'):
+                p = self.run_shell(shell, 'OLDPWD=sentinel; git worktree cd "$LOCKED" && exit 99; '
+                                   'printf "%s\\0%s" "$PWD" "$OLDPWD"', extra={'LOCKED': str(locked)})
+                self.assertEqual(p.returncode, 0, p.stderr)
+                self.assertEqual(p.stdout, str(self.main) + '\0sentinel')
+        finally:
+            locked.chmod(0o755)
+
+    def test_missing_helper_does_not_break_git(self):
+        empty = self.root / 'module-without-helper'
+        empty.mkdir()
+        shutil.copyfile(MODULE / 'integration.sh', empty / 'integration.sh')
+        for shell in ('bash', 'zsh'):
+            p = self.run_shell(shell, 'git --version', extra={'MODULE': str(empty)})
+            self.assertEqual(p.returncode, 0, p.stderr)
+            p = self.run_shell(shell, 'git worktree cd "$TARGET"', extra={'MODULE': str(empty)})
+            self.assertNotEqual(p.returncode, 0)
+            self.assertIn('unavailable', p.stderr)
+
+
+class Completion(Fixture):
+    def test_external_completion_registration_is_not_overwritten(self):
+        p = self.run_shell('bash', '''
+complete -C /bin/echo git
+before=$(complete -p git)
+source "$MODULE/completion.bash"
+printf '%s\\0%s' "$before" "$(complete -p git)"
+''')
+        self.assertEqual(p.returncode, 0, p.stderr)
+        before, after = p.stdout.split('\0')
+        self.assertEqual(before, after)
+
+    def test_existing_custom_completion_can_delegate_without_git_helpers(self):
+        p = self.run_shell('bash', '''
+native_probe() { COMPREPLY=('native-response'); }
+complete -F native_probe git
+source "$MODULE/completion.bash" || exit 90
+COMP_WORDS=(git status '') COMP_CWORD=2
+COMP_LINE='git status ' COMP_POINT=11
+__cgw_complete_bash git '' status
+printf '%s' "${COMPREPLY[0]}"
+''')
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(p.stdout, 'native-response')
+        self.assertEqual(p.stderr, '')
+
+    def test_bash_cd_candidates_include_main_and_never_metadata(self):
+        p = self.run_shell('bash', '''
+source "$MODULE/completion.bash" || exit 90
+source "$MODULE/completion.bash" || exit 91
+COMP_WORDS=(git -C "$ROOT" -C main worktree cd '')
+COMP_CWORD=7 COMP_LINE="git -C $ROOT -C main worktree cd " COMP_POINT=0
+__cgw_complete_bash git '' cd
+printf '%s\\0' "${COMPREPLY[@]}"
+''', cwd=self.root)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(set(p.stdout.rstrip('\0').split('\0')), {str(self.main), str(self.target), str(self.newline)})
+
+    def test_bash_native_remove_is_delegated(self):
+        p = self.run_shell('bash', '''
+source /usr/share/bash-completion/completions/git
+COMP_WORDS=(git worktree remove '') COMP_CWORD=3
+COMP_LINE='git worktree remove ' COMP_POINT=20
+__git_wrap__git_main git '' remove
+printf '%s\\0' "${COMPREPLY[@]}"
+printf 'BASELINE-END\\0'
+source "$MODULE/completion.bash" || exit 90
+__cgw_complete_bash git '' remove
+printf '%s\\0' "${COMPREPLY[@]}"
+''')
+        self.assertEqual(p.returncode, 0, p.stderr)
+        before, after = p.stdout.split('BASELINE-END\0')
+        self.assertEqual(before, after)
 
 
 if __name__ == '__main__':

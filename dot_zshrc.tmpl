@@ -92,3 +92,9 @@ source "$ZSH/oh-my-zsh.sh"
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 
 source "$ZSH_CUSTOM/config/config.zsh"
+
+__git_worktree_dir="${XDG_CONFIG_HOME:-$HOME/.config}/git-worktree"
+if [[ -r "$__git_worktree_dir/integration.sh" ]] && source "$__git_worktree_dir/integration.sh"; then
+  [[ ! -r "$__git_worktree_dir/completion.zsh" ]] || source "$__git_worktree_dir/completion.zsh"
+fi
+unset __git_worktree_dir
