@@ -1,5 +1,7 @@
 # Git worktree cd Implementation Plan
 
+> Status: Completed。以下为开发阶段的历史记录，含当时的执行约定和提交编号。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 在 Bash/Zsh 中提供当前 shell 的 `git worktree cd <path>`，并兼容原生 Git 补全和现有菜单交互。
@@ -8,7 +10,7 @@
 
 **Tech Stack:** Bash、Zsh、Python 3 标准库、原生 Git completion、仓库现有 ble.sh；PTY 验证使用 Python 标准库或现场已有 pexpect，不安装依赖。
 
-**Spec:** `docs/specs/2026-11-16-git-worktree-cd-design.md`（2026-11-20 用户批准实现）。
+**Spec:** [Git worktree cd](../spec.md)（2026-11-20 用户批准实现）。
 
 ## Global Constraints
 
@@ -80,4 +82,4 @@ assert run('git worktree cd "$MAIN/subdir"').returncode != 0
 - Final full unittest discovery: 27 tests, no skips, all passed (17.498s); existing Herdr tests, shellcheck, syntax and chezmoi render comparisons passed.
 - Independent review findings were reproduced before fixes. Final targeted re-review found no remaining Critical/Important.
 - Ruling: use a command round trip for ble.sh readiness, retain native lexical dequoting instead of expression evaluation, preserve one-way late frontend delegation, and observe menu highlighter transitions rather than accepting any final path.
-- Source is complete; no real HOME apply, merge or push. Prototype branch retained.
+- At the end of development, source was complete and the prototype branch was retained. See the [acceptance record](../../../docs/generated/git-worktree-cd-verification.md) for the subsequent WSL deployment and manual acceptance. See the [migration record](../migration.md) for original task numbers and rebased commits.

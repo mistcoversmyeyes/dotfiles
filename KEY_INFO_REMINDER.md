@@ -23,6 +23,6 @@
 
 ## Git Worktree Navigation
 
-- 入口与依赖说明见 `dot_config/git-worktree/README.md`；需要 Python 3 与支持 `worktree list --porcelain -z` 的 Git。
+- 设计见 [Git worktree cd 规格](.scratch/git-worktree-cd/spec.md)。入口与依赖见[使用说明](dot_config/git-worktree/README.md)；需要 Python 3 与支持 `worktree list --porcelain -z` 的 Git。
 - Bash 模块在最终 ble-attach 前加载；Zsh 在 OMZ 和用户配置后加载，使用既有菜单，不重跑 compinit。
 - 部署后开启新 shell；普通 Readline 没有独立描述栏，ble.sh / Zsh 分别提供候选说明。

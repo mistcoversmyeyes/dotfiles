@@ -1,6 +1,6 @@
 # Git worktree cd 与 shell 补全集成设计
 
-> Status: Current — 2026-11-20 批准，2026-11-21 在 source 中实现并完成隔离验收；未向真实 HOME apply。
+> Status: Current — 2026-11-20 批准，2026-11-21 完成实现和隔离验收。随后经授权部署至 WSL 用户环境，人工验收全部通过。
 >
 > Date: 2026-11-16
 
@@ -8,7 +8,7 @@
 
 为 Linux Server / WSL 的交互式 Bash、Zsh 增加 `git worktree cd <path>`。一次性加载 shell 集成后，由当前 shell 的 `git()` function 有限分派；导航最终调用 `builtin cd`。用户已体验 function 原型并反馈“差不多 OK”；本文以该方案收敛正式设计，原型分支继续保留，不直接搬入生产配置。
 
-来源见[社区方案调研](../references/2026-11-14-git-worktree-navigation-research.md)、[机制与实验记录](../references/2026-11-14-git-worktree-cd-mechanisms-research.md)。原型初始提交为 `e7b12b6`，Zsh 候选描述增强为 `4989685`，均位于独立的 `prototype/git-worktree-cd` 分支。
+来源见[社区方案调研](../../docs/references/2026-11-14-git-worktree-navigation-research.md)、[机制与实验记录](../../docs/references/2026-11-14-git-worktree-cd-mechanisms-research.md)。原型初始提交为 `e7b12b6`，Zsh 候选描述增强为 `4989685`，均位于独立的 `prototype/git-worktree-cd` 分支。
 
 选择 function 的理由是：同步目录切换及退出状态可以直接使用 shell 语义，同时覆盖裸 `git`、带引号的命令名和变量命令名调用。alias、signal、DEBUG/preexec 的比较与失败证据保留在调研文档，不再作为本次正式实现入口。
 
@@ -37,7 +37,7 @@
 
 只解析命令名前的前缀，不把 `-c` 的值或目标路径误当成命令。查询上下文交给真实 Git，不能为了查询先在父 shell 试做 cd。遇到不认识的全局前缀即原样转交 Git，不继续猜测嵌套命令；该写法不会获得 cd 扩展。`--git-dir`、`--work-tree` 和其他全局选项不在本次 cd 扩展的承诺范围内，普通 Git 使用它们仍须原样工作。
 
-`-C` 从原来的开放评估项进入上述有限范围，依据是原型已经通过单次、连续相对、空参数 -C 的导航探测。正式实现随后补齐多重 -C、从仓库外导航与带引号字面 -C 路径的真实交互验收，结果见[验收记录](../generated/git-worktree-cd-verification.md)。
+`-C` 从原来的开放评估项进入上述有限范围，依据是原型已经通过单次、连续相对、空参数 -C 的导航探测。正式实现随后补齐多重 -C、从仓库外导航与带引号字面 -C 路径的真实交互验收，结果见[验收记录](../../docs/generated/git-worktree-cd-verification.md)。
 
 ## 实现职责与接入位置
 
@@ -47,7 +47,7 @@
 | --- | --- |
 | `dot_config/git-worktree/integration.sh` | Bash/Zsh 可加载的 function 分派、有限前缀识别、调用解析器和当前 shell 的 builtin cd；普通 Git 路径不启动 Python 或查询 worktree |
 | `dot_config/git-worktree/worktrees.py` | Python 3 标准库读取 `git worktree list --porcelain -z`；解析注册根、HEAD、分支；核对根目录身份；提供路径与显示元数据 |
-| `dot_config/git-worktree/completion.bash` | 给原生 `_git_worktree` 增加 cd 分支，其他子命令委托原函数；对已加载 ble.sh 提供描述适配 |
+| `dot_config/git-worktree/completion.bash` | 包装已注册的 Git 补全函数，识别 worktree cd；其他子命令委托原函数。对已加载的 ble.sh 提供描述适配 |
 | `dot_config/git-worktree/completion.zsh` | 为 Git completion 增加 cd 候选与独立描述；其他 Git 命令委托已有 completer |
 | `dot_bashrc` | 交互式环境加载公共分派和 Bash 补全；考虑 Git completion 的惰性加载及 ble.sh 加载时序 |
 | `dot_zshrc.tmpl` | 在现有 OMZ、用户配置完成后接入分派和补全，使用现有 compinit / fpath / completion 服务 |
@@ -78,6 +78,6 @@ Bash 的完整路径插入沿用 programmable completion。候选说明接入仓
 6. Bash 在现有固定 ble.sh 版本下单独验证描述及实际插入；普通 Readline 验证路径补全退化边界。
 7. 检查重复加载、加载顺序、已有 git 包装冲突与依赖缺失；完成 shell/Python 语法及 chezmoi source/render 检查。
 
-本次正式实现只修改并验证 chezmoi source；未经另行明确授权，不从本 worktree 向真实 HOME apply，不 merge、不 push。原型与原始实验快照保留在独立分支。新共享模块的 source layout、Python 依赖及维护方式在实现交付时同步到 ARCHITECTURE.md 与相关维护文档。
+开发阶段在 chezmoi source 和隔离环境中验证。经授权的部署范围及人工验收结果见[验收记录](../../docs/generated/git-worktree-cd-verification.md#真实-wsl-环境验收)。原型与原始实验快照保留在独立分支。部署和合入遵循仓库的授权规则。
 
-实现与人工部署说明见 [git-worktree README](../../dot_config/git-worktree/README.md)，执行计划见[完成记录](../exec-plans/completed/2026-11-20-git-worktree-cd.md)。
+实现与人工部署说明见 [git-worktree README](../../dot_config/git-worktree/README.md)，执行计划见[完成记录](history/2026-11-20-git-worktree-cd.md)。
