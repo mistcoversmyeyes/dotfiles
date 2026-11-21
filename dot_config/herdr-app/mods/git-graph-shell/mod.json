@@ -1,0 +1,18 @@
+{
+  "place": "none",
+  "overlay": {
+    "kind": "dialog",
+    "width": 1000,
+    "height": 700,
+    "layout": {
+      "type": "block",
+      "content": {
+        "mod": "git-graph",
+        "props": {
+          "role": "shell-viewer",
+          "theme": "vscode-dark-modern"
+        }
+      }
+    }
+  }
+}

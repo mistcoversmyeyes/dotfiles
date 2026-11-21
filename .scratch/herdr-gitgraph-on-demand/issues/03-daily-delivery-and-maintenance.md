@@ -1,6 +1,6 @@
 # 03：完成日常双栏兼容与正式交付
 
-Status: ready-for-agent
+Status: wontfix
 Blocked by: [02：完善关闭保护与失败恢复](02-safe-close-and-recovery.md)
 Spec: [GitGraph 按需查看与 Shell 恢复](../spec.md)
 
@@ -37,3 +37,5 @@ Spec: [GitGraph 按需查看与 Shell 恢复](../spec.md)
 ## Comments
 
 - 2026-11-15：用户确认后发布。Status 表示规格就绪，依赖 02 resolved 前不得领取实施。
+
+原 Shell 替换路线已由[工作区固定浮窗](../spec.md)取代。

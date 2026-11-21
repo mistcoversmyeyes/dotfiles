@@ -2,6 +2,10 @@
 
 本地工作跟踪规则见 [issue tracker](../docs/agents/issue-tracker.md)。规格状态与工单状态分别记录，历史验收保留原时间及边界。
 
+## 待评估
+
+- [OD-04：按终端环境选择 gg 的提交图查看方式](herdr-gitgraph-on-demand/issues/04-gg-terminal-routing.md)
+
 ## 规格
 
 | 主题 | Spec status | 规格 | 历史记录 |
@@ -9,7 +13,7 @@
 | Herdr App 工作流 | Working | [spec](herdr-app/spec.md) | [决策地图](herdr-app/map.md)、[WBS](herdr-app/plan.md)、[接入迁移记录](herdr-app/history/2026-11-08-main-migration.md)、[Matt 格式迁移](herdr-app/history/2026-11-09-matt-format-migration.md)、[旧 Windows 管理记录](herdr-app/history/2026-11-07-herdr-theme-windows-management.md) |
 | Herdr 快捷键与 layout 切换 | Working | [spec](herdr-app-keybindings/spec.md) | 本轮保持现状；原改键取消，布局直达暂缓 |
 | Herdr 社区 GitGraph 适配 | Working | [spec](herdr-app-gitgraph/spec.md) | 已实现并部署；真实交互待验收，见 H-02 工单 |
-| Herdr GitGraph 按需查看与 Shell 恢复 | Working | [spec](herdr-gitgraph-on-demand/spec.md) | 三票已发布，串行 01 → 02 → 03；当前可领取 01，尚未实施 |
+| Herdr GitGraph 按需查看与 Shell 恢复 | Working | [spec](herdr-gitgraph-on-demand/spec.md) | 采用工作区固定浮窗，原 Shell 替换工单已归档 |
 | Matt skills 文档迁移 | Current | [spec](matt-skills-setup/spec.md) | [迁移映射](matt-skills-setup/migration.md)、[执行清单](matt-skills-setup/plan.md) |
 | Herdr WezTerm CLI launcher | Current | [spec](herdr-wezterm-cli-launcher/spec.md) | [历史执行记录](herdr-wezterm-cli-launcher/history/2026-08-17-herdr-wezterm-cli-launcher.md) |
 | Windows apply | Current | [spec](windows-apply/spec.md) | 已开放部署能力；GitGraph 按目标逐项部署 |

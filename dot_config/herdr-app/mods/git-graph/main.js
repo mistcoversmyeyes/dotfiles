@@ -18,7 +18,11 @@ export default class GitGraph extends View {
     if (this.part instanceof Graph) {
       cx.spawn(async (cx) => {
         for (;;) {
-          if (await nextCommand() === "focus") {
+          const command = await nextCommand();
+          if (role === "shell-viewer" && command.startsWith("shell-context.")) {
+            const context = JSON.parse(decodeURIComponent(command.slice("shell-context.".length)));
+            this.part.setShellLocation(context, cx);
+          } else if (command === "focus") {
             this.part.handle.focus();
             cx.notify();
           }

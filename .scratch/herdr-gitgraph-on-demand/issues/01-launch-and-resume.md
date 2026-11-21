@@ -1,6 +1,6 @@
 # 01：实现启动与正常返回闭环
 
-Status: ready-for-agent
+Status: wontfix
 Blocked by: None
 Spec: [GitGraph 按需查看与 Shell 恢复](../spec.md)
 
@@ -32,3 +32,5 @@ Spec: [GitGraph 按需查看与 Shell 恢复](../spec.md)
 ## Comments
 
 - 2026-11-15：用户已确认三票粒度与串行依赖，按 to-tickets 发布；尚未领取或实施。
+
+原 Shell 替换路线已由[工作区固定浮窗](../spec.md)取代。

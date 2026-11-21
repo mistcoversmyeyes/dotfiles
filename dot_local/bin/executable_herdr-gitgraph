@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Open GitGraph for the repository of the calling Herdr Shell."""
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+from urllib.parse import quote
+
+
+class LaunchError(Exception):
+    pass
+
+
+def machine_for(app_spaces, core_spaces, terminal):
+    locations = {(space["id"], tab["id"]) for space in core_spaces for tab in space["tabs"]}
+    matches = set()
+    for space in app_spaces:
+        machine = space.get("machine")
+        if not machine:
+            continue
+        prefix = machine + "/"
+        for tab in space["tabs"]:
+            if (space["id"].removeprefix(prefix), tab["id"].removeprefix(prefix)) not in locations:
+                continue
+            if any(p["terminal"] == prefix + terminal for p in tab["terminals"]):
+                matches.add(machine)
+    if len(matches) != 1:
+        raise LaunchError("Windows Herdr App 中找不到唯一匹配的调用 Shell。")
+    return matches.pop()
+
+
+def core_spaces(path):
+    with socket.socket(socket.AF_UNIX) as conn:
+        conn.settimeout(5)
+        conn.connect(path)
+        conn.sendall(b'{"jsonrpc":"2.0","id":1,"method":"doc.get","params":{"name":"herdr-app"}}\n')
+        with conn.makefile("r") as reply:
+            result = json.loads(reply.readline())
+    if "error" in result:
+        raise LaunchError("读取 Herdr 会话失败。")
+    return (result["result"]["value"] or {}).get("spaces", [])
+
+
+def call(app, *args):
+    result = subprocess.run([app, *args], capture_output=True, text=True, timeout=10)
+    response = json.loads(result.stdout) if result.stdout.strip().startswith("{") else {}
+    if result.returncode or "error" in response:
+        raise LaunchError(response.get("error") or (result.stderr or result.stdout).strip() or "Herdr App 请求失败。")
+    return response
+
+
+def main():
+    terminal = os.environ.get("HC_TERMINAL_ID")
+    core = os.environ.get("HC_TERMINAL_SOCKET")
+    if not terminal or not core:
+        raise LaunchError("请在 Herdr 的 WSL Shell 中运行 gg。")
+
+    repo = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, timeout=5)
+    if repo.returncode:
+        raise LaunchError("当前目录不在 Git 仓库内。")
+    app = shutil.which("herdr-app.exe")
+    if not app:
+        raise LaunchError("找不到 Windows Herdr App，请确认它已安装且在 PATH 中。")
+    machine = machine_for(call(app, "ls")["spaces"], core_spaces(core), terminal)
+    context = quote(json.dumps({"cwd": repo.stdout.removesuffix("\n"), "on": machine}), safe="")
+    overlay = "mod-git-graph-shell"
+    call(app, "do", "overlay.close", "--id", overlay)
+    call(app, "do", "mod.open", "--name", "git-graph-shell")
+    try:
+        call(app, "do", "git-graph.shell-context." + context)
+    except (LaunchError, OSError, ValueError, subprocess.TimeoutExpired):
+        call(app, "do", "overlay.close", "--id", overlay)
+        raise
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (LaunchError, OSError, ValueError, subprocess.TimeoutExpired) as error:
+        print(f"gg: {error}", file=sys.stderr)
+        sys.exit(1)

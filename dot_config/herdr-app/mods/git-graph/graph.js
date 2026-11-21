@@ -3,7 +3,7 @@
 // a pane. Labels take double-clicks (checkout) and right-clicks (menus).
 import { div, svg, PathBuilder } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar, v_virtual_list, ScrollHandle, VirtualListScrollHandle } from "gpui-base";
-import { spaces, panes, focused, exec, watchFolder, readTextFile, theme, themes, settings, props, shared, setShared, openOverlay, home, notify, knownAgents, updates } from "herdr";
+import { spaces, panes, focused, exec, watchFolder, readTextFile, theme, themes, settings, props, shared, setShared, openOverlay, closeOverlay, home, notify, knownAgents, updates } from "herdr";
 import { layoutLanes } from "./lanes.js";
 import { READ, STATUS, UNCOMMITTED, LABEL, logArgs, parseLog, parseStatus, withUncommitted, labelsOf, hitLabel,
   menuFor, menuHeight, fileArgs, joinFiles, diffArgs, diffRows } from "./git.js";
@@ -123,6 +123,10 @@ const tagsShown = () => shared("git-graph.tags") === true;
 export class Graph {
   init(cx) {
     this.folder = props()?.folder ?? null;
+    const role = props()?.role;
+    this.viewer = role === "viewer" || role === "shell-viewer" ? props().overlay : null;
+    this.startLocation = role === "shell-viewer" ? { cwd: null, on: null }
+      : this.viewer ? location(this.folder) : null;
     // A scrollbar finds its list by name: each copy (panel, pane) needs its own.
     this.listId = `graph-rows-${Math.random().toString(36).slice(2)}`;
     this.diffId = `${this.listId}-diff`;
@@ -137,6 +141,7 @@ export class Graph {
     // Herdr's agents per machine, for a row's "New … tab" (as its + menu lists them).
     this.agents = new Map();
     this.handle = cx.focus_handle();
+    if (this.viewer) this.handle.focus();
     this.commitScroll = VirtualListScrollHandle.new();
     this.fileScroll = ScrollHandle.new();
     this.diffScroll = VirtualListScrollHandle.new();
@@ -149,7 +154,15 @@ export class Graph {
     check();
   }
 
-  key() { return JSON.stringify(location(this.folder)); }
+  setShellLocation({ cwd, on }, cx) {
+    if (this.startLocation.cwd || typeof cwd !== "string" || !cwd.startsWith("/") || typeof on !== "string") return;
+    this.startLocation = { cwd, on };
+    this.refresh(cx);
+    cx.notify();
+  }
+
+  location() { return this.startLocation ?? location(this.folder); }
+  key() { return JSON.stringify(this.location()); }
 
   reset() {
     Object.assign(this, folderState());
@@ -201,7 +214,7 @@ export class Graph {
   // load for the old one finds itself stale and drops its result.
   // timer: the 15 s re-read, which doesn't search a folder again that held no repositories.
   refresh(cx, full = true, timer = false) {
-    const { cwd, on } = location(this.folder), context = this.key();
+    const { cwd, on } = this.location(), context = this.key();
     if (context !== this.context) { this.enter(context); full = true; }
     if (!cwd) { this.state = "nofolder"; return; }
     // A repository opened from the Manygit list loads in place of the folder.
@@ -512,11 +525,17 @@ export class Graph {
   // leave the mod); Enter never invokes a branch label's double-click checkout.
   keyDown(e, cx) {
     const key = e.keystroke ?? e.key;
+    if (key === "q" && this.viewer) {
+      closeOverlay(this.viewer);
+      cx.stop_propagation();
+      return;
+    }
     if (key === "escape") {
       if (this.picking) this.picking = false;
       else if (this.diff) { this.diff = null; this.mode = "files"; }
       else if (this.selected) { this.selected = null; this.details = null; this.mode = "commits"; }
       else if (this.opened) this.back(cx);
+      else if (this.viewer) closeOverlay(this.viewer);
       else return;
     } else {
       if (this.state !== "ready" || this.picking || !this.commits.length) return;
@@ -706,7 +725,9 @@ export class Graph {
         return e.child(this.iconButton("graph-fetch-all", "fetch", run ? `Fetching ${run.done}/${run.total}…` : "Fetch all", Boolean(run), (_e, cx) => this.fetchEvery(cx), t));
       })
       .when(this.state !== "nofolder", (e) => e.child(this.iconButton("graph-refresh", "refresh", null, false, (_e, cx) => this.refresh(cx), t)))
-      .when(settingsShown, (e) => e.child(this.iconButton("graph-settings", "settings", null, false, () => this.openSettings(), t)));
+      .when(settingsShown, (e) => e.child(this.iconButton("graph-settings", "settings", null, false, () => this.openSettings(), t)))
+      .when(Boolean(this.viewer), (e) => e.child(div().id("graph-close").px(8).py(4).rounded(5)
+        .cursor_pointer().hover(s => s.bg(t.hover)).on_click(() => closeOverlay(this.viewer)).child("关闭 ×")));
   }
 
   openSettings() {
@@ -904,7 +925,9 @@ export class Graph {
 
   empty(t) {
     const s = this.state, where = tilde(this.cwd, this.on);
-    const [glyph, title, body] = s === "nofolder" ? ["folder", "No folder", "Focus a terminal to see the history of the repository it's in."]
+    const [glyph, title, body] = props()?.role === "shell-viewer" && !this.startLocation.cwd
+      ? ["graph", "Waiting for the calling shell…", ""]
+      : s === "nofolder" ? ["folder", "No folder", "Focus a terminal to see the history of the repository it's in."]
       : s === "norepo" && this.skipped ? ["folder", "Not a git repository", `${where ?? "This folder"} isn't a repository, and is too big to search for them. Focus a terminal in a repository, or in a folder that holds some.`]
       : s === "norepo" ? ["folder", "Not a git repository", `${where ?? "This folder"} isn't inside a git repository, and holds none within ${count(depthSetting(), "level")}. Focus a terminal in one, or search deeper in settings.`]
       : s === "empty" ? ["commit", "No commits yet", "Make the first commit and it shows up here."]
