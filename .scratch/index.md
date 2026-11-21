@@ -12,8 +12,10 @@
 |---|---|---|---|
 | Herdr App 工作流 | Working | [spec](herdr-app/spec.md) | [决策地图](herdr-app/map.md)、[WBS](herdr-app/plan.md)、[接入迁移记录](herdr-app/history/2026-11-08-main-migration.md)、[Matt 格式迁移](herdr-app/history/2026-11-09-matt-format-migration.md)、[旧 Windows 管理记录](herdr-app/history/2026-11-07-herdr-theme-windows-management.md) |
 | Herdr 快捷键与 layout 切换 | Working | [spec](herdr-app-keybindings/spec.md) | 本轮保持现状；原改键取消，布局直达暂缓 |
-| Herdr 社区 GitGraph 适配 | Working | [spec](herdr-app-gitgraph/spec.md) | 已实现并部署；真实交互待验收，见 H-02 工单 |
-| Herdr GitGraph 按需查看与 Shell 恢复 | Working | [spec](herdr-gitgraph-on-demand/spec.md) | 采用工作区固定浮窗，原 Shell 替换工单已归档 |
+| Herdr 社区 GitGraph 适配 | Deprecated | [spec](herdr-app-gitgraph/spec.md) | 保留社区 mod 适配记录，见 H-02 工单 |
+| Herdr GitGraph 工作区固定浮窗 | Current | [spec](herdr-gitgraph-on-demand/spec.md) | 当前 `gg` 行为 |
+| Herdr GitGraph Shell 替换与恢复 | Deprecated | [spec](herdr-gitgraph-on-demand/shell-replacement-spec.md) | 保留原设计与验证记录 |
+| Herdr GitGraph 浏览视图 | Working | [spec](herdr-gitgraph-tab/spec.md) | 原型完成，规格 ready-for-agent，交付浮窗及独立标签页 |
 | Matt skills 文档迁移 | Current | [spec](matt-skills-setup/spec.md) | [迁移映射](matt-skills-setup/migration.md)、[执行清单](matt-skills-setup/plan.md) |
 | Herdr WezTerm CLI launcher | Current | [spec](herdr-wezterm-cli-launcher/spec.md) | [历史执行记录](herdr-wezterm-cli-launcher/history/2026-08-17-herdr-wezterm-cli-launcher.md) |
 | Windows apply | Current | [spec](windows-apply/spec.md) | 已开放部署能力；GitGraph 按目标逐项部署 |

@@ -1,8 +1,9 @@
 # Herdr GitGraph 按需查看与 Shell 恢复
 
-Spec status: Working
-Status: ready-for-agent
+Spec status: Deprecated
 Updated: 2026-11-14
+
+Shell 替换与恢复方案已停止，本文保留原设计和验证边界。当前 `gg` 行为见[固定浮窗规格](spec.md)，后续开发见[GitGraph 浏览视图规格](../herdr-gitgraph-tab/spec.md)。
 
 ## Problem Statement
 

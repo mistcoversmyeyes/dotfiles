@@ -1,8 +1,8 @@
 # Herdr 社区 GitGraph 适配
 
-Spec status: Working
+Spec status: Deprecated
 
-按需临时查看 / replace-resume 增量现以[独立规格](../herdr-gitgraph-on-demand/spec.md)为单一维护正文；本文件保留既有适配范围与历史讨论，不再并行维护增量要求。
+本规格保留社区 mod 的来源、适配、验收与历史讨论。当前 `gg` 行为见[固定浮窗规格](../herdr-gitgraph-on-demand/spec.md)，后续开发见[GitGraph 浏览视图规格](../herdr-gitgraph-tab/spec.md)。
 
 ## Problem Statement
 
