@@ -11,6 +11,7 @@
 | Windows Git Bash 部署目标退役 | Current | [spec](retire-windows-git-bash-target/spec.md) | 退役前记录见下两项 |
 | 跨平台 Bash dotfiles | Deprecated | [spec](cross-platform-bash-dotfiles/spec.md) | [已废弃执行记录](cross-platform-bash-dotfiles/history/2026-07-21-cross-platform-bash-dotfiles.md) |
 | Git Bash 性能分支 | Deprecated | [spec](git-bash-performance-profile/spec.md) | 规格内保留原测量记录 |
+| Git worktree cd | Current | [spec](git-worktree-cd/spec.md) | [历史执行记录](git-worktree-cd/history/2026-11-20-git-worktree-cd.md)、[验收记录](../docs/generated/git-worktree-cd-verification.md)、[迁移映射](git-worktree-cd/migration.md) |
 
 ## 工单
 
