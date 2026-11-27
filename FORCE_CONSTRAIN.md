@@ -20,16 +20,20 @@
 - SSH 私钥、known_hosts、认证状态、缓存、历史、数据库和 GUI 运行时状态不得纳入 chezmoi。
 - systemd user units 只管理文件，不自动 enable/start。
 - `scripts/` 为仓库一次性维护工具，由 `.chezmoiignore` 排除，不部署为 HOME 命令。
+- `git worktree cd` 只导航已注册的 worktree 根目录；不修改系统 Git，不以路径构造 eval 代码，也不覆盖用户已有 git alias/function。补全描述必须与插入路径分离，不覆盖现有菜单样式和键位。
 
 ## Documentation Maintenance
 
 - 变更部署边界、秘密管理方式或 source layout 时，同步更新对应 spec、ARCHITECTURE.md 与本文件。
 
-## Superpowers Artifact Paths
+## Workspace Artifact Paths
 
-- Design specs: `docs/specs/`（覆盖默认 `docs/superpowers/specs/`）
-- Active implementation plans: `docs/exec-plans/active/`（覆盖默认 `docs/superpowers/plans/`）
-- Completed plans: `docs/exec-plans/completed/`
+- 工作入口：[.scratch/index.md](.scratch/index.md)。
+- 规格：`.scratch/<feature>/spec.md`；工单：`.scratch/<feature>/issues/<NN>-<slug>.md`。
+- 可选执行计划：`.scratch/<feature>/plan.md`；历史计划与证据：`.scratch/<feature>/history/`。
+- 所有技能在本仓库使用以上工作文档路径；GLOSSARY 与 ADR 布局见 [domain rules](docs/agents/domain.md)。
+- `.scratch/` 为版本化仓库记录；其隐藏目录由 chezmoi 自动忽略，`docs/agents/` 在 `.chezmoiignore` 中显式排除。
+- 旧分支合入前先独立提交文档迁移，完成条件见 [分支规则](docs/constraints/BRANCHING.md)。
 
 ## Git Constraints
 

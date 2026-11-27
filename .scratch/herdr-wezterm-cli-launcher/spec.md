@@ -1,5 +1,9 @@
 # Herdr 专用 WezTerm 与目录级 CLI 启动设计
 
+Spec status: Current
+
+Source: `docs/specs/2026-08-17-herdr-wezterm-cli-launcher-design.md` @ `0c34a1074464c44bb9951607456a83afa5078a19`
+
 > Status: Current
 >
 > Revised: 2026-08-20
@@ -303,7 +307,7 @@ WSL 全局 Herdr 配置由 chezmoi 管理在 `dot_config/herdr/config.toml`，�
 
 Herdr 只原生创建 right/down split，因此不伪造 left split。pane resize 继续使用 `prefix+r`，detach 继续使用 `prefix+q`。
 
-`Ctrl+Tab` / `Ctrl+Shift+Tab` 仍是预期的 direct bindings，但当前 WezTerm → WSL → Herdr 0.8.2 键盘编码边界尚未通过人工验收；在 [TD-2026-08-20-01](../exec-plans/tech-debt-tracker.md#td-2026-08-20-01--wezterm-路径的-direct-tab-快捷键编码不可靠) 关闭前，使用已可靠工作的 `prefix+n` / `prefix+p` 切换 tab。本规格不包含该技术债的未来修复。
+`Ctrl+Tab` / `Ctrl+Shift+Tab` 仍是预期的 direct bindings，但当前 WezTerm → WSL → Herdr 0.8.2 键盘编码边界尚未通过人工验收；在 [TD-2026-08-20-01](issues/01-direct-tab-key-encoding.md) 关闭前，使用已可靠工作的 `prefix+n` / `prefix+p` 切换 tab。本规格不包含该技术债的未来修复。
 
 ## 独立进程资源成本
 

@@ -1,5 +1,11 @@
 # Herdr 目录级 Win32 窗口启动器实施计划
 
+Record status: Completed with recorded residual limitations
+
+Source: `docs/exec-plans/completed/2026-08-17-herdr-wezterm-cli-launcher.md` @ `0c34a1074464c44bb9951607456a83afa5078a19`
+
+> **历史执行记录：** 以下步骤、技能要求、命令及验证结果记录原工作流，不作为当前执行入口。旧路径与新位置的对应关系见 [迁移映射](../../matt-skills-setup/migration.md)。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 把现有 mux-first `herdr-open` 替换为 Win32 窗口控制器，使一个规范目录确定性对应一个持久 Herdr named session，并且该 session 同一时间最多拥有一个独立 WezTerm GUI 窗口。
