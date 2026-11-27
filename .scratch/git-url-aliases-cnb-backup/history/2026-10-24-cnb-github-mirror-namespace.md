@@ -1,5 +1,11 @@
 # CNB GitHub 镜像层级迁移 Implementation Plan
 
+Record status: Completed
+
+Source: `docs/exec-plans/completed/2026-10-24-cnb-github-mirror-namespace.md` @ `855807628f913bab32be3e66e48cce973d4aa8fc`
+
+> **历史执行记录：** 以下步骤、技能要求、命令及验证结果记录原工作流，不作为当前执行入口。旧路径与新位置的对应关系见 [迁移映射](../../dev-tools-optimize/migration.md)。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 将首次备份成功的 42 个 CNB 仓库转入 github.com/owner 层级，部署用户选定的四个前缀与单端工作入口。
@@ -8,7 +14,7 @@
 
 **Tech Stack:** CNB CLI 1.18.3、Git、Python 标准库、chezmoi；不安装额外工具。
 
-**Spec:** [Git URL 别名驱动的主仓切换](../../specs/2026-10-24-github-cnb-repository-backup-design.md)。分支：`feat/github-hot-backup-config`。
+**Spec:** [Git URL 别名驱动的主仓切换](../spec.md)。分支：`feat/github-hot-backup-config`。
 
 ## Global Constraints
 
@@ -71,4 +77,4 @@
 
 Completed: 42 repository IDs and 94 heads/default HEAD preserved, zero tags before/after; 41 Private and dotfiles Public unchanged. All 54 worktree status/index/local-head baselines matched before report commits; final config pairs differ only in intended CNB remote URL values. All temporary work rules removed; exact source aliases selectively applied. Eleven helper checks, 24 native Git URL checks and 19 original tool tests pass. No Git push. Root protection required an explicit additional user authorization, then was restored and compared identical. CLI target is destination group rather than full new repo path.
 
-User manually moved DragonOS outside the 42; its corrected path is verified, but its local origin and sensitive-history pause are preserved. Full evidence, target list and rollback: [result](../../generated/2026-10-24-cnb-mirror-migration-result.md). Topic/worktree retained; no merge or publication.
+User manually moved DragonOS outside the 42; its corrected path is verified, but its local origin and sensitive-history pause are preserved. Full evidence, target list and rollback: [result](../../../docs/generated/2026-10-24-cnb-mirror-migration-result.md). Topic/worktree retained; no merge or publication.

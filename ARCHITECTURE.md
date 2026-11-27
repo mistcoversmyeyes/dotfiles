@@ -62,7 +62,7 @@ Move the single `work:` mapping between the CNB mirror and GitHub blocks in the 
 
 ## VS Code 系统开发格式
 
-`dot_config/vscode-system-editing/` 保存固定后端声明、定点设置合并及项目示例；`dot_local/bin/executable_vscode-system-editing-setup` 是 WSL 显式入口。chezmoi 只部署这些文件，不在 apply／编辑器开窗时安装依赖或启动后端。install 安装公开固定包，configure 定点合并 WSL Remote Machine 设置，rollback 只恢复受管键。私有备份与运行状态留在本机，不进入 source。当前交付 Nix/CMake/Kconfig；设备树使用官方独立客户端，configure-devicetree 定点迁移语言关联/编辑选项，接受 C/C++/YAML 连带触发；设计见 [格式接入规格](docs/specs/2026-10-17-vscode-system-formats-design.md)。
+`dot_config/vscode-system-editing/` 保存固定后端声明、定点设置合并及项目示例；`dot_local/bin/executable_vscode-system-editing-setup` 是 WSL 显式入口。chezmoi 只部署这些文件，不在 apply／编辑器开窗时安装依赖或启动后端。install 安装公开固定包，configure 定点合并 WSL Remote Machine 设置，rollback 只恢复受管键。私有备份与运行状态留在本机，不进入 source。当前交付 Nix/CMake/Kconfig；设备树使用官方独立客户端，configure-devicetree 定点迁移语言关联/编辑选项，接受 C/C++/YAML 连带触发；设计见 [格式接入规格](.scratch/vscode-system-formats/spec.md)。
 
 ## Configuration Editing Commands
 
@@ -75,4 +75,4 @@ Move the single `work:` mapping between the CNB mirror and GitHub blocks in the 
 加载链为 `.zshrc → config.zsh → config_edit.zsh → registry.zsh`；补全通过已有 `$ZSH_CUSTOM/completions` 加载。
 首次初始化只读取登记，不启动外部进程、枚举目录或编辑器；目录按对应工具实际编辑时枚举。
 命令契约、18 个入口的覆盖范围、验证与部署边界见
-[受管理配置的统一编辑入口](docs/specs/2026-10-07-managed-config-command-design.md)。
+[受管理配置的统一编辑入口](.scratch/managed-config-command/spec.md)。

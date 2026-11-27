@@ -1,6 +1,6 @@
 # 三个 LFS 仓库的 CNB 备份结果
 
-日期：2026-10-25。分支：`feat/github-hot-backup-config`。来源与约束见[规格](../specs/2026-10-25-cnb-lfs-snapshot-backup-design.md)及[完成计划](../exec-plans/completed/2026-10-25-cnb-lfs-snapshot-backup.md)。
+日期：2026-10-25。分支：`feat/github-hot-backup-config`。来源与约束见[规格](../../.scratch/cnb-lfs-snapshot-backup/spec.md)及[完成计划](../../.scratch/cnb-lfs-snapshot-backup/history/2026-10-25-cnb-lfs-snapshot-backup.md)。
 
 ## 实际结果
 

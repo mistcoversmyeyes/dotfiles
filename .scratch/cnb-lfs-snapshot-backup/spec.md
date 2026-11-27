@@ -1,12 +1,16 @@
 # 三个 LFS 仓库的 CNB 单端备份
 
-日期：2026-10-25。分支：`feat/github-hot-backup-config`。状态：Implemented；三个仓库的 Git/LFS 均已私有备份并完成独立恢复。[结果](../generated/2026-10-25-cnb-lfs-backup-result.md)；[完成计划](../exec-plans/completed/2026-10-25-cnb-lfs-snapshot-backup.md)。
+Spec status: Current
+
+Source: `docs/specs/2026-10-25-cnb-lfs-snapshot-backup-design.md` @ `855807628f913bab32be3e66e48cce973d4aa8fc`
+
+日期：2026-10-25。分支：`feat/github-hot-backup-config`。状态：Implemented；三个仓库的 Git/LFS 均已私有备份并完成独立恢复。[结果](../../docs/generated/2026-10-25-cnb-lfs-backup-result.md)；[完成计划](history/2026-10-25-cnb-lfs-snapshot-backup.md)。
 
 ## 目的与边界
 
 将此前因 LFS 暂停的三个仓库备份到 CNB，使其 GitHub 分支快照及历史大文件可独立恢复。用户已选择保留原生 LFS，并确认本轮只向 CNB 上传，不切换本地日常托管地址。
 
-本规格是一次性备份任务，独立于[全局主仓别名配置](2026-10-24-github-cnb-repository-backup-design.md)；不扩展全局配置职责，不安装日常同步工具。
+本规格是一次性备份任务，独立于[全局主仓别名配置](../git-url-aliases-cnb-backup/spec.md)；不扩展全局配置职责，不安装日常同步工具。
 
 ## 来源与已核查现状
 

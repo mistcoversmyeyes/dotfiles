@@ -73,4 +73,4 @@ Git Graph 对同一提交并排显示 origin、github、cnb-mirror 是预期现�
 - 包含授权纠正和具体确认、冻结来源、原配置/源状态、完整对象清单、上传/恢复记录、cloud refs 前后、规范化前后状态及 harness-forge 缺口证据。
 - 回滚本地配置须先核对 current 与 after，再按 before/after 精确恢复 remote 和缓存；不整仓 reset、不删除云端资源，不改后续用户状态。云端新增历史不自动撤销。
 
-本轮不合入、不推送 dotfiles topic。历史记录见[前次 12 项核查](2026-10-25-remaining-remote-standardization.md)；配置契约见[规格](../specs/2026-10-24-github-cnb-repository-backup-design.md)。
+本轮不合入、不推送 dotfiles topic。历史记录见[前次 12 项核查](2026-10-25-remaining-remote-standardization.md)；配置契约见[规格](../../.scratch/git-url-aliases-cnb-backup/spec.md)。

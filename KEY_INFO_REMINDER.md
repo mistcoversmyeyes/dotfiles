@@ -25,7 +25,7 @@
 
 - Maintain mappings in `dot_config/git/url-aliases.gitconfig`; `dot_gitconfig` only includes the target file.
 - Global design is limited to alias-driven primary-platform switching: fixed `github:` / `cnb:` / `cnb-mirror:`, mutable `work:`. Dual-push configuration is per repository and deferred.
-- Live mirror namespace: `mistcoversmyeys/github.com/<owner>/<repo>`; native CNB projects stay outside it. The 42 approved backup repositories and the final aliases are deployed; no owner-specific or temporary repository-local work rules remain. See the current [spec](docs/specs/2026-10-24-github-cnb-repository-backup-design.md).
+- Live mirror namespace: `mistcoversmyeys/github.com/<owner>/<repo>`; native CNB projects stay outside it. The 42 approved backup repositories and the final aliases are deployed; no owner-specific or temporary repository-local work rules remain. See the current [spec](.scratch/git-url-aliases-cnb-backup/spec.md).
 - Replace all work-prefix mappings when switching platforms; longest matching prefixes win. Do not map aliases through other aliases.
 - Preserve raw platform URLs and project `.gitmodules`; aliases do not create repos or perform background backup.
 

@@ -93,7 +93,7 @@ in
 - 设备树：用户选择方案 1，复用 Simple LSP Client，仅匹配既有 dts languageId；接入已验证的补全、说明、文档符号、定义与语义校验，沿用现有高亮、格式化及 snippets。服务端动态注册的 devicetree 专属语义着色／格式化不作为本轮新增能力。不安装设备树专用客户端。
 - 汇编与链接脚本的高级语义缺口留待后续。
 
-2026-10-17：用户已批准对话设计及[书面规格](../specs/2026-10-17-vscode-system-formats-design.md)；[实施计划](../exec-plans/completed/2026-10-17-vscode-system-formats.md)待审阅并选择执行方式，实际配置尚未修改。
+2026-10-17：用户已批准对话设计及[书面规格](../../.scratch/vscode-system-formats/spec.md)；[实施计划](../../.scratch/vscode-system-formats/history/2026-10-17-vscode-system-formats.md)待审阅并选择执行方式，实际配置尚未修改。
 
 ## 下一步需求收敛
 

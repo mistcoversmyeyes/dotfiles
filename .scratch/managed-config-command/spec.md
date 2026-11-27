@@ -1,5 +1,9 @@
 # 受管理配置的统一编辑入口
 
+Spec status: Current
+
+Source: `docs/specs/2026-10-07-managed-config-command-design.md` @ `855807628f913bab32be3e66e48cce973d4aa8fc`
+
 状态：Approved（设计）。2026-10-09 用户确认六项落地选择、初始登记清单及书面规格；统一入口、登记文件与补全已在 topic 分支实施；当前默认 source 已切至新分支，入口文件已部署，手工验收待执行，尚未合入 main。
 
 ## 目标与范围
@@ -175,7 +179,7 @@ fzf 仅承担选择；本次调用固定返回格式与确认行为，不修改�
 
 六项落地选择已逐项确认：独立登记位置、初始化缓存与 `config reload`、上下文参数保持路径原样、工具帮助前置登记路径、`config registry` 自编辑，以及主线程盘点后由用户复核。用户已于 2026-10-09 确认初始覆盖表和本书面规格；实施计划随后获批准，执行方式为主线程直接实施；设计批准与实现验证分别记录。
 
-实施计划：[Managed Config Editing Implementation Plan](../exec-plans/active/2026-10-09-managed-config-edit.md)。
+实施计划：[Managed Config Editing Implementation Plan](history/2026-10-09-managed-config-edit.md)。
 
 - [ARCHITECTURE.md](../../ARCHITECTURE.md)：源状态与部署目标职责。
 - [FORCE_CONSTRAIN.md](../../FORCE_CONSTRAIN.md)：Linux/WSL、秘密与部署边界。
@@ -228,4 +232,4 @@ config reload              # 当前 shell 发布新快照
 窗口布局、真实 HOME apply 和完整私有初始化未验证；不自动扩展到 Windows、路径重映射或登记代码沙箱。
 
 
-手工验收清单：[config 命令手工验收](../exec-plans/active/2026-10-09-managed-config-acceptance.md)。2026-10-09 后续现场核对：默认 source 为 `~/.local/share/chezmoi` 的实现分支，三个新增 HOME 文件与 source 一致，config.zsh 已有加载区块；旧 `/tmp` 实现 worktree 已移除。文件已部署不代表完整初始化及窗口布局验收通过。
+手工验收清单：[config 命令手工验收](history/2026-10-09-managed-config-acceptance.md)。2026-10-09 后续现场核对：默认 source 为 `~/.local/share/chezmoi` 的实现分支，三个新增 HOME 文件与 source 一致，config.zsh 已有加载区块；旧 `/tmp` 实现 worktree 已移除。文件已部署不代表完整初始化及窗口布局验收通过。

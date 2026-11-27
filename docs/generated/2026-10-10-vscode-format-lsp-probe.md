@@ -119,4 +119,4 @@
 
 2026-10-17 范围决策：用户选择暂缓新增汇编语义服务，保留现有高亮和 snippets；汇编缺口留待后续，不作为本轮实施的完成条件。
 
-后续状态：2026-10-17 用户已确认[书面规格](../specs/2026-10-17-vscode-system-formats-design.md)；[实施计划](../exec-plans/completed/2026-10-17-vscode-system-formats.md)已形成，待审阅并选择执行方式；尚未实施。
+后续状态：2026-10-17 用户已确认[书面规格](../../.scratch/vscode-system-formats/spec.md)；[实施计划](../../.scratch/vscode-system-formats/history/2026-10-17-vscode-system-formats.md)已形成，待审阅并选择执行方式；尚未实施。

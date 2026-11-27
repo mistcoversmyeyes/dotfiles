@@ -1,5 +1,11 @@
 # CNB LFS Snapshot Backup Implementation Plan
 
+Record status: Completed
+
+Source: `docs/exec-plans/completed/2026-10-25-cnb-lfs-snapshot-backup.md` @ `855807628f913bab32be3e66e48cce973d4aa8fc`
+
+> **历史执行记录：** 以下步骤、技能要求、命令及验证结果记录原工作流，不作为当前执行入口。旧路径与新位置的对应关系见 [迁移映射](../../dev-tools-optimize/migration.md)。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 将三个仓库的 10 个冻结 GitHub 分支及 11 个历史 LFS 对象完整备份到 CNB，不修改源仓库配置和工作状态。
@@ -8,7 +14,7 @@
 
 **Tech Stack:** Python 3 标准库、原生 Git、Git LFS 3.0.2、已有 Gitleaks 8.30.1、CNB HTTPS/OpenAPI。
 
-**Spec:** [已批准规格](../../specs/2026-10-25-cnb-lfs-snapshot-backup-design.md)。
+**Spec:** [已批准规格](../spec.md)。
 
 ## Global Constraints
 
@@ -72,4 +78,4 @@
 
 ## Execution result — 2026-10-25
 
-Completed three private CNB backups: 10 frozen GitHub snapshot branches, 11 historical LFS objects / 1,402,043,252 bytes. All recovered independently from CNB and hash-verified; all source states unchanged. Native tests 8/8 and existing tests 19/19 pass. Independent review fixture gaps and empty-directory guard false rejection were reproduced and resolved; original failed evidence retained. [Result](../../generated/2026-10-25-cnb-lfs-backup-result.md). No source remote changes, GitHub pushes, tags, force pushes, merge or dotfiles branch push.
+Completed three private CNB backups: 10 frozen GitHub snapshot branches, 11 historical LFS objects / 1,402,043,252 bytes. All recovered independently from CNB and hash-verified; all source states unchanged. Native tests 8/8 and existing tests 19/19 pass. Independent review fixture gaps and empty-directory guard false rejection were reproduced and resolved; original failed evidence retained. [Result](../../../docs/generated/2026-10-25-cnb-lfs-backup-result.md). No source remote changes, GitHub pushes, tags, force pushes, merge or dotfiles branch push.

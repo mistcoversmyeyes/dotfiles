@@ -1,5 +1,11 @@
 # Git URL aliases and CNB snapshot backup Implementation Plan
 
+Record status: Completed with per-repository pauses preserved
+
+Source: `docs/exec-plans/completed/2026-10-24-git-url-aliases-cnb-backup.md` @ `855807628f913bab32be3e66e48cce973d4aa8fc`
+
+> **历史执行记录：** 以下步骤、技能要求、命令及验证结果记录原工作流，不作为当前执行入口。旧路径与新位置的对应关系见 [迁移映射](../../dev-tools-optimize/migration.md)。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 部署全局 Git URL 别名，并将合格仓库的 GitHub 远端分支快照安全备份到 CNB。
@@ -8,7 +14,7 @@
 
 **Tech Stack:** Git 2.55、Python 3 标准库、Gitleaks 8.30.1、chezmoi、CNB HTTPS/OpenAPI。
 
-**Spec:** [当次执行规格快照](../../references/2026-10-24-github-cnb-initial-backup-spec.md)（执行时用户已批准）。[现行规格](../../specs/2026-10-24-github-cnb-repository-backup-design.md)后续已收束为主仓别名切换设计；本完成计划与结果报告保留首次备份边界和实际旧路径，不表示新镜像层级已经实施。
+**Spec:** [当次执行规格快照](../../../docs/references/2026-10-24-github-cnb-initial-backup-spec.md)（执行时用户已批准）。[现行规格](../spec.md)后续已收束为主仓别名切换设计；本完成计划与结果报告保留首次备份边界和实际旧路径，不表示新镜像层级已经实施。
 
 ## Global Constraints
 
@@ -92,4 +98,4 @@
 
 Completed the approved batch, with per-repository pauses preserved: 41 private repositories / 87 cached GitHub branch snapshots verified; dotfiles config-only migration / 7 pre-existing CNB heads preserved; 8 suspected-sensitive and 8 other exceptions paused before upload/config mutation. All 42 successful items independently reverified; no GitHub push, tags, force push, local-ahead upload or history rewrite.
 
-Implementation: [snapshot backup script](../../../scripts/cnb_snapshot_backup.py); aliases: [managed URL mappings](../../../dot_config/git/url-aliases.gitconfig). Fresh review findings were reproduced and fixed; 19 tests pass. User override: existing public targets stay public. CNB official calendar/activity APIs show 186 commits on 2026-10-24, but old-date backfill is unverified; email lookup returns 403. Full tables and targeted rollback: [batch report](../../generated/2026-10-24-github-cnb-batch-result.md).
+Implementation: [snapshot backup script](../../../scripts/cnb_snapshot_backup.py); aliases: [managed URL mappings](../../../dot_config/git/url-aliases.gitconfig). Fresh review findings were reproduced and fixed; 19 tests pass. User override: existing public targets stay public. CNB official calendar/activity APIs show 186 commits on 2026-10-24, but old-date backfill is unverified; email lookup returns 403. Full tables and targeted rollback: [batch report](../../../docs/generated/2026-10-24-github-cnb-batch-result.md).

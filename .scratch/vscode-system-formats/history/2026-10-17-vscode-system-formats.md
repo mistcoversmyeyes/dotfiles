@@ -1,5 +1,11 @@
 # VS Code System Formats Implementation Plan
 
+Record status: Completed / user-accepted 2026-10-19
+
+Source: `docs/exec-plans/completed/2026-10-17-vscode-system-formats.md` @ `855807628f913bab32be3e66e48cce973d4aa8fc`
+
+> **历史执行记录：** 以下步骤、技能要求、命令及验证结果记录原工作流，不作为当前执行入口。旧路径与新位置的对应关系见 [迁移映射](../../dev-tools-optimize/migration.md)。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 在现有 Default／WSL 工作方式中完成 Nix、CMake、设备树与 Kconfig 的条件触发接入，保留个人配置并提供可验证回滚。
@@ -8,9 +14,9 @@
 
 **Tech Stack:** Bash 薄入口；Node.js >=20 的 ESM／内置测试运行器；jsonc-parser 3.3.1；tar 7.5.22；npm lockfile；现有 VS Code／Remote WSL。这两项 npm 依赖只供显式 setup 使用，不进入编辑器启动路径。
 
-**Spec:** [2026-10-17-vscode-system-formats-design.md](../../specs/2026-10-17-vscode-system-formats-design.md)，书面规格已获用户批准。
+**Spec:** [2026-10-17-vscode-system-formats-design.md](../spec.md)，书面规格已获用户批准。
 
-**Status:** Completed / user-accepted 2026-10-19。Nix/CMake/Kconfig 已有真实 Default/WSL 验收记录；DeviceTree 独立客户端的补全、说明、符号、递归 F12 已实测，用户接手后明确“确认成功验收”，关闭 snippets、诊断、格式化的功能验收。见[设备树验收结果](../../generated/vscode-devicetree-client-acceptance.md)与[三类验收报告](../../generated/vscode-three-formats-acceptance.md)。原计划未勾步骤保留为历史，不追认未做的测量；版本、工程覆盖、窗口交接边界按报告保留。不合并、不推送，分支与 worktree 留存。
+**Status:** Completed / user-accepted 2026-10-19。Nix/CMake/Kconfig 已有真实 Default/WSL 验收记录；DeviceTree 独立客户端的补全、说明、符号、递归 F12 已实测，用户接手后明确“确认成功验收”，关闭 snippets、诊断、格式化的功能验收。见[设备树验收结果](../../../docs/generated/vscode-devicetree-client-acceptance.md)与[三类验收报告](../../../docs/generated/vscode-three-formats-acceptance.md)。原计划未勾步骤保留为历史，不追认未做的测量；版本、工程覆盖、窗口交接边界按报告保留。不合并、不推送，分支与 worktree 留存。
 
 ## 2026-10-19 DeviceTree 继续实施
 
@@ -20,7 +26,7 @@
 - [x] 定点部署并记录设置与 snippets scope 备份；不修改扩展启用状态、不全量 apply。
 - [x] 真实默认/WSL 的 DTS 补全、说明、符号、递归 include、overlay、bindings 已实测；用户确认诊断、格式化、snippet 功能验收通过。其他三类设置保持不变；未额外测量的边界如实保留。
 - [x] 更新报告与维护说明、独立审查与问题修正、原子提交；不合入或推送。
-- [x] 用户接手剩余 UI 并明确“确认成功验收”。窗口由用户接管，未补记未观察的退出/工程测量；见[验收结果](../../generated/vscode-devicetree-client-acceptance.md)。
+- [x] 用户接手剩余 UI 并明确“确认成功验收”。窗口由用户接管，未补记未观察的退出/工程测量；见[验收结果](../../../docs/generated/vscode-devicetree-client-acceptance.md)。
 
 ## 2026-10-18 三类收敛阶段（历史）
 

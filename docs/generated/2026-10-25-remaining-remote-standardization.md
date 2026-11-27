@@ -2,7 +2,7 @@
 
 日期：2026-10-25。分支：`feat/github-hot-backup-config`。
 
-> 后续更新：DragonOS、CubeSandbox、orca 已在用户具体确认后完成备份与 remote 收尾，累计 51 项，见[2026-10-26 结果](2026-10-26-three-repository-backup-result.md)。下文保留本轮当时状态。延续[主仓别名规格](../specs/2026-10-24-github-cnb-repository-backup-design.md)及[上一轮统一结果](2026-10-24-git-remote-standardization.md)。
+> 后续更新：DragonOS、CubeSandbox、orca 已在用户具体确认后完成备份与 remote 收尾，累计 51 项，见[2026-10-26 结果](2026-10-26-three-repository-backup-result.md)。下文保留本轮当时状态。延续[主仓别名规格](../../.scratch/git-url-aliases-cnb-backup/spec.md)及[上一轮统一结果](2026-10-24-git-remote-standardization.md)。
 
 ## 本次结论
 
@@ -77,4 +77,4 @@ DragonOS 的 origin 在本轮最初只读核查时就已经采用 work:，本轮
 
 回滚须先比较当前 config/refs 与本轮 after，确认没有后续用户修改，再按 before/after 仅还原三个 remote 与缓存命名空间；不使用整仓 reset、不删除 CNB 数据，不改全局别名和其余九项。保留前序[统一报告](2026-10-24-git-remote-standardization.md)与 LFS 报告的历史时点事实。
 
-本次续行记录见[完成计划](../exec-plans/completed/2026-10-25-remaining-remote-standardization.md)。本轮仅完成上述三项 remote 配置与十二项分类，未解除剩余六项备份门槛，未合入或推送 dotfiles topic。
+本次续行记录见[完成计划](../../.scratch/git-url-aliases-cnb-backup/history/2026-10-25-remaining-remote-standardization.md)。本轮仅完成上述三项 remote 配置与十二项分类，未解除剩余六项备份门槛，未合入或推送 dotfiles topic。

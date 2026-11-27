@@ -1,7 +1,11 @@
 # Git URL 别名驱动的主仓切换
 
+Spec status: Current
+
+Source: `docs/specs/2026-10-24-github-cnb-repository-backup-design.md` @ `855807628f913bab32be3e66e48cce973d4aa8fc`
+
 日期：2026-10-24。主题：DEV-06。分支：`feat/github-hot-backup-config`。
-状态：Implemented。42 个已备份仓库已转入下述镜像层级，四个前缀已部署；详见[迁移结果](../generated/2026-10-24-cnb-mirror-migration-result.md)。原备份暂停项单独处理。
+状态：Implemented。42 个已备份仓库已转入下述镜像层级，四个前缀已部署；详见[迁移结果](../../docs/generated/2026-10-24-cnb-mirror-migration-result.md)。原备份暂停项单独处理。
 
 ## 目标与范围
 
@@ -95,13 +99,13 @@
 
 首次备份属于一次性任务，扫描标准、快照来源、暂停项、贡献日历与回滚证据由以下记录承载，不扩展本配置设计的职责：
 
-- [首次备份已完成计划](../exec-plans/completed/2026-10-24-git-url-aliases-cnb-backup.md)：执行边界与任务验收。
-- [首次备份结果](../generated/2026-10-24-github-cnb-batch-result.md)：41 个备份、dotfiles 仅配置迁移及 16 个暂停项；报告中的旧路径代表当次实际状态。
+- [首次备份已完成计划](history/2026-10-24-git-url-aliases-cnb-backup.md)：执行边界与任务验收。
+- [首次备份结果](../../docs/generated/2026-10-24-github-cnb-batch-result.md)：41 个备份、dotfiles 仅配置迁移及 16 个暂停项；报告中的旧路径代表当次实际状态。
 
-`github.com` 组织由用户创建；两个 owner 子组织已按授权使用 CNB CLI 创建。用户批准迁移的 42 项已完成，临时路由已清理，组织保护已恢复。已完成步骤见[实施计划](../exec-plans/completed/2026-10-24-cnb-github-mirror-namespace.md)。DragonOS 后由用户手动修正位置，未解除其历史上传暂停状态。
+`github.com` 组织由用户创建；两个 owner 子组织已按授权使用 CNB CLI 创建。用户批准迁移的 42 项已完成，临时路由已清理，组织保护已恢复。已完成步骤见[实施计划](history/2026-10-24-cnb-github-mirror-namespace.md)。DragonOS 后由用户手动修正位置，未解除其历史上传暂停状态。
 
-45 个已就绪且符合来源条件的仓库已按三个 remote 统一；来源筛选、跳过项、逐仓 diff 与验证见[统一结果](../generated/2026-10-24-git-remote-standardization.md)。
+45 个已就绪且符合来源条件的仓库已按三个 remote 统一；来源筛选、跳过项、逐仓 diff 与验证见[统一结果](../../docs/generated/2026-10-24-git-remote-standardization.md)。
 
-2026-10-25 续行：三个 LFS 镜像经独立恢复及用户批准默认 LFS 随 work: 切换后已补齐入口，累计 48 项；原剩余 12 项的最新分类见[续行核查](../generated/2026-10-25-remaining-remote-standardization.md)。其余 6 项有备份门槛，另 3 项不是本轮个人 origin 迁移对象。
+2026-10-25 续行：三个 LFS 镜像经独立恢复及用户批准默认 LFS 随 work: 切换后已补齐入口，累计 48 项；原剩余 12 项的最新分类见[续行核查](../../docs/generated/2026-10-25-remaining-remote-standardization.md)。其余 6 项有备份门槛，另 3 项不是本轮个人 origin 迁移对象。
 
-2026-10-26：DragonOS、CubeSandbox、orca 经用户具体确认后完成原样备份、独立恢复与三个 remote 收尾，累计 51 项；剩余 3 项备份条件和 3 项来源例外见[结果](../generated/2026-10-26-three-repository-backup-result.md)。
+2026-10-26：DragonOS、CubeSandbox、orca 经用户具体确认后完成原样备份、独立恢复与三个 remote 收尾，累计 51 项；剩余 3 项备份条件和 3 项来源例外见[结果](../../docs/generated/2026-10-26-three-repository-backup-result.md)。

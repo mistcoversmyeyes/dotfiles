@@ -1,5 +1,9 @@
 # VS Code 系统开发格式语言服务接入设计
 
+Spec status: Current
+
+Source: `docs/specs/2026-10-17-vscode-system-formats-design.md` @ `855807628f913bab32be3e66e48cce973d4aa8fc`
+
 > Status: Implemented / user-accepted 2026-10-19 — Nix/CMake/Kconfig 已完成；DeviceTree 独立客户端已部署并获用户确认验收成功。
 >
 > Topic: DEV-01；分支：`feat/vscode-system-editing`，目标上级：`dev/systemetic-dev-tools-optimize`。
@@ -26,7 +30,7 @@
 
 逐类在真实内置默认 Profile/WSL 中验证补全、hover、文档符号、F12、snippets 与必要构建入口；完成当前三类才能称本轮接入完成，设备树明确标为暂缓。按需触发、真实工程覆盖和测试窗口清理继续作为验收项。
 
-验收发现的版本前提：neocmakelsp 0.11.2 对含变量的 include（含 `${CMAKE_CURRENT_LIST_DIR}`）依赖项目 CMake 缓存；需手动 CMake Tools: Configure 后使用跨此类 include 的导航。本工具不自动 Configure。当前三类的实际结果见[三类格式验收报告](../generated/vscode-three-formats-acceptance.md)。
+验收发现的版本前提：neocmakelsp 0.11.2 对含变量的 include（含 `${CMAKE_CURRENT_LIST_DIR}`）依赖项目 CMake 缓存；需手动 CMake Tools: Configure 后使用跨此类 include 的导航。本工具不自动 Configure。当前三类的实际结果见[三类格式验收报告](../../docs/generated/vscode-three-formats-acceptance.md)。
 
 ## 原四类设计：目标与成功标准
 
@@ -175,8 +179,8 @@ Nix 使用现有专用客户端，因为已经有 nil 配置与后端证据，�
 
 ## 已有证据与后续阶段
 
-- [现有能力核查与用户选择](../generated/2026-10-09-vscode-system-format-audit.md)。
-- [CMake 导航探针及初始化副作用](../generated/2026-10-09-cmake-navigation-probe.md)。
-- [设备树、汇编、Kconfig 后端探针](../generated/2026-10-10-vscode-format-lsp-probe.md)。
+- [现有能力核查与用户选择](../../docs/generated/2026-10-09-vscode-system-format-audit.md)。
+- [CMake 导航探针及初始化副作用](../../docs/generated/2026-10-09-cmake-navigation-probe.md)。
+- [设备树、汇编、Kconfig 后端探针](../../docs/generated/2026-10-10-vscode-format-lsp-probe.md)。
 
-四类接入已实施并获用户确认验收；[实施计划](../exec-plans/completed/2026-10-17-vscode-system-formats.md)已归档。实际结果和覆盖边界见[设备树验收结果](../generated/vscode-devicetree-client-acceptance.md)与[三类验收报告](../generated/vscode-three-formats-acceptance.md)。
+四类接入已实施并获用户确认验收；[实施计划](history/2026-10-17-vscode-system-formats.md)已归档。实际结果和覆盖边界见[设备树验收结果](../../docs/generated/vscode-devicetree-client-acceptance.md)与[三类验收报告](../../docs/generated/vscode-three-formats-acceptance.md)。

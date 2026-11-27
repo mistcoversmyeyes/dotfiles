@@ -1,5 +1,11 @@
 # Managed Config Editing Implementation Plan
 
+Record status: Implemented; manual window observation tracked in checklist
+
+Source: `docs/exec-plans/active/2026-10-09-managed-config-edit.md` @ `855807628f913bab32be3e66e48cce973d4aa8fc`
+
+> **历史执行记录：** 以下步骤、技能要求、命令及验证结果记录原工作流，不作为当前执行入口。旧路径与新位置的对应关系见 [迁移映射](../../dev-tools-optimize/migration.md)。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 为个人 dotfiles 实现 `config <tool>` 的受管配置定位、fzf 多选、chezmoi 源编辑、原生参数补全和显式登记重载。
@@ -8,7 +14,7 @@
 
 **Tech Stack:** Zsh、chezmoi、fzf；测试使用 Zsh 自带 zpty 和 Linux 常用命令，不新增运行时依赖。
 
-**Spec:** [受管理配置的统一编辑入口](../../specs/2026-10-07-managed-config-command-design.md)，已于 2026-10-09 获用户确认。
+**Spec:** [受管理配置的统一编辑入口](../spec.md)，已于 2026-10-09 获用户确认。
 
 **Status:** 用户已批准计划并选择 A 主线程实施。代码、27 项自动化/原生验证及一次整分支独立审查已完成；审查发现已修复，窗口布局观察待完成，尚未合入 main。最新现场确认默认 source 已切至新分支，入口文件已部署。
 

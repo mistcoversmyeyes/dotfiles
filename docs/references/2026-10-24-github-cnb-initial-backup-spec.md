@@ -1,4 +1,4 @@
-> 历史快照：首次 CNB 批量备份执行时的规格，整理前来源为 `eace045`。仅用于追溯当次授权与旧命名空间；当前配置规范见[主仓切换设计](../specs/2026-10-24-github-cnb-repository-backup-design.md)。
+> 历史快照：首次 CNB 批量备份执行时的规格，整理前来源为 `eace045`。仅用于追溯当次授权与旧命名空间；当前配置规范见[主仓切换设计](../../.scratch/git-url-aliases-cnb-backup/spec.md)。
 
 # 全局 Git URL 前缀别名与 GitHub 快照备份 CNB 设计
 

@@ -1,12 +1,18 @@
 # config 命令手工验收清单
 
+Record status: Manual acceptance checklist preserved from topic branch
+
+Source: `docs/exec-plans/active/2026-10-09-managed-config-acceptance.md` @ `855807628f913bab32be3e66e48cce973d4aa8fc`
+
+> **历史执行记录：** 以下手工验收清单保留原分支记录；旧路径与新位置的对应关系见 [迁移映射](../../dev-tools-optimize/migration.md)。
+
 目标：确认在你的日常 Zsh + VS Code 中好用。先做 A，约 5–10 分钟；愿意修改一次登记表再做 B，约 5 分钟。复杂边界交给 C 的自动测试，不需要手工重演。
 
 **状态：待你执行。** 下面的勾选框和结果表尚未填，不代表已经验收。
 
 2026-10-09 现场已确认：默认 chezmoi source 为 `~/.local/share/chezmoi`，当前分支是 `feat/config-edit-registry`；registry、函数和补全的 HOME 文件与分支一致，已部署 config.zsh 中也有加载入口。此前 `/tmp` 实现工作区已移除。准备阶段不用再执行全量 apply。
 
-设计依据：[配置入口规格](../../specs/2026-10-07-managed-config-command-design.md)。实现记录：[实施计划](2026-10-09-managed-config-edit.md)。
+设计依据：[配置入口规格](../spec.md)。实现记录：[实施计划](2026-10-09-managed-config-edit.md)。
 
 ## 准备：新开一个 Zsh 终端
 
