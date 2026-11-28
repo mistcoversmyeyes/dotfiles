@@ -65,7 +65,7 @@ chezmoi verify @targets
 
 若使用独立 worktree，以上每次 chezmoi 调用加 `--source <该 worktree>`；默认 source 不会自动变成 worktree。只对指定 mod 目录递归，不对整个 herdr-app 递归 add/apply。首次安装必须有 `--parent-dirs`。App 热加载，无需重启 Core / App。
 
-WSL 侧对 `~/.local/bin/herdr-gitgraph` 和 `~/.oh-my-zsh/custom/git-graph.zsh` 执行相同的 diff、apply 和 verify。首次安装从新 Zsh 读取别名。
+WSL 侧对 `~/.local/bin/herdr-gitgraph`、`~/.oh-my-zsh/custom/git-graph.zsh` 和 `~/.oh-my-zsh/custom/completions/_herdr-gitgraph` 执行相同的 diff、apply 和 verify。打开新的 Zsh 后，`gg --<Tab>` 可列出长选项。
 
 ## 定制与可选升级
 

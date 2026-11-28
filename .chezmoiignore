@@ -16,4 +16,5 @@ tests/test_herdr_gitgraph.py
 {{ if ne .chezmoi.os "linux" }}
 .local/bin/herdr-gitgraph
 .oh-my-zsh/custom/git-graph.zsh
+.oh-my-zsh/custom/completions/_herdr-gitgraph
 {{ end }}

@@ -1,0 +1,5 @@
+#compdef herdr-gitgraph gg
+
+_arguments \
+  '(-h --help)'{-h,--help}'[显示帮助]' \
+  '--tab[打开或复用当前工作树的 GitGraph 标签页]'
