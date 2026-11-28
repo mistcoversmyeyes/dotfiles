@@ -9,8 +9,7 @@
       "content": {
         "mod": "git-graph",
         "props": {
-          "role": "shell-viewer",
-          "theme": "vscode-dark-modern"
+          "role": "browser-dialog"
         }
       }
     }

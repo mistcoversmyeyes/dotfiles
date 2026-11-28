@@ -1,6 +1,12 @@
 # Windows Herdr GitGraph 维护
 
-## 使用
+## 从 WSL Shell 打开
+
+在 Windows Herdr 连接的 WSL 工作区中，`gg` 打开调用 Shell 所在工作树的固定浮窗，`gg --tab` 打开或复用同一工作树的独立标签页。两种视图共用只读浏览器。文件 diff 用返回箭头回提交详情，F7 / Shift+F7 跳转改动块。标签页里 Esc 返回详情，浮窗的 Esc 由 Herdr 关闭浮窗。
+
+浏览视图配色在 mod 的 `browser-colors.js` 中管理。`mode` 支持 `vscode` 和 `herdr`，`overrides` 可覆盖单个颜色或 `lanes` 色序。默认色序取自 Git Graph v1.30.0，分支图标随 MIT Octicons 许可保存。Windows 安装目录的 GitGraph 使用 Herdr 原生渲染，不依赖 Node.js 或启动时下载上游图形代码。 [浏览视图规格](../../.scratch/herdr-gitgraph-tab/spec.md)
+
+## 旧布局使用
 
 从 `Ctrl+Shift+P` 的布局列表选择 `git-campbell`，或在 Windows 终端执行：
 
@@ -37,12 +43,12 @@
 
 ## 管理目标与来源
 
-- `dot_config/herdr-app/mods/git-graph/`：36 个固定文件，包含 MIT LICENSE 和 icons/LICENSE-lucide.txt（ISC）。逐文件列表与规范化 SHA-256 见 [upstream.json](../../.scratch/herdr-app-gitgraph/upstream.json)。
+- `dot_config/herdr-app/mods/git-graph/`：包含原布局 mod、独立浏览器、MIT 许可及图标许可。逐文件列表与规范化 SHA-256 见 [upstream.json](../../.scratch/herdr-app-gitgraph/upstream.json)。
 - `dot_config/herdr-app/layouts/git-campbell.json` 与 `git-campbell.svg`：个人布局及预览，克隆安装版 `main` 0.1.14 的结构，加入图区域、3:2 默认比例root 仍指定 paper / Campbell，`git-graph` block 的 `content.props.theme` 独立指定 `vscode-dark-modern`。
 - `dot_config/herdr-app/themes/vscode-dark-modern.json`：将 Microsoft VS Code Dark Modern 的界面色与默认终端 ANSI 色映射到 Herdr；固定来源、MIT 许可和适配说明见 [主题来源](../../.scratch/herdr-app-gitgraph/dark-modern-source.json)。通过 `content.props.theme` 与终端配色隔离，不移植 VS Code Git Graph 的 CSS / 分支标签样式。
 - 上游：[rabeeh-ta/herdr-git-graph](https://github.com/rabeeh-ta/herdr-git-graph)，commit `2f4fe0fc22e7cc726f3c1a2a654887c96227c37b`，源码版本 0.3.2。
 - 本 mod 按个人定制版本维护，以仓库源码与 Git 提交为准，不再把修改限制为上游最小适配。历史两个补丁保留作来源追溯：①以 NUL 分隔文件状态 / 统计，保留中文等特殊文件名；②graph.js 根据 `props.theme` 选择独立调色板，缺省 / 未找到时沿用 layout 主题。历史补丁和验证见 upstream.json。另在 mod.json 声明 focusable，并在 main.js 接收 focus 命令；只有图视图领取焦点，菜单、对话框等角色不启动该命令循环。图内详情 / diff 跟随此独立调色板；弹出菜单、对话框仍沿用 layout 的主题。保留上游主题 token、图标、读写动作及每日一次 GitHub release 检查。它不会自动安装更新；不发送仓库信息，不需要 npm 或 Node 运行时。Node 仅用于开发测试。
-- `settings.json`、`keys.json`、Campbell 主题和原布局不变。首次接入新增 38 文件；后续另加 Dark Modern 主题，Windows 当前总计管理 43 项 Herdr 文件；Linux / WSL 仍由 ignore 排除 App 配置。
+- Windows 管理 App 模块、配置、主题和布局。WSL 管理 `herdr-gitgraph` 和 Oh My Zsh 的 `gg` alias。
 - 不收录 App 自带 mods、`installed.json`、`shared.json`、`data/`、layouts/.state、认证、缓存或数据库。Herdr check 生成的 gpui-kit.d.ts / jsconfig.json 不属于固定源码。回归 `tests/herdr-gitgraph-paths.test.mjs` 与 `tests/herdr-gitgraph-keyboard.test.mjs` 只从仓库执行，ignore 精确排除其 HOME 部署。
 
 ## 部署
@@ -51,13 +57,15 @@
 
 ```powershell
 $herdrHome = "$env:USERPROFILE/.config/herdr-app"
-$targets = @("$herdrHome/mods/git-graph", "$herdrHome/layouts/git-campbell.json", "$herdrHome/layouts/git-campbell.svg", "$herdrHome/themes/vscode-dark-modern.json")
+$targets = @("$herdrHome/mods/git-graph", "$herdrHome/mods/git-graph-shell", "$herdrHome/layouts/git-campbell.json", "$herdrHome/layouts/git-campbell.svg", "$herdrHome/themes/vscode-dark-modern.json")
 chezmoi diff @targets
 chezmoi apply --parent-dirs @targets
 chezmoi verify @targets
 ```
 
 若使用独立 worktree，以上每次 chezmoi 调用加 `--source <该 worktree>`；默认 source 不会自动变成 worktree。只对指定 mod 目录递归，不对整个 herdr-app 递归 add/apply。首次安装必须有 `--parent-dirs`。App 热加载，无需重启 Core / App。
+
+WSL 侧对 `~/.local/bin/herdr-gitgraph` 和 `~/.oh-my-zsh/custom/git-graph.zsh` 执行相同的 diff、apply 和 verify。首次安装从新 Zsh 读取别名。
 
 ## 定制与可选升级
 

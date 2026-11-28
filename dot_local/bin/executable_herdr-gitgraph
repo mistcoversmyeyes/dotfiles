@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Open GitGraph for the repository of the calling Herdr Shell."""
+import argparse
+import fcntl
 import json
 import os
+from pathlib import Path
 import shutil
 import socket
 import subprocess
 import sys
+import time
 from urllib.parse import quote
 
 
@@ -13,7 +17,7 @@ class LaunchError(Exception):
     pass
 
 
-def machine_for(app_spaces, core_spaces, terminal):
+def workspace_for(app_spaces, core_spaces, terminal):
     locations = {(space["id"], tab["id"]) for space in core_spaces for tab in space["tabs"]}
     matches = set()
     for space in app_spaces:
@@ -25,7 +29,7 @@ def machine_for(app_spaces, core_spaces, terminal):
             if (space["id"].removeprefix(prefix), tab["id"].removeprefix(prefix)) not in locations:
                 continue
             if any(p["terminal"] == prefix + terminal for p in tab["terminals"]):
-                matches.add(machine)
+                matches.add((space["id"], machine))
     if len(matches) != 1:
         raise LaunchError("Windows Herdr App 中找不到唯一匹配的调用 Shell。")
     return matches.pop()
@@ -51,7 +55,45 @@ def call(app, *args):
     return response
 
 
+def matching_tab(context, native_id, spaces):
+    def find_pane(block):
+        content = block.get("content", {})
+        if content.get("mod") == "git-graph" and content.get("props") == context:
+            return block["id"]
+        for child in block.get("children", []):
+            if pane := find_pane(child):
+                return pane
+        return None
+
+    for space in spaces:
+        if space["id"] != native_id:
+            continue
+        for tab in space["tabs"]:
+            if pane := find_pane(tab.get("root", {})):
+                return tab["id"], pane
+    return None
+
+
+def open_tab(app, workspace, context, spaces):
+    machine, native_id = workspace.split("/", 1)
+    existing = matching_tab(context, native_id, spaces)
+    if existing:
+        tab, pane = (f"{machine}/{value}" for value in existing)
+    else:
+        created = call(app, "do", "tab.new", json.dumps({
+            "space": workspace, "name": f"GitGraph · {Path(context['cwd']).name}", "mod": "git-graph",
+            "props": context,
+        }))
+        tab, pane = created["tab"], created["pane"]
+    call(app, "do", "tab.select", "--id", tab)
+    call(app, "do", "pane.focus", "--pane", pane)
+    return tab, pane
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tab", action="store_true", help="open or reuse a native GitGraph tab")
+    args = parser.parse_args()
     terminal = os.environ.get("HC_TERMINAL_ID")
     core = os.environ.get("HC_TERMINAL_SOCKET")
     if not terminal or not core:
@@ -63,21 +105,38 @@ def main():
     app = shutil.which("herdr-app.exe")
     if not app:
         raise LaunchError("找不到 Windows Herdr App，请确认它已安装且在 PATH 中。")
-    machine = machine_for(call(app, "ls")["spaces"], core_spaces(core), terminal)
-    context = quote(json.dumps({"cwd": repo.stdout.removesuffix("\n"), "on": machine}), safe="")
-    overlay = "mod-git-graph-shell"
-    call(app, "do", "overlay.close", "--id", overlay)
-    call(app, "do", "mod.open", "--name", "git-graph-shell")
-    try:
-        call(app, "do", "git-graph.shell-context." + context)
-    except (LaunchError, OSError, ValueError, subprocess.TimeoutExpired):
+    cache = Path(os.environ.get("XDG_RUNTIME_DIR") or (Path.home() / ".cache")) / "herdr-gitgraph"
+    cache.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (cache / "launch.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        layout = core_spaces(core)
+        workspace, machine = workspace_for(call(app, "ls")["spaces"], layout, terminal)
+        context = {"cwd": str(Path(repo.stdout.removesuffix("\n")).resolve()), "on": machine}
+        overlay = "mod-git-graph-shell"
         call(app, "do", "overlay.close", "--id", overlay)
-        raise
+        if args.tab:
+            context["role"] = "browser-tab"
+            tab, pane = open_tab(app, workspace, context, layout)
+            native_id = workspace.split("/", 1)[1]
+            # Keep the lock until Core sees the tab, so a concurrent call can reuse it.
+            deadline = time.monotonic() + 5
+            while matching_tab(context, native_id, core_spaces(core)) != (tab.split("/", 1)[1], pane.split("/", 1)[1]):
+                if time.monotonic() >= deadline:
+                    raise LaunchError("GitGraph 标签页已创建，但 Herdr Core 尚未同步。")
+                time.sleep(0.1)
+            return
+
+        call(app, "do", "mod.open", "--name", "git-graph-shell")
+        try:
+            call(app, "do", "git-graph.shell-context." + quote(json.dumps(context), safe=""))
+        except (LaunchError, OSError, ValueError, subprocess.TimeoutExpired):
+            call(app, "do", "overlay.close", "--id", overlay)
+            raise
 
 
 if __name__ == "__main__":
     try:
         main()
-    except (LaunchError, OSError, ValueError, subprocess.TimeoutExpired) as error:
+    except (LaunchError, OSError, ValueError, KeyError, subprocess.TimeoutExpired) as error:
         print(f"gg: {error}", file=sys.stderr)
         sys.exit(1)

@@ -1,6 +1,8 @@
 # GitGraph 工作区固定浮窗
 
-Spec status: Current
+Spec status: Deprecated
+
+后续行为见 [GitGraph 浏览视图规格](../herdr-gitgraph-tab/spec.md)。下文保留固定浮窗首次交付的设计。
 
 在 Herdr WSL Shell 运行 `gg`（也可用 `herdr-gitgraph`），以调用 Shell 所在的仓库和 machine 打开固定居中的 GitGraph 对话框。尺寸沿用试用浮窗的 1000 × 700（Herdr 布局单位）。浮窗固定在工作区上方，显示期间接收键盘输入。底下的 Shell 和 Agent 保留各自的 pane 和会话。
 
