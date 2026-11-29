@@ -514,6 +514,8 @@ export class Browser {
     const branches = this.history.options;
     const root = v_flex().id("gitgraph-browser").relative().size_full().min_h(0).bg(t.panel).text_color(t.foreground).text_size(12)
       .track_focus(this.focus)
+      // Herdr only adds this context itself to dialogs without a layout.
+      .when(this.host === "dialog", el => el.key_context("Overlay"))
       .on_window_mouse_move((e,cx) => {
         if (!this.moving) return;
         if (e.pressed_button !== "left") {this.moving = null; return;}
