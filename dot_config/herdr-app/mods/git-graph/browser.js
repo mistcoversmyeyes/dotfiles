@@ -1,5 +1,5 @@
-import { div, PathBuilder } from "gpui-kit";
-import { h_flex, v_flex, ScrollHandle, InputState, Input } from "gpui-base";
+import { div, PathBuilder, View } from "gpui-kit";
+import { h_flex, v_flex, v_virtual_list, Scrollbar, ScrollHandle, VirtualListScrollHandle, InputState, Input } from "gpui-base";
 import { closeOverlay, exec, props, settings } from "herdr";
 import { READ } from "./git.js";
 import { readHistory, readDetails, readPatch, PAGE_SIZE } from "./browser-data.js";
@@ -107,21 +107,36 @@ function diffCell(line, t, gutter) {
     .when(line.noNewline, item => item.child(div().text_color(t.muted).text_size(10).child("No newline at end of file"))));
 }
 
-function graphPaths(paths, width, height, highlights) {
-  const layer = div().absolute().top(0).left(0).w(width).h(height).children(highlights);
-  for (const {path, color, shadow} of paths) {
-    const builder = PathBuilder.stroke(shadow ? 4 : 2);
-    for (const command of path.matchAll(/([MLC])([^MLC]+)/g)) {
-      const coords = command[2].trim().split(/[\s,]+/).map(Number);
-      if (command[1] === "M") builder.move_to(...coords);
-      if (command[1] === "L") builder.line_to(...coords);
-      if (command[1] === "C") {
-        const [x1, y1, x2, y2, x, y] = coords;
-        builder.cubic_bezier_to(x, y, x1, y1, x2, y2);
-      }
-    }
-    layer.child(window.paint_path(builder.build(), color).absolute().top(0).left(0)
-      .size_full().when(shadow, el => el.opacity(0.75)));
+function laneColor(lane, t) {
+  return lane < 0 ? t.worktree : t.lanes[lane % t.lanes.length];
+}
+
+function edgePath(edge, y, nextY, width) {
+  const {x, toX, anchoredAtStart} = edge;
+  const builder = PathBuilder.stroke(width);
+  builder.move_to(x, y);
+  if (x !== toX) {
+    const start = anchoredAtStart ? y : nextY - rowHeight;
+    const end = start + rowHeight;
+    const tangent = rowHeight * 0.8;
+    if (start !== y) builder.line_to(x, start);
+    builder.cubic_bezier_to(toX, end, x, start + tangent, toX, end - tangent);
+    if (end !== nextY) builder.line_to(toX, nextY);
+  } else {
+    builder.line_to(toX, nextY);
+  }
+  return builder.build();
+}
+
+function graphPaths(edges, index, expanded, detailHeight, t) {
+  const height = rowHeight + (index === expanded ? detailHeight : 0);
+  const layer = div().absolute().top(0).left(0).w_full().h(height).overflow_hidden();
+  for (const edge of edges) {
+    const extra = edge.row === expanded ? detailHeight : 0;
+    const y = rowHeight / 2 + (edge.row - index) * rowHeight - (edge.row < index ? extra : 0);
+    const nextY = y + rowHeight + extra;
+    layer.child(window.paint_path(edgePath(edge, y, nextY, 4), t.panel).absolute().top(0).left(0).size_full().opacity(0.75));
+    layer.child(window.paint_path(edgePath(edge, y, nextY, 2), laneColor(edge.lane, t)).absolute().top(0).left(0).size_full());
   }
   return layer;
 }
@@ -133,7 +148,7 @@ export class Browser {
     this.refs = true;
     this.branches = new Set();
     this.folders = new Set();
-    this.scroll = ScrollHandle.new();
+    this.scroll = VirtualListScrollHandle.new();
     this.filesScroll = ScrollHandle.new();
     this.search = InputState.new({placeholder: "Search messages, refs, hashes…"});
     this.search.on("change", (_, cx) => {
@@ -142,13 +157,38 @@ export class Browser {
       cx.notify();
     });
     this.detailHeight = 175;
-    this.history = { commits: [], options: [], more: false, files: [], head: null };
+    const browser = this;
+    // A retained view can register file, folder and resize handlers. The
+    // virtual list's row renderer only describes elements visible in layout.
+    this.detailsView = cx.new(class extends View {
+      render() {
+        const commit = browser.rows().find(item => item.hash === browser.active);
+        return commit ? browser.details(commit, palette()) : div();
+      }
+    });
+    // Commands from the details view run with the history view's context.
+    const actions = [];
+    let wake;
+    this.runInHistory = action => { actions.push(action); wake?.(); };
+    cx.spawn(async cx => {
+      for (;;) {
+        if (!actions.length) await new Promise(resolve => { wake = resolve; });
+        for (const action of actions.splice(0)) action(cx);
+      }
+    });
+    this.setHistory({ commits: [], options: [], more: false, files: [], head: null });
     this.limit = PAGE_SIZE;
     this.host = props()?.role === "browser-tab" ? "tab" : "dialog";
     this.context = this.host === "tab" ? props() : null;
     if (this.context) this.refresh(cx);
   }
   rows() { return this.history.commits; }
+  setHistory(history) {
+    // Compute ancestry when the Git result changes, outside the frame budget.
+    const layout = graphLayout(history.commits);
+    this.history = history;
+    this.layout = layout;
+  }
   git(args) { return exec("git", [...READ, ...args], this.context); }
   setShellLocation(context, cx) {
     if (this.context || typeof context.cwd !== "string" || !context.cwd.startsWith("/") || typeof context.on !== "string") return;
@@ -166,7 +206,7 @@ export class Browser {
       try {
         const history = await readHistory(args => this.git(args), { remotes, branches, limit });
         if (this.historyRequest !== request) return;
-        this.history = history;
+        this.setHistory(history);
         const active = history.commits.find(commit => commit.hash === this.active);
         if (!active) this.show(null, cx);
         else if (active.uncommitted && !this.file) this.loadDetails(active, cx);
@@ -189,6 +229,7 @@ export class Browser {
     this.folders.clear();
     this.filesScroll.scroll_to_item(0);
     this.focus.focus();
+    cx.notify(this.detailsView);
     if (commit) this.loadDetails(commit, cx);
     cx.notify();
   }
@@ -203,7 +244,7 @@ export class Browser {
       }
       if (this.active === commit.hash && this.detailsRequest === request) {
         this.detailsData = details;
-        cx.notify();
+        cx.notify(this.detailsView);
       }
     });
   }
@@ -211,7 +252,14 @@ export class Browser {
     if (!commit) return;
     this.show(commit, cx);
     const index = this.rows().indexOf(commit);
-    if (index !== -1) this.scroll.scroll_to_item(index);
+    if (index !== -1) this.reveal(index);
+  }
+  reveal(index) {
+    const active = this.rows().findIndex(commit => commit.hash === this.active);
+    const top = index * rowHeight + (active >= 0 && index > active ? this.detailHeight : 0);
+    const offset = this.scroll.offset().y;
+    const height = this.scroll.viewport_size().height;
+    if (top < offset || top + rowHeight > offset + height) this.scroll.scroll_to_item(index);
   }
   matches() {
     const query = this.search.value().trim().toLowerCase();
@@ -224,7 +272,7 @@ export class Browser {
     const current = hits.findIndex(c => c.hash === this.match);
     const next = current < 0 ? 0 : (current + direction + hits.length) % hits.length;
     this.match = hits[next].hash;
-    this.scroll.scroll_to_item(this.rows().indexOf(hits[next]));
+    this.reveal(this.rows().indexOf(hits[next]));
     cx.notify();
   }
   toggleSearch(cx) {
@@ -294,6 +342,7 @@ export class Browser {
       this.diff = { ...diff, rows, hunks, index: 0, gutter: Math.max(46, digits * 8 + 26), scroll: ScrollHandle.new() };
       cx.notify();
     });
+    cx.notify(this.detailsView);
     cx.notify();
   }
   moveDiff(direction, cx) {
@@ -394,7 +443,7 @@ export class Browser {
       items.push(h_flex().id("file-" + file.path).h(24).pl(this.flat ? 4 : 12 * path.length + 5)
         .pr(7).gap(7).items_center().cursor_pointer().rounded(4)
         .bg(this.lastFile === file.path ? t.selected : t.surface).hover(s => s.bg(t.selected))
-        .on_click((_,cx) => this.openDiff(file, cx))
+        .on_click(() => this.runInHistory(cx => this.openDiff(file, cx)))
         .child(icon("file", tone, 14)).child(div().flex_1().min_w(0).truncate().child(this.flat ? file.path : path.at(-1)))
         .child(div().text_color(t.added).child(file.add ? "+" + file.add : ""))
         .child(div().text_color(t.removed).child(file.del ? "−" + file.del : ""))
@@ -407,7 +456,7 @@ export class Browser {
       for (const parent of commit.parents) {
         const item = this.rows().find(c => c.hash === parent);
         parents.child(div().id("parent-" + parent).text_color(item ? t.accent : t.muted).cursor_pointer()
-          .on_click((_,cx) => this.navigate(item, cx)).child(parent.slice(0,8)));
+          .on_click(() => this.runInHistory(cx => this.navigate(item, cx))).child(parent.slice(0,8)));
       }
       meta.child(h_flex().gap(8).items_center().child(div().text_color(t.muted).child("Commit"))
         .child(div().flex_1().min_w(0).truncate().font_family("Consolas").child(commit.hash))
@@ -424,49 +473,40 @@ export class Browser {
         .child(div().text_color(t.muted).child(files.length + " changed files")).child(div().flex_1())
         .child(iconButton(t, "file-mode", this.flat ? "file" : "folder", this.flat ? "Show file tree" : "Show file list",
           (_,cx) => {this.flat = !this.flat; cx.notify();}))
-        .child(iconButton(t, "close-detail", "close", "Close details", (_,cx) => this.show(null,cx))))
+        .child(iconButton(t, "close-detail", "close", "Close details", () => this.runInHistory(cx => this.show(null, cx)))))
       .child(tree.h_auto().min_h(0).children(items));
-    return v_flex().h(this.detailHeight).flex_none().bg(t.surface).border_t(1).border_color(t.border)
+    return v_flex().size_full().bg(t.surface).border_t(1).border_color(t.border)
+      .id("detail-" + commit.hash).on_click((_, cx) => cx.stop_propagation())
       .child(h_flex().flex_1().min_h(0).items_start().child(meta).child(filePanel))
       .child(h_flex().id("detail-grip").h(9).flex_none().justify_center().items_center().bg(t.border).cursor_row_resize()
         .child(icon("grip", t.muted, 11))
         .on_mouse_down("left", (e,cx) => {this.moving = [e.position.y,this.detailHeight]; cx.stop_propagation();}));
   }
-  commitBackground(id, t) {
-    if (this.hoveredCommit === id) return t.hover;
-    return this.active === id ? t.selected : t.panel;
-  }
-  row(r, graphWidth, t, paths) {
-    const c = r.commit, selected = this.active === c.hash;
+  row(r, index, expanded, graphWidth, t) {
+    const c = r.commit, selected = index === expanded;
+    const color = laneColor(r.lane, t);
     const tags = c.refs.filter(ref => this.refs || ref.kind !== "remote");
     const description = h_flex().flex_1().min_w(0).gap_x(4).flex_wrap().items_center().overflow_hidden();
     for (const tag of tags) {
-      description.child(refBadge(t, tag, r.color));
+      description.child(refBadge(t, tag, color));
     }
     description.child(div().flex_1().min_w(72).line_height("12px").truncate()
       .when(c.head, e => e.font_semibold())
       .when(c.hash === this.match, e => e.text_color(t.searchMatch)).child(c.subject));
-    const pick = (_,cx) => selected ? this.show(null,cx) : this.navigate(c,cx);
-    const hover = (over, cx) => {
-      if (over === (this.hoveredCommit === c.hash)) return;
-      this.hoveredCommit = over ? c.hash : null;
-      cx.notify();
-    };
-    const background = this.commitBackground(c.hash, t);
+    const background = selected ? t.selected : t.panel;
     const fullDescription = [c.subject, ...tags.map(ref => ref.name)].join("  ·  ");
+    const dot = div().absolute().left(r.x - 4).top(rowHeight / 2 - 4).size(8).rounded(4);
+    const graphCell = div().relative().w(graphWidth - 8).h_full().flex_none()
+      .child(graphPaths(r.edges, index, expanded, this.detailHeight, t))
+      .child(r.current ? dot.border(2).border_color(color).bg(background) : dot.bg(color));
     const head = h_flex().id("commit-" + c.hash).h(rowHeight).flex_none().items_center().gap(8).pr(10)
-      .cursor_pointer().bg(background).on_hover(hover)
-      .on_click(pick).child(description)
+      .cursor_pointer().bg(background).hover(style => style.bg(t.hover))
+      .child(graphCell).child(description)
       .when(tags.length > 0, el => el.tooltip(fullDescription))
       .child(label(t, stamp(c.time),82)).child(label(t, c.author,52)).child(label(t, c.uncommitted ? "" : c.hash.slice(0,8),64));
-    const dot = div().absolute().left(r.x - 4).top(rowHeight / 2 - 4).size(8).rounded(4);
-    const node = div().id("node-" + c.hash).relative().w(graphWidth).flex_none()
-      .h(rowHeight + (selected ? this.detailHeight : 0))
-      .cursor_pointer().tooltip(fullDescription).on_hover(hover).on_click(pick)
-      .when(paths, el => el.child(paths))
-      .child(r.current ? dot.border(2).border_color(r.color).bg(background) : dot.bg(r.color));
-    return h_flex().flex_none().child(node)
-      .child(v_flex().flex_1().min_w(0).child(head).when(selected, el => el.child(this.details(c, t))));
+    return v_flex().flex_none().child(head).when(selected, el => el.child(h_flex().h(this.detailHeight).flex_none()
+      .child(div().w(graphWidth).flex_none())
+      .child(v_flex().flex_1().min_w(0).h_full().child(this.detailsView))));
   }
   render(cx) {
     const t = palette();
@@ -527,14 +567,19 @@ export class Browser {
         .child(iconButton(t, "next-match", "down", "Next match", (_,cx) => this.find(1,cx)))
         .child(iconButton(t, "close-find", "close", "Close search", (_,cx) => this.toggleSearch(cx))));
     }
-    const graph = graphLayout(rows, this.active, this.detailHeight, t);
-    const graphWidth = Math.max(62, graph.width);
-    const highlights = graph.nodes.filter(({commit}) => commit.hash === this.active || commit.hash === this.hoveredCommit)
-      .map(({commit, y}) => div().absolute().top(y - rowHeight / 2).left(0).w_full().h(rowHeight)
-        .bg(this.commitBackground(commit.hash, t)));
-    const paths = graphPaths(graph.paths, graphWidth, graph.height, highlights);
-    const list = v_flex().id("history").flex_1().min_h(0).overflow_y_scrollbar().track_scroll(this.scroll)
-      .children(graph.nodes.map((row, index) => this.row(row, graphWidth, t, index === 0 ? paths : null)));
+    const { nodes, width } = this.layout;
+    const graphWidth = Math.max(62, width);
+    const list = div().relative().flex_1().min_h(0);
+    if (rows.length) {
+      const expanded = rows.findIndex(commit => commit.hash === this.active);
+      const sizes = expanded < 0 ? rowHeight : new Array(rows.length).fill(rowHeight);
+      if (expanded >= 0) sizes[expanded] += this.detailHeight;
+      list.child(v_virtual_list("history", rows.length, sizes, index => rows[index].hash,
+        ({start, end}) => nodes.slice(start, end).map((row, offset) => this.row(row, start + offset, expanded, graphWidth, t)))
+        .on_item_click((id, cx) => this.show(id === this.active ? null : rows.find(commit => commit.hash === id), cx))
+        .track_scroll(this.scroll).size_full())
+        .child(Scrollbar.vertical("history").viewport_from_layout().absolute().inset_0());
+    }
     if (!rows.length || this.error) {
       list.child(div().p(12).text_color(this.error ? t.removed : t.muted)
         .child(this.error ?? (this.loading || !this.context ? "Loading repository…" : "No commits")));

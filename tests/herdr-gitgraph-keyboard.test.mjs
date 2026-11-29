@@ -20,12 +20,31 @@ for (let revision = 0; revision < 3; revision++) {
 after(() => rmSync(repo, { recursive: true, force: true }));
 
 class Element {
+  items = [];
   constructor() {
     const proxy = new Proxy(this, { get: (target, key) => key in target ? target[key] : () => proxy });
     return proxy;
   }
   when(condition, fn) { return condition ? fn(this) : this; }
   on_key_down(fn) { this.keyHandler = fn; return this; }
+  hover(style) {
+    this.hoverStyle = style(new Element());
+    return this;
+  }
+  on_item_click(fn) { this.itemClick = fn; return this; }
+  on_click(fn) { this.click = fn; return this; }
+  id(id) { this.elementId = id; return this; }
+  bg(color) { this.background = color; return this; }
+  child(child) { this.items.push(child); return this; }
+  children(children) { this.items.push(...children); return this; }
+  find(predicate) {
+    if (predicate(this)) return this;
+    for (const child of this.items) {
+      if (!(child instanceof Element)) continue;
+      const found = child.find(predicate);
+      if (found) return found;
+    }
+  }
 }
 const element = () => new Element();
 const scroll = { new: () => ({ last: null, scroll_to_item(i) { this.last = i; } }) };
@@ -46,15 +65,25 @@ const host = {
   home: () => "/fixture-home", knownAgents: async () => [], updates: () => ({ app: { version: "0.1.14" } }),
 };
 globalThis.__gitGraphHost = host;
-globalThis.__gitGraphUI = { element, scroll };
+const virtualList = (id, count, sizes, _key, render) => {
+  const list = element().id(id);
+  list.itemCount = count;
+  list.itemSizes = sizes;
+  list.renderRange = (start, end) => list.children(render({ start, end }));
+  return list;
+};
+globalThis.__gitGraphUI = { element, scroll, virtualList };
+globalThis.window = { paint_path: () => { const path = element(); path.graphStroke = true; return path; } };
 const modules = {
   herdr: Object.keys(host).filter((k) => typeof host[k] === "function").map((k) => `export const ${k} = globalThis.__gitGraphHost.${k};`).join("\n"),
-  "gpui-kit": 'export const div = globalThis.__gitGraphUI.element, svg = div, image = div, PathBuilder = { stroke: div };',
-  "gpui-base": 'export const v_flex = globalThis.__gitGraphUI.element, h_flex = v_flex, v_virtual_list = v_flex, Scrollbar = { vertical: v_flex }, TextView = { markdown: v_flex }, ScrollHandle = globalThis.__gitGraphUI.scroll, VirtualListScrollHandle = ScrollHandle;',
+  "gpui-kit": 'export const div = globalThis.__gitGraphUI.element, svg = div, image = div, PathBuilder = { stroke: div }, View = class {};',
+  "gpui-base": 'export const v_flex = globalThis.__gitGraphUI.element, h_flex = v_flex, v_virtual_list = globalThis.__gitGraphUI.virtualList, Scrollbar = { vertical: v_flex }, TextView = { markdown: v_flex }, ScrollHandle = globalThis.__gitGraphUI.scroll, VirtualListScrollHandle = ScrollHandle, InputState = { new: v_flex }, Input = InputState;',
 };
 registerHooks({ resolve(specifier, context, next) {
   return specifier in modules ? { url: `data:text/javascript,${encodeURIComponent(modules[specifier])}`, shortCircuit: true } : next(specifier, context);
 } });
+const { Browser } = await import("../dot_config/herdr-app/mods/git-graph/browser.js");
+const { palette } = await import("../dot_config/herdr-app/mods/git-graph/browser-palette.js");
 const { Graph } = await import("../dot_config/herdr-app/mods/git-graph/graph.js");
 const until = async (predicate) => {
   for (let i = 0; i < 100; i++) { if (predicate()) return; await new Promise((resolve) => setImmediate(resolve)); }
@@ -63,7 +92,7 @@ const until = async (predicate) => {
 async function openGraph() {
   host.calls = []; host.errors = [];
   const handle = { focus() {}, is_focused: () => true };
-  const cx = { focus_handle: () => handle, notify() {}, timer: { after() {}, every() {} },
+  const cx = { focus_handle: () => handle, new(Class) { return new Class(); }, notify() {}, timer: { after() {}, every() {} },
     spawn(fn) { Promise.resolve(fn(cx)).catch((e) => host.errors.push(e)); } };
   const graph = new Graph(); graph.init(cx);
   await until(() => graph.state === "ready");
@@ -127,5 +156,57 @@ test("refresh reconciles a removed commit; empty and pending file lists cannot o
   key("escape"); graph.base = []; graph.files = []; graph.build();
   for (const chord of ["up", "down", "enter", "home", "end", "escape"]) assert.doesNotThrow(() => key(chord));
   assert.equal(graph.selected, null); assert.equal(graph.cursor, null);
+  assert.deepEqual(host.errors, []);
+});
+
+test("long history builds only visible rows with a shared highlight for the graph and text", async () => {
+  const { cx } = await openGraph();
+  const browser = new Browser();
+  browser.init(cx);
+  const commits = Array.from({length: 1000}, (_, i) => ({
+    hash: String(i), subject: "Revision " + i, refs: [], parents: i < 999 ? [String(i + 1)] : [],
+  }));
+  browser.setHistory({ ...browser.history, commits });
+  browser.active = "505";
+  browser.detailHeight = 191;
+
+  const root = browser.render(cx);
+  const history = root.find(item => item.elementId === "history");
+  assert.equal(history.itemCount, 1000);
+  assert.equal(history.itemSizes[505], 223);
+  assert.equal(history.items.length, 0, "the initial render must not build off-screen rows");
+  history.renderRange(500, 512);
+  assert.equal(history.items.length, 12);
+
+  const { hover, selected, panel } = palette();
+  for (const [hash, expected] of [["504", panel], ["505", selected], ["506", panel]]) {
+    const row = history.find(item => item.elementId === "commit-" + hash);
+    assert.equal(row.background, expected);
+    assert.equal(row.hoverStyle.background, hover);
+    assert.ok(row.find(item => item.graphStroke === true),
+      "the graph ink must paint over the same row background as the commit text");
+  }
+  assert.equal(history.find(item => item.elementId === "commit-499"), undefined);
+});
+
+test("a file in retained inline details opens its diff in the history view", async () => {
+  const { cx } = await openGraph();
+  const browser = new Browser();
+  browser.init(cx);
+  const [hash, parent] = git("rev-list", "--first-parent", "-n2", "HEAD").trim().split("\n");
+  browser.context = { cwd: repo };
+  browser.setHistory({ ...browser.history, commits: [{ hash, subject: "Revision 2", refs: [], parents: [parent] }] });
+  browser.active = hash;
+  browser.detailsData = { files: [{ path: "a.txt", status: "M" }] };
+
+  const details = browser.detailsView.render();
+  details.find(item => item.elementId === "file-a.txt").click();
+  await until(() => browser.diff?.rows);
+  assert.equal(browser.active, hash);
+  assert.equal(browser.lastFile, "a.txt");
+  assert.ok(browser.diff.rows.some(row => row.next?.text === "2: line 0"));
+  browser.closeDiff(cx);
+  assert.equal(browser.file, null);
+  assert.equal(browser.lastFile, "a.txt");
   assert.deepEqual(host.errors, []);
 });

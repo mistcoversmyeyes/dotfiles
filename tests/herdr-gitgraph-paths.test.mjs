@@ -100,8 +100,9 @@ test("a merge diamond lands both branches on their shared parent", () => {
     {hash: "left", parents: ["root"]},
     {hash: "root", parents: []},
   ];
-  const graph = graphLayout(commits, "left", 175, {panel: "black", lanes: ["blue", "pink"]});
+  const graph = graphLayout(commits);
   const parent = graph.nodes.at(-1);
-  const branch = graph.paths.find(path => !path.shadow && path.color === "pink");
-  assert.ok(branch.path.endsWith(`${parent.x},${parent.y}`), branch.path);
+  const branch = parent.edges.find(edge => edge.lane === 1);
+  assert.equal(branch.toX, parent.x);
+  assert.ok(graph.nodes.at(-2).edges.includes(branch), "share the same edge across both rows");
 });

@@ -4,45 +4,31 @@ const xAt = lane => 16 + lane * 16;
 
 // Keep each live ancestry track in a stable column. A first parent continues
 // its track; a secondary parent starts a new track or connects to an existing one.
-export function graphLayout(commits, active, detailHeight, theme) {
+export function graphLayout(commits) {
   const indices = new Map(commits.map((commit, index) => [commit.hash, index]));
-  const expanded = indices.get(active);
-  const yAt = index => index * rowHeight + rowHeight / 2 + (index > expanded ? detailHeight : 0);
   const tracks = [];
   const nodes = [];
   const branches = [];
   let columns = 1;
 
-  const allocate = (target, color) => {
+  const allocate = target => {
     const free = tracks.indexOf(null);
     const lane = free < 0 ? tracks.length : free;
-    const track = { lane, target, color: color ?? theme.lanes[lane % theme.lanes.length], paths: new Map() };
+    const track = { lane, target, edges: [] };
     tracks[lane] = track;
     columns = Math.max(columns, lane + 1);
     branches.push(track);
     return track;
   };
-  const edge = (track, color, from, to, row, anchoredAtStart) => {
-    const x = xAt(from), nextX = xAt(to), y = yAt(row), nextY = yAt(row + 1);
-    let path = `M${x},${y}`;
-    if (x !== nextX) {
-      const start = anchoredAtStart ? y : nextY - rowHeight;
-      const end = start + rowHeight;
-      if (start !== y) path += `L${x},${start}`;
-      const tangent = rowHeight * 0.8;
-      path += `C${x},${start + tangent} ${nextX},${end - tangent} ${nextX},${end}`;
-      if (end !== nextY) path += `L${nextX},${nextY}`;
-    } else {
-      path += `L${nextX},${nextY}`;
-    }
-    track.paths.set(color, (track.paths.get(color) ?? "") + path);
+  const edge = (track, lane, from, to, row, anchoredAtStart) => {
+    track.edges.push({ row, lane, x: xAt(from), toX: xAt(to), anchoredAtStart });
   };
 
   for (const [row, commit] of commits.entries()) {
     const arriving = tracks.filter(track => track?.target === commit.hash);
     const current = arriving[0] ?? allocate(commit.hash);
-    const color = commit.uncommitted ? theme.worktree : current.color;
-    nodes.push({ commit, x: xAt(current.lane), y: yAt(row), color,
+    const lane = commit.uncommitted ? -1 : current.lane;
+    nodes.push({ commit, x: xAt(current.lane), lane, edges: [],
       current: Boolean(commit.uncommitted || (commit.head && !commits[0].uncommitted)) });
 
     if (row + 1 === commits.length) break;
@@ -53,8 +39,7 @@ export function graphLayout(commits, active, detailHeight, theme) {
     if (parent) {
       current.target = parent;
       tracks[current.lane] = current;
-      if (commit.uncommitted) current.incomingColor = color;
-      else current.incomingColor = undefined;
+      current.fromWorktree = Boolean(commit.uncommitted);
       continuing.push(current);
     }
     const forks = others.map(target => tracks.find(track => track?.target === target) ?? allocate(target));
@@ -62,15 +47,18 @@ export function graphLayout(commits, active, detailHeight, theme) {
     const nextLane = tracks.find(track => track?.target === nextHash)?.lane;
     const destination = track => track.target === nextHash ? nextLane : track.lane;
     for (const track of continuing) {
-      edge(track, track.incomingColor ?? track.color, track.lane, destination(track), row, false);
+      edge(track, track.fromWorktree ? -1 : track.lane, track.lane, destination(track), row, false);
     }
     for (const track of forks) {
-      edge(track, track.color, current.lane, destination(track), row, true);
+      edge(track, track.lane, current.lane, destination(track), row, true);
     }
   }
-  const paths = branches.flatMap(({ paths }) => Array.from(paths, ([color, path]) => [
-    { path, color: theme.panel, shadow: true },
-    { path, color, shadow: false },
-  ]).flat());
-  return { nodes, paths, width: xAt(columns), height: commits.length * rowHeight + (expanded === undefined ? 0 : detailHeight) };
+  // Each edge is shared by the two rows that clip and paint it.
+  for (const {edges} of branches) {
+    for (const edge of edges) {
+      nodes[edge.row].edges.push(edge);
+      nodes[edge.row + 1].edges.push(edge);
+    }
+  }
+  return { nodes, width: xAt(columns) };
 }
