@@ -1,0 +1,20 @@
+{
+  "servers": [
+    {
+      "id": "neocmakelsp",
+      "version": "0.11.2",
+      "platform": "linux-x64",
+      "url": "https://github.com/neocmakelsp/neocmakelsp/releases/download/v0.11.2/neocmakelsp-x86_64-unknown-linux-gnu.tar.gz",
+      "integrity": "sha256-d9e71ea1cfd6584689b4fc8e985285c30247f9af393b77cb2460a969ff79abfe",
+      "executable": "neocmakelsp"
+    },
+    {
+      "id": "kconfig",
+      "version": "0.3.4",
+      "platform": "linux-x64",
+      "url": "https://github.com/cccheng/kconfig-lsp/releases/download/v0.3.4/kconfig-lsp-x86_64-unknown-linux-gnu.tar.gz",
+      "integrity": "sha256-14c6a138ab4e0589103395c273a60ac4a7fc4b519e7c75f983cbefb61e40d6f6",
+      "executable": "kconfig-lsp"
+    }
+  ]
+}

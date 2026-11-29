@@ -1,0 +1,16 @@
+{
+  "devicetree.contexts": [
+    {
+      "ctxName": "board",
+      "cwd": "${workspaceFolder}",
+      "dtsFile": "board.dts",
+      "overlays": [
+        "board.overlay"
+      ],
+      "bindingType": "Zephyr",
+      "zephyrBindings": [
+        "bindings"
+      ]
+    }
+  ]
+}

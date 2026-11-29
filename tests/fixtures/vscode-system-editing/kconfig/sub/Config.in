@@ -1,0 +1,5 @@
+source "deep/options"
+config LEAF_FEATURE
+    bool "Leaf feature"
+    help
+      Leaf feature documentation for the probe.

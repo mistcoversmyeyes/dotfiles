@@ -137,6 +137,12 @@ then
 fi
 unset __omp_theme
 
+__git_worktree_dir="${XDG_CONFIG_HOME:-$HOME/.config}/git-worktree"
+if [[ -r "$__git_worktree_dir/integration.sh" ]] && source "$__git_worktree_dir/integration.sh"; then
+    [[ ! -r "$__git_worktree_dir/completion.bash" ]] || source "$__git_worktree_dir/completion.bash"
+fi
+unset __git_worktree_dir
+
 if [[ -n ${BLE_VERSION:-} ]] && declare -F ble-attach >/dev/null 2>&1; then
     ble-attach
 

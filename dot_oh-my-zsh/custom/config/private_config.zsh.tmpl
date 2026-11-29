@@ -111,10 +111,11 @@ edge-debug() {
 # aliases
 # =============================================================================
 
-alias zshrc="code ~/.zshrc"
+# Managed configuration entry: repeated source refreshes the registry.
+# shellcheck source=config_edit.zsh
+source "$ZSH_CUSTOM/config/config_edit.zsh"
+alias zshrc='chezmoi edit "$HOME/.zshrc"'
 alias omz="code ${ZSH}"
-alias zshcfg="code ${ZSH_CUSTOM}/config"
-alias sshcfg='code ~/.ssh/config'
 
 alias gdb='gdb -q'
 alias vim='nvim'
@@ -126,3 +127,4 @@ alias cat='bat'
 alias ccli='claude'
 alias gpt='codex'
 alias ccr='cc-switch'
+alias gemini='agy'
