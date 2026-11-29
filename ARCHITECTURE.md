@@ -49,3 +49,11 @@ Windows apply 与 Linux Server / WSL 同属可用部署流程，不再将 Window
 ## Config & Startup
 
 `chezmoi init` 获取 source。Neovim 插件由现有 LazyVim bootstrap 在首次启动时安装，不在 `chezmoi apply` 中安装。
+
+## Herdr App extensions
+
+Windows 的个人 GitGraph 扩展按定制版本维护，以源码和 Git 历史为准，并以固定文件纳入 `dot_config/herdr-app/mods/git-graph/`，个人布局为 `layouts/git-campbell.json` 及预览；来源和文件指纹在 `.scratch/herdr-app-gitgraph/upstream.json`。不引入浮动下载或运行时 npm 依赖；Linux / WSL 继续忽略 App 配置，运行状态不纳管。部署、更新与卸载见 [GitGraph 维护](docs/references/herdr-gitgraph-maintenance.md)。
+
+GitGraph 的路径与键盘浏览回归位于 `tests/herdr-gitgraph-paths.test.mjs`、`tests/herdr-gitgraph-keyboard.test.mjs`，通过真实 Git 读验证文件与 diff；键盘测试仅替换 Herdr / GPUI 宿主 API。两者由 `.chezmoiignore` 精确排除，只从仓库运行，不部署到 HOME。
+
+GitGraph block 通过 `content.props.theme` 单独引用 `themes/vscode-dark-modern.json`；mod 只为图、列表和详情选择独立调色板。layout、终端和侧栏保留原主题；固定来源见 `.scratch/herdr-app-gitgraph/dark-modern-source.json`，本地改动与历史适配补丁见 upstream.json。mod 通过 focusable / nextCommand 接入宿主 pane.go 方向导航，沿用现有 Alt＋方向键绑定。

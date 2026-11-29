@@ -9,7 +9,7 @@ Plan status: Working
 | H-01 | 保留全部现有绑定，无配置差异；原改键实施取消，布局直达键暂缓 | [01：快捷键](../herdr-app-keybindings/issues/01-keybindings.md) | None |
 | H-02 | 在 Windows App / WSL 项目中使用社区 GitGraph 的已有查看能力，配置可维护 | [01：GitGraph](../herdr-app-gitgraph/issues/01-gitgraph.md) | None |
 
-以工单的 Status 和验收结果为准。两项功能互不阻塞，Windows 部署前提已解除；快捷键原实施票已取消，GitGraph 可领取；当前部署边界见[项目规格](spec.md#further-notes)。
+以工单的 Status 和验收结果为准。两项功能互不阻塞，Windows 部署前提已解除；快捷键原实施票已取消，GitGraph 已实施，余下 GUI 交互待人工验收；当前部署边界见[项目规格](spec.md#further-notes)。
 
 ## Work breakdown
 
@@ -30,7 +30,7 @@ Plan status: Working
 
 ## Execution order
 
-用户已选择先串行理清快捷键，再理清 GitGraph，入口为[决策地图](map.md)。这是讨论顺序，不是两项功能的技术依赖；决策记录不新增功能交付会话。快捷键当前没有正式配置差异，无需再开实施会话；接下来理清 GitGraph。每项在独立 session / 分支完成核实、实现、验证、配置收录和交付说明，不将实现层次分别拆票。
+用户已选择先串行理清快捷键，再理清 GitGraph，入口为[决策地图](map.md)。这是讨论顺序，不是两项功能的技术依赖；决策记录不新增功能交付会话。快捷键当前没有正式配置差异，无需再开实施会话；GitGraph 已按用户 implement 指令实施，详见 H-02 实机记录。每项在独立 session / 分支完成核实、实现、验证、配置收录和交付说明，不将实现层次分别拆票。
 
 开始前阅读对应规格和工单，核对最新 HEAD、工作区、实际 App / machine 与允许的操作范围。按本地规则从 ready-for-agent 领取后实施，完成 Standards / Spec 审查并保存本地原子提交。具体按键习惯在 H-01 批量确认，GitGraph 的上游能力由 Agent 自行核实。
 
