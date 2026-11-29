@@ -35,6 +35,8 @@ class Element {
   on_click(fn) { this.click = fn; return this; }
   id(id) { this.elementId = id; return this; }
   bg(color) { this.background = color; return this; }
+  border_l(width) { this.leftBorder = width; return this; }
+  tooltip(text) { this.tooltipText = text; return this; }
   child(child) { this.items.push(child); return this; }
   children(children) { this.items.push(...children); return this; }
   find(predicate) {
@@ -82,6 +84,7 @@ const modules = {
 registerHooks({ resolve(specifier, context, next) {
   return specifier in modules ? { url: `data:text/javascript,${encodeURIComponent(modules[specifier])}`, shortCircuit: true } : next(specifier, context);
 } });
+const { parseRefs } = await import("../dot_config/herdr-app/mods/git-graph/git.js");
 const { Browser } = await import("../dot_config/herdr-app/mods/git-graph/browser.js");
 const { palette } = await import("../dot_config/herdr-app/mods/git-graph/browser-palette.js");
 const { Graph } = await import("../dot_config/herdr-app/mods/git-graph/graph.js");
@@ -209,4 +212,38 @@ test("a file in retained inline details opens its diff in the history view", asy
   assert.equal(browser.file, null);
   assert.equal(browser.lastFile, "a.txt");
   assert.deepEqual(host.errors, []);
+});
+
+test("commit rows group same-name remote refs with their local branch", async () => {
+  const { cx } = await openGraph();
+  const browser = new Browser();
+  browser.init(cx);
+  const branch = "feat/long-branch-name-shared-by-two-remotes";
+  const commits = [
+    { hash: "same-tip", subject: "Shared commit", parents: ["old-tip"],
+      refs: parseRefs(`refs/remotes/origin/${branch}, refs/remotes/cnb-mirror/${branch}, refs/heads/${branch}, refs/remotes/origin/other`) },
+    { hash: "old-tip", subject: "Diverged remote", parents: [], refs: parseRefs(`refs/remotes/backup/${branch}`) },
+  ];
+  browser.setHistory({ ...browser.history, commits });
+  const renderedRows = () => browser.render(cx).find(item => item.elementId === "history").renderRange(0, commits.length);
+  const text = item => typeof item === "string" ? [item] : item instanceof Element ? item.items.flatMap(text) : [];
+
+  let rows = renderedRows();
+  let shared = rows.find(item => item.elementId === "commit-same-tip");
+  const badge = shared.find(item => text(item).join("|") === branch + "|origin|cnb-mirror");
+  assert.ok(badge, "one badge contains the full local name and both remote names");
+  assert.deepEqual(badge.items.filter(item => item.leftBorder === 1).map(text), [["origin"], ["cnb-mirror"]]);
+  assert.ok(text(shared).includes("origin/other"));
+  assert.ok(!text(shared).includes("origin/" + branch));
+  assert.ok(shared.tooltipText.includes("origin/" + branch));
+  assert.ok(shared.tooltipText.includes("cnb-mirror/" + branch));
+  assert.ok(text(rows.find(item => item.elementId === "commit-old-tip")).includes("backup/" + branch));
+
+  browser.refs = false;
+  rows = renderedRows();
+  shared = rows.find(item => item.elementId === "commit-same-tip");
+  assert.ok(text(shared).includes(branch));
+  assert.ok(!text(shared).includes("origin"));
+  assert.ok(!text(shared).includes("cnb-mirror"));
+  assert.ok(!shared.tooltipText.includes("origin/" + branch));
 });

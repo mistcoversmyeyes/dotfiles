@@ -1,7 +1,7 @@
 import { div, PathBuilder, View } from "gpui-kit";
 import { h_flex, v_flex, v_virtual_list, Scrollbar, ScrollHandle, VirtualListScrollHandle, InputState, Input } from "gpui-base";
 import { closeOverlay, exec, props, settings } from "herdr";
-import { READ } from "./git.js";
+import { READ, labelsOf } from "./git.js";
 import { readHistory, readDetails, readPatch, PAGE_SIZE } from "./browser-data.js";
 import { graphLayout, rowHeight } from "./browser-layout.js";
 import { icon } from "./browser-icons.js";
@@ -22,14 +22,18 @@ function iconButton(t, id, glyph, title, action, active = false) {
     .accessibility_label(title).tooltip(title).on_click(action).child(icon(glyph, active ? t.accent : t.foreground));
 }
 
-function refBadge(t, ref, color) {
-  const current = ref.head || ref.kind === "detached";
+function refBadge(t, label, color) {
+  const [ref, ...remotes] = label.parts;
+  const branchSuffix = "/" + ref.name;
   return h_flex().gap(0).h(20).max_w_full().flex_none().items_center().overflow_hidden().rounded(4)
-    .bg(t.badge).border_1().border_color(current ? color : t.badgeBorder)
+    .bg(t.badge).border_1().border_color(label.head ? color : t.badgeBorder)
     .child(h_flex().w(20).h_full().flex_none().items_center().justify_center()
       .bg(color).child(icon(ref.kind === "remote" ? "remote" : "branch", t.badgeIcon, 13)))
     .child(div().min_w(0).truncate().px(5).text_size(11.5).text_color(t.foreground)
-      .when(current, el => el.font_semibold()).child(ref.name));
+      .when(label.head, el => el.font_semibold()).child(ref.name))
+    .children(remotes.map(part => h_flex().h_full().flex_none().items_center().px(5)
+      .border_l(1).border_color(t.badgeBorder).text_size(11).text_color(t.muted)
+      .child(part.name.slice(0, -branchSuffix.length))));
 }
 
 function stamp(seconds) {
@@ -485,16 +489,16 @@ export class Browser {
   row(r, index, expanded, graphWidth, t) {
     const c = r.commit, selected = index === expanded;
     const color = laneColor(r.lane, t);
-    const tags = c.refs.filter(ref => this.refs || ref.kind !== "remote");
+    const refs = labelsOf(c, this.refs);
     const description = h_flex().flex_1().min_w(0).gap_x(4).flex_wrap().items_center().overflow_hidden();
-    for (const tag of tags) {
-      description.child(refBadge(t, tag, color));
+    for (const ref of refs) {
+      description.child(refBadge(t, ref, color));
     }
     description.child(div().flex_1().min_w(72).line_height("12px").truncate()
       .when(c.head, e => e.font_semibold())
       .when(c.hash === this.match, e => e.text_color(t.searchMatch)).child(c.subject));
     const background = selected ? t.selected : t.panel;
-    const fullDescription = [c.subject, ...tags.map(ref => ref.name)].join("  ·  ");
+    const fullDescription = [c.subject, ...refs.flatMap(label => label.parts.map(part => part.name))].join("  ·  ");
     const dot = div().absolute().left(r.x - 4).top(rowHeight / 2 - 4).size(8).rounded(4);
     const graphCell = div().relative().w(graphWidth - 8).h_full().flex_none()
       .child(graphPaths(r.edges, index, expanded, this.detailHeight, t))
@@ -502,7 +506,7 @@ export class Browser {
     const head = h_flex().id("commit-" + c.hash).h(rowHeight).flex_none().items_center().gap(8).pr(10)
       .cursor_pointer().bg(background).hover(style => style.bg(t.hover))
       .child(graphCell).child(description)
-      .when(tags.length > 0, el => el.tooltip(fullDescription))
+      .when(refs.length > 0, el => el.tooltip(fullDescription))
       .child(label(t, stamp(c.time),82)).child(label(t, c.author,52)).child(label(t, c.uncommitted ? "" : c.hash.slice(0,8),64));
     return v_flex().flex_none().child(head).when(selected, el => el.child(h_flex().h(this.detailHeight).flex_none()
       .child(div().w(graphWidth).flex_none())
