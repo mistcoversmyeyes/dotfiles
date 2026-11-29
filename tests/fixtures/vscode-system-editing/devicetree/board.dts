@@ -1,0 +1,15 @@
+/dts-v1/;
+/include/ "soc.dtsi"
+/ {
+    #address-cells = <1>;
+    #size-cells = <1>;
+    model = "Probe board";
+    compatible = "probe,board";
+    chosen {
+        stdout-path = &uart0;
+        test-handle = <&uart0>;
+    };
+};
+&uart0 {
+    status = "okay";
+};

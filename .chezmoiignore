@@ -5,3 +5,12 @@ docs/agents/**
 {{ if eq .chezmoi.os "windows" }}
 *
 {{ end }}
+
+# One-shot repository maintenance; never deploy these as HOME tools.
+scripts
+scripts/**
+tests/test_cnb_snapshot_backup.py
+
+# Runtime setup dependencies are installed explicitly, never applied from source.
+.config/vscode-system-editing/node_modules
+.config/vscode-system-editing/node_modules/**

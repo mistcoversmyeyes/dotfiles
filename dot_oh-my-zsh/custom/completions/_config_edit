@@ -1,0 +1,66 @@
+#compdef config
+# Tool names use the current snapshot; edit options come from native Cobra.
+emulate -L zsh
+setopt extendedglob
+local -a reply descriptions args lines items comp_options filters
+local line candidate description raw directive=0 prefix result=1
+if (( CURRENT == 2 )); then
+  _config_edit_tools || return $?
+  descriptions=("${reply[@]}" 'reload:Refresh the deployed registry snapshot')
+  _describe 'configuration' descriptions
+  return $?
+fi
+if [[ $words[2] == reload ]]; then
+  descriptions=('--help:Explain registry reload' '-h:Explain registry reload')
+  _describe 'reload option' descriptions
+  return $?
+fi
+# Zsh's words retain shell quoting. (Q) removes that syntax, without execution.
+# Truncating at CURRENT preserves completion when the cursor is in an older word.
+args=("${(@Q)words[3,CURRENT]}")
+raw=$(command chezmoi __complete edit "${args[@]}" 2>/dev/null) || return 1
+lines=("${(@f)raw}")
+if [[ ${lines[-1]} == :<-> ]]; then
+  directive=${lines[-1]#:}
+  lines[-1]=()
+fi
+(( directive & 1 )) && return 1
+comp_options=()
+(( directive & 2 )) && comp_options+=(-S '')
+(( directive & 32 )) && comp_options+=(-V config-native)
+# With --flag=value Zsh needs the flag prefix attached to native value matches.
+if [[ ${args[-1]} == -*=* ]]; then
+  prefix=${args[-1]%%=*}=
+  comp_options+=(-P "$prefix")
+fi
+for line in "${lines[@]}"; do
+  [[ -z $line ]] && continue
+  if [[ $line == '_activeHelp_ '* ]]; then
+    compadd -x "${line#_activeHelp_ }"
+    continue
+  fi
+  candidate=${line%%$'\t'*}
+  if [[ $line == *$'\t'* ]]; then description=${line#*$'\t'}; else description=''; fi
+  items+=("$candidate")
+  # _describe separates the match from its description with an unescaped colon.
+  descriptions+=("${candidate//:/\\:}:$description")
+done
+if (( directive & 8 )); then
+  for candidate in "${items[@]}"; do
+    [[ $candidate == \** ]] && filters+=("$candidate") || filters+=("*.$candidate")
+  done
+  _files "${comp_options[@]}" -g "(${(j:|:)filters})"
+elif (( directive & 16 )); then
+  if [[ -n ${items[1]} ]]; then
+    _files "${comp_options[@]}" -W "${items[1]}" -/
+  else
+    _files "${comp_options[@]}" -/
+  fi
+else
+  _describe 'chezmoi edit' descriptions "${comp_options[@]}" && result=0
+  if (( result && !(directive & 4) )); then
+    _files "${comp_options[@]}"
+    return $?
+  fi
+  return $result
+fi

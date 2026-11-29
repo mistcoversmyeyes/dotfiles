@@ -1,0 +1,2 @@
+config OUTSIDE_FEATURE
+    bool "Outside feature"

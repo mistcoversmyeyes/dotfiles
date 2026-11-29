@@ -12,6 +12,11 @@
 | 跨平台 Bash dotfiles | Deprecated | [spec](cross-platform-bash-dotfiles/spec.md) | [已废弃执行记录](cross-platform-bash-dotfiles/history/2026-07-21-cross-platform-bash-dotfiles.md) |
 | Git Bash 性能分支 | Deprecated | [spec](git-bash-performance-profile/spec.md) | 规格内保留原测量记录 |
 | Git worktree cd | Current | [spec](git-worktree-cd/spec.md) | [历史执行记录](git-worktree-cd/history/2026-11-20-git-worktree-cd.md)、[验收记录](../docs/generated/git-worktree-cd-verification.md)、[迁移映射](git-worktree-cd/migration.md) |
+| Git URL 别名驱动的主仓切换 | Current | [spec](git-url-aliases-cnb-backup/spec.md) | [首次备份计划](git-url-aliases-cnb-backup/history/2026-10-24-git-url-aliases-cnb-backup.md)、[镜像层级迁移计划](git-url-aliases-cnb-backup/history/2026-10-24-cnb-github-mirror-namespace.md)、[剩余 remote 续行记录](git-url-aliases-cnb-backup/history/2026-10-25-remaining-remote-standardization.md)、[迁移映射](dev-tools-optimize/migration.md) |
+| 三个 LFS 仓库的 CNB 单端备份 | Current | [spec](cnb-lfs-snapshot-backup/spec.md) | [历史执行记录](cnb-lfs-snapshot-backup/history/2026-10-25-cnb-lfs-snapshot-backup.md)、[备份结果](../docs/generated/2026-10-25-cnb-lfs-backup-result.md)、[迁移映射](dev-tools-optimize/migration.md) |
+| VS Code 系统开发格式语言服务接入 | Current | [spec](vscode-system-formats/spec.md) | [历史执行记录](vscode-system-formats/history/2026-10-17-vscode-system-formats.md)、[三类验收报告](../docs/generated/vscode-three-formats-acceptance.md)、[设备树验收结果](../docs/generated/vscode-devicetree-client-acceptance.md)、[迁移映射](dev-tools-optimize/migration.md) |
+| 受管理配置的统一编辑入口 | Current | [spec](managed-config-command/spec.md) | [历史执行记录](managed-config-command/history/2026-10-09-managed-config-edit.md)、[手工验收清单](managed-config-command/history/2026-10-09-managed-config-acceptance.md)、[迁移映射](dev-tools-optimize/migration.md) |
+| 系统开发工具体验优化（dev 增量迁移） | — | 见下方工单 | [历史 Backlog 快照](dev-tools-optimize/history/2026-10-09-dev-tools-backlog.md)、[迁移映射](dev-tools-optimize/migration.md) |
 
 ## 工单
 
@@ -21,5 +26,17 @@
 | TD-2026-08-21-01 | [02：无窗口 GUI 恢复](herdr-wezterm-cli-launcher/issues/02-windowless-gui-recovery.md) |
 | TD-2026-08-21-02 | [03：controller 锁预算](herdr-wezterm-cli-launcher/issues/03-controller-lock-budget.md) |
 | PD-2026-08-20-01 | [04：OSC palette replies](herdr-wezterm-cli-launcher/issues/04-osc-palette-replies.md) |
+| DEV-01 | [01：VS Code 系统开发常用文件格式编辑体验优化](dev-tools-optimize/issues/01-vscode-system-formats.md) |
+| DEV-02 | [02：Neovim 系统开发常用文件格式编辑体验优化](dev-tools-optimize/issues/02-nvim-system-formats.md) |
+| DEV-03 | [03：Agent runtime 配置与使用体验优化](dev-tools-optimize/issues/03-agent-runtime-config.md) |
+| DEV-04 | [04：Git CLI 配置与交互体验优化](dev-tools-optimize/issues/04-git-cli-interaction.md) |
+| DEV-05 | [05：Codex Memory 调优与记忆维护](dev-tools-optimize/issues/05-codex-memory-tuning.md) |
+| DEV-06 | [06：Git 主仓别名切换与 CNB 备份](dev-tools-optimize/issues/06-git-aliases-cnb-backup.md) |
+| DEV-07 | [07：新 CLI 的 Zsh 补全一键接入](dev-tools-optimize/issues/07-zsh-completion-onboarding.md) |
+| DEV-08 | [08：跨机器命令行开发环境自动恢复](dev-tools-optimize/issues/08-cross-machine-dev-env-recovery.md) |
+| DEV-09 | [09：VS Code 配置同步的账号独立替代方案](dev-tools-optimize/issues/09-vscode-accountless-settings-sync.md) |
+| None（已解决项） | [10：Bash／Zsh／POSIX sh 编辑体验](dev-tools-optimize/issues/10-shell-editing-experience.md) |
+| None（已解决项） | [11：VS Code 插件启动优化](dev-tools-optimize/issues/11-vscode-extension-startup-optimization.md) |
+| None（已解决项） | [12：统一 `config <tool>` 配置编辑入口](dev-tools-optimize/issues/12-managed-config-command-entry.md) |
 
 当前状态以各工单的 Status 为准。

@@ -1,0 +1,4 @@
+config DEEP_FEATURE
+    bool "Deep feature"
+    help
+      Recursive source fixture.
