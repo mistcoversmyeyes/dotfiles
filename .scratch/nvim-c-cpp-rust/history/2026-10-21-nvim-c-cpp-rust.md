@@ -1,5 +1,11 @@
 # Neovim C/C++ 与 Rust Implementation Plan
 
+Record status: Completed and HOME deployed 2026-10-22
+
+Source: `docs/exec-plans/completed/2026-10-21-nvim-c-cpp-rust.md` @ `88209a511edd0f5757d2b136ab8c131e4fc8104c`
+
+> **历史执行记录：** 以下步骤、技能要求、命令及验证结果记录原工作流，不作为当前执行入口。旧路径与新位置的对应关系见 [迁移映射](../../nvim-editing-experience/migration.md)。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 为现有 LazyVim 接入 C/C++、Rust 的语言服务与社区 snippets，保留手动格式化和已有中文交互。
@@ -8,7 +14,7 @@
 
 **Tech Stack:** Neovim 0.11.4、LazyVim 15.15.0、Lua、Mason、clangd、rustaceanvim v8.0.5、现有 rust-analyzer／cargo／rustfmt、Blink、friendly-snippets。
 
-**Spec:** [C/C++ 与 Rust 编辑环境设计](../../specs/2026-10-21-nvim-c-cpp-rust-design.md)
+**Spec:** [C/C++ 与 Rust 编辑环境设计](../spec.md)
 
 **Status:** 2026-10-21 用户已批准书面规格及计划后的 Native inline 执行；三项任务完成隔离验收，独立审查两项问题已修复并通过整套回归；2026-10-22 用户单独批准 HOME 部署，部署及复验完成。
 
@@ -98,4 +104,4 @@
 
 ## 部署收尾
 
-2026-10-22 用户确认六文件预览及新依赖后完成真实 HOME 部署；具体备份、哈希、版本与复验见[验收报告](../../generated/2026-10-21-nvim-c-cpp-rust-verification.md#2026-10-22-真实-home-部署与复验)。三个计划任务与后续获批部署均完成，归档到 completed；不代表真实工程、物理终端或其他架构已验收。
+2026-10-22 用户确认六文件预览及新依赖后完成真实 HOME 部署；具体备份、哈希、版本与复验见[验收报告](../../../docs/generated/2026-10-21-nvim-c-cpp-rust-verification.md#2026-10-22-真实-home-部署与复验)。三个计划任务与后续获批部署均完成，归档到 completed；不代表真实工程、物理终端或其他架构已验收。

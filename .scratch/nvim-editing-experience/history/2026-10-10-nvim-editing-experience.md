@@ -1,5 +1,11 @@
 # Neovim 通用编辑与中文输入体验 Implementation Plan
 
+Record status: Implemented in topic; three-terminal manual acceptance pending
+
+Source: `docs/exec-plans/active/2026-10-10-nvim-editing-experience.md` @ `88209a511edd0f5757d2b136ab8c131e4fc8104c`
+
+> **历史执行记录：** 以下步骤、技能要求、命令及验证结果记录原工作流，不作为当前执行入口。旧路径与新位置的对应关系见 [迁移映射](../migration.md)。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 在现有 LazyVim 中实现方便发现的原生编辑操作，以及按文件分别记忆插入／搜索状态的微软拼音切换，以三个终端的中文 Markdown 场景验收。
@@ -8,7 +14,7 @@
 
 **Tech Stack:** WSL、现有 Neovim／LazyVim、Lua、Windows 微软拼音、经真实验证的外部输入法工具。
 
-**Spec:** [2026-10-10-nvim-editing-experience-design.md](../../specs/2026-10-10-nvim-editing-experience-design.md)
+**Spec:** [2026-10-10-nvim-editing-experience-design.md](../spec.md)
 
 **Status:** 2026-10-10 用户已批准书面 spec，确认保留候选存在时的两步 Esc 行为，并选择 Native 实施方式。用户已在 fork session 授权 inline 执行，本计划进入实施；用户接受跨焦点不提供保证，并授权安装官方 mspy；隔离实现与独立审查修复已完成，30 项自动化通过；2026-10-11 已按授权部署三文件到真实 HOME，三终端最终人工验收仍待完成。
 
@@ -66,7 +72,7 @@
 - [ ] **Step 4：给出选型判定。** 全部关键场景通过才选定后端并将精确命令写入验证记录。若本进程切换顺序不可控或不适用于某终端，记录具体失败并停止自动切换部分；不以新增自制二进制、改输入法设置或缩小终端范围绕过 spec。
 - [ ] **Step 5：提交验证记录。** `docs(nvim): 记录微软拼音后端验证与选型`。该提交不启用自动切换。
 
-**2026-10-10 执行记录：** [前置核查报告](../../generated/2026-10-10-nvim-ime-backend-verification.md)记录环境、已安装工具、只读计时与源码能力边界。首次核查时没有选定后端；用户随后接受 mspy 的焦点限制并授权安装。Step 1 的三个真实终端、Step 3 的设置／恢复／焦点验收仍未完成。Task 2/3 已完成，安装及 WT/WezTerm 后端探针已通过；三终端物理按键与 VS Code 终端仍需单独验收。
+**2026-10-10 执行记录：** [前置核查报告](../../../docs/generated/2026-10-10-nvim-ime-backend-verification.md)记录环境、已安装工具、只读计时与源码能力边界。首次核查时没有选定后端；用户随后接受 mspy 的焦点限制并授权安装。Step 1 的三个真实终端、Step 3 的设置／恢复／焦点验收仍未完成。Task 2/3 已完成，安装及 WT/WezTerm 后端探针已通过；三终端物理按键与 VS Code 终端仍需单独验收。
 
 ## Task 2：实现可独立测试的状态与后端边界
 
@@ -138,7 +144,7 @@ assert(fake.calls[3].op == "set" and fake.calls[3].state == "chinese")
 - [x] **Step 4：写一页中文速查。** 包含模式、操作步骤、退出后行为和 Esc 候选的两层语义；所有例子使用临时文件，让基础阶段用户能够按步骤重复。
 - [ ] **Step 5：提交。** `feat(nvim): 完善原生编辑体验与中文速查`；没有产品改动时使用 `docs(nvim)`。
 
-**2026-10-10 部分执行：** [中文速查](../../references/nvim-editing-quick-reference.md)、[实际验收清单](2026-10-10-nvim-editing-acceptance.md)和 [23 个隔离编辑断言](../../generated/2026-10-10-nvim-editing-probe.log)已交付。未发现需要覆盖已有映射的文本操作缺口；三个终端的按键、显示、剪贴板与真实完整启动仍待测，Task 4 尚未整体完成。
+**2026-10-10 部分执行：** [中文速查](../../../docs/references/nvim-editing-quick-reference.md)、[实际验收清单](2026-10-10-nvim-editing-acceptance.md)和 [23 个隔离编辑断言](../../../docs/generated/2026-10-10-nvim-editing-probe.log)已交付。未发现需要覆盖已有映射的文本操作缺口；三个终端的按键、显示、剪贴板与真实完整启动仍待测，Task 4 尚未整体完成。
 
 ## Task 5：完整验收、有限部署与最终审查
 

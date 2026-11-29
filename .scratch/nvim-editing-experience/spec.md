@@ -1,5 +1,9 @@
 # Neovim 通用编辑与中文输入体验设计
 
+Spec status: Current
+
+Source: `docs/specs/2026-10-10-nvim-editing-experience-design.md` @ `88209a511edd0f5757d2b136ab8c131e4fc8104c`
+
 - 日期：2026-10-10
 - 状态：Approved — 2026-10-10 用户已批准书面规格；用户已在 fork session 授权 Native inline 实施
 - 所属主题：DEV-02，Neovim 系统开发常用文件格式编辑体验优化
@@ -46,7 +50,7 @@ Neovim 在 WSL 内运行，使用 Windows 的微软拼音。以下终端都是�
 
 2026-10-10 在本 session 环境执行 `nvim --version` 时，AppImage 报 FUSE 设备／fusermount 不可用。这次读取未取得版本，不能证明用户日常终端也存在同一故障。实施验证的前提是在目标终端能正常启动 Neovim；若不能，先单独诊断启动问题。
 
-规划阶段未运行 Neovim 编辑及自动切换输入法验收，没有安装依赖、修改 Neovim 配置或执行 chezmoi apply。fork session 后续执行证据见 [实际验收记录](../exec-plans/active/2026-10-10-nvim-editing-acceptance.md)，不能把其中的隔离文本断言当作真实三终端验收。已补做 Windows Terminal 中的 Linux 原始输入字节探针，记录见第 5.3 节；这不代表 Neovim 自动切换或其他终端验收通过。下述交互是设计契约。
+规划阶段未运行 Neovim 编辑及自动切换输入法验收，没有安装依赖、修改 Neovim 配置或执行 chezmoi apply。fork session 后续执行证据见 [实际验收记录](history/2026-10-10-nvim-editing-acceptance.md)，不能把其中的隔离文本断言当作真实三终端验收。已补做 Windows Terminal 中的 Linux 原始输入字节探针，记录见第 5.3 节；这不代表 Neovim 自动切换或其他终端验收通过。下述交互是设计契约。
 
 ## 4. 编辑操作与可发现性
 
@@ -111,7 +115,7 @@ Markdown 正文使用 HTML 注释语义，代码块按其语境核查；不能�
 
 用户明确确认第三项确实按了两次 Esc，第一次仅取消候选。因此本次观察中，第一次 Esc 在输入法侧处理，第二次传到 Linux；传入字节仍为 `0x1b`。
 
-[原始 Linux 接收日志](../generated/2026-10-10-nvim-ime-esc-input.jsonl)记录收到的字节，不记录 Windows 物理按键；按键次数及候选变化由用户确认。探针只读取 Linux tty，不经过 Shell 行编辑或 Neovim；它证明本次终端传递结果，不证明 Neovim 已发生模式转换。WezTerm、VS Code 集成终端和候选框下的 Enter 仍需分别验证。
+[原始 Linux 接收日志](../../docs/generated/2026-10-10-nvim-ime-esc-input.jsonl)记录收到的字节，不记录 Windows 物理按键；按键次数及候选变化由用户确认。探针只读取 Linux tty，不经过 Shell 行编辑或 Neovim；它证明本次终端传递结果，不证明 Neovim 已发生模式转换。WezTerm、VS Code 集成终端和候选框下的 Enter 仍需分别验证。
 
 用户已单独确认选择保留输入法的候选取消语义：没有候选时按一次 Esc 退出；候选存在时第一次 Esc 取消候选，第二次 Esc 才交给 Neovim 退出。实际退出后才自动切英文。本轮不新增“一次物理 Esc 同时取消候选并退出插入”的平台控制能力。这个选择确认的是 Esc 交互；用户随后另行选择 Native 实施方式。
 
@@ -166,7 +170,7 @@ Windows 工具是显式外部前提。本仓库仍只支持 Linux／WSL apply，
 ## 9. 规划交付与推进顺序
 
 1. 原规划 session 只交付规划文档与获授权的验证记录；后续 fork session 按计划实施，不改变其他分支的全局 backlog，真实 HOME apply 仍需明确授权。
-2. 用户于 2026-10-10 批准书面规格。[实施计划](../exec-plans/active/2026-10-10-nvim-editing-experience.md)列出能力核查、后端验证、配置与验收步骤；用户随后在 fork session 授权 Native inline 实施。
+2. 用户于 2026-10-10 批准书面规格。[实施计划](history/2026-10-10-nvim-editing-experience.md)列出能力核查、后端验证、配置与验收步骤；用户随后在 fork session 授权 Native inline 实施。
 3. 后续实施从后端的真实可行性验证开始；通过后才接入正式配置。
 4. 合入开发主线时同步全局 DEV-02 状态；本轮完成不代表后续各文件格式的完整支持已完成。
 

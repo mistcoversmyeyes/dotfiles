@@ -2,7 +2,7 @@
 
 适用：现有 LazyVim。下面按键默认从**普通模式**开始；先按 Esc 退出输入。微软拼音有候选框时，第一次 Esc 取消候选，第二次才交给 Neovim。**2026-10-11 自动切换已部署到真实 HOME，重新启动 Neovim 后试用；实际切换有延迟，物理按键体验仍待验收。后端报错时本进程停用自动切换，改用手动。**
 
-隔离核查基线：Neovim 0.11.4、LazyVim 15.15.0；23 个文本／映射断言通过。三个真实终端的 Alt 传递、显示和 Windows 剪贴板还需 [人工验收](../exec-plans/active/2026-10-10-nvim-editing-acceptance.md)。已有编辑行为沿用 LazyVim 默认映射；后续中文界面只新增 vimcdoc 文档依赖，见下文。
+隔离核查基线：Neovim 0.11.4、LazyVim 15.15.0；23 个文本／映射断言通过。三个真实终端的 Alt 传递、显示和 Windows 剪贴板还需 [人工验收](../../.scratch/nvim-editing-experience/history/2026-10-10-nvim-editing-acceptance.md)。已有编辑行为沿用 LazyVim 默认映射；后续中文界面只新增 vimcdoc 文档依赖，见下文。
 
 ## 想做什么 → 按什么
 

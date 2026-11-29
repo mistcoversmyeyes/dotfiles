@@ -1,17 +1,23 @@
 # Neovim 编辑体验：实际验收记录
 
-日期：2026-10-10。执行分支：`feat/nvim-editing-experience`。对应 [设计规格](../../specs/2026-10-10-nvim-editing-experience-design.md) 与 [实施计划](2026-10-10-nvim-editing-experience.md)。
+Record status: Active acceptance record migrated from topic branch
+
+Source: `docs/exec-plans/active/2026-10-10-nvim-editing-acceptance.md` @ `88209a511edd0f5757d2b136ab8c131e4fc8104c`
+
+> **历史执行记录：** 以下保留三终端验收清单与已测证据；旧路径与新位置的对应关系见 [迁移映射](../migration.md)。
+
+日期：2026-10-10。执行分支：`feat/nvim-editing-experience`。对应 [设计规格](../spec.md) 与 [实施计划](2026-10-10-nvim-editing-experience.md)。
 
 ## 当前进度
 
 - 已执行：输入法工具只读盘点与源码核查，及隔离环境下的 23 个编辑断言。
 - 尚未完成：三个真实终端的物理按键、显示、Windows 双向剪贴板，以及真实 Neovim 中文交互；WT/WezTerm 后端读取／设置／读回已有通过证据。
 - 已创建两个 Lua 模块并接入事件；30 项状态／进程／真实 Neovim 模式测试通过。未新增插件或更新 lock；官方 mspy 已按单独授权安装，2026-10-11 用户批准后三文件已 apply 到真实 HOME。
-- 输入法 [前置报告](../../generated/2026-10-10-nvim-ime-backend-verification.md)：用户已接受跨焦点不提供保证，mspy 后端已选定；WT 与 WezTerm 的独立读取／设置／读回探针通过，已恢复初始状态。VS Code 后端探针及三个终端物理按键仍待测。
+- 输入法 [前置报告](../../../docs/generated/2026-10-10-nvim-ime-backend-verification.md)：用户已接受跨焦点不提供保证，mspy 后端已选定；WT 与 WezTerm 的独立读取／设置／读回探针通过，已恢复初始状态。VS Code 后端探针及三个终端物理按键仍待测。
 
 ## 已有自动化证据
 
-[隔离编辑结果](../../generated/2026-10-10-nvim-editing-probe.log)（仅将终端 CRLF 转为 LF；原始输出保留于 `/tmp`）包含 23 个通过断言：正文和 Lua fenced block 注释／取消、单行和多行复制、普通与可视模式移动、选区保留、单行和多行缩进、中文字符／选区删除、中文匹配移动。
+[隔离编辑结果](../../../docs/generated/2026-10-10-nvim-editing-probe.log)（仅将终端 CRLF 转为 LF；原始输出保留于 `/tmp`）包含 23 个通过断言：正文和 Lua fenced block 注释／取消、单行和多行复制、普通与可视模式移动、选区保留、单行和多行缩进、中文字符／选区删除、中文匹配移动。
 
 使用同一份 `/usr/bin/nvim` AppImage 临时解包运行，`-u NONE -i NONE -l`；手工加载本机已安装 LazyVim 的 options/keymaps、ts-comments 及 Tree-sitter 解析器。Lazy 插件管理器未完整启动；没有下载插件、语言服务或 parser。XDG 路径在 `/tmp`；clipboard 设为空，以避免改动用户剪贴板。
 
@@ -19,7 +25,7 @@
 
 ## 三终端：现阶段可做的检查
 
-每个终端单独打开 `/tmp/nvim-editing-practice.md`，按 [速查](../../references/nvim-editing-quick-reference.md) 的练习操作；只用临时文件。没有输入法自动切换时先手动切英文。
+每个终端单独打开 `/tmp/nvim-editing-practice.md`，按 [速查](../../../docs/references/nvim-editing-quick-reference.md) 的练习操作；只用临时文件。没有输入法自动切换时先手动切英文。
 
 | 检查 | Windows Terminal | WezTerm | VS Code 集成终端 |
 |------|------------------|---------|-----------------|
@@ -97,11 +103,11 @@ Native 整分支审查发现 4 个 Important、0 个 Critical。四项都已分�
 
 - 部署前逐项比较备份 manifest：既有 `autocmds.lua` 的 SHA-256 未变，两个新增文件仍不存在，没有覆盖期间的新修改。
 - 指定 `--source` 为功能 worktree，只 apply 三文件，排除 scripts；命令 exit 0。
-- 部署后逐文件字节比对 source／HOME 完全一致，[部署校验清单](../../generated/2026-10-11-nvim-home-deployment.json)保存目标、SHA-256 和权限。
+- 部署后逐文件字节比对 source／HOME 完全一致，[部署校验清单](../../../docs/generated/2026-10-11-nvim-home-deployment.json)保存目标、SHA-256 和权限。
 - 原生 WSL Neovim 对 HOME 文件做 `loadfile`，并以假后端加载实际 `autocmds.lua`，验证一次初始读取、英文意图和单个 ModeChanged 监听：`HOME_CONFIG_LOAD_OK`。这次检查不发送真实 Windows 按键，不等同于三个终端的人工验收。
 - 默认 source 仍为 `/home/yuming/.local/share/chezmoi`，默认 checkout 分支未切换；没有 merge／push。
-- 重新启动 Neovim 后试用，[中文速查](../../references/nvim-editing-quick-reference.md)中的模式切换部分已可在 HOME 生效；人工检查表仍保持待测。
+- 重新启动 Neovim 后试用，[中文速查](../../../docs/references/nvim-editing-quick-reference.md)中的模式切换部分已可在 HOME 生效；人工检查表仍保持待测。
 
 ## 2026-10-11 用户试用与本地化增量
 
-用户反馈真实 HOME 试用“感觉挺好的”；未指定终端或逐项场景，保留这条主观反馈，不将三终端检查表全部标为通过。随后批准常用界面、原生操作提示和中文帮助的增量范围。配置与验证见 [本地化记录](../../generated/2026-10-11-nvim-localization-verification.md)。原有输入法模块保持不变。
+用户反馈真实 HOME 试用“感觉挺好的”；未指定终端或逐项场景，保留这条主观反馈，不将三终端检查表全部标为通过。随后批准常用界面、原生操作提示和中文帮助的增量范围。配置与验证见 [本地化记录](../../../docs/generated/2026-10-11-nvim-localization-verification.md)。原有输入法模块保持不变。

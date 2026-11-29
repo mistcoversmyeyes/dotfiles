@@ -1,5 +1,9 @@
 # Neovim C/C++ 与 Rust 编辑环境设计
 
+Spec status: Current
+
+Source: `docs/specs/2026-10-21-nvim-c-cpp-rust-design.md` @ `88209a511edd0f5757d2b136ab8c131e4fc8104c`
+
 状态：Implemented (topic)，已按批准的 Native inline 计划实施；独立审查问题已修复；2026-10-22 用户批准 HOME 部署，部署及复验完成。
 日期：2026-10-21
 工作分支：`feat/nvim-editing-experience`
@@ -103,7 +107,7 @@ Neovim 在插件加载前设置 `RUSTUP_AUTO_INSTALL=0`，覆盖插件侧 Cargo 
 | `dot_config/nvim/lua/plugins/` 下独立语言配置 | clangd／Rust 策略与兼容版本覆盖 |
 | `dot_config/nvim/lazy-lock.json` | 新插件的已验证 commit；保留兼容基线 |
 | 现有 Mason registry overlay | 仅在 clangd 需要固定外部包版本时扩展，沿用既有机制 |
-| [操作速查](../references/nvim-editing-quick-reference.md) | 新增语言动作、前提、Rust 重载及诊断边界 |
+| [操作速查](../../docs/references/nvim-editing-quick-reference.md) | 新增语言动作、前提、Rust 重载及诊断边界 |
 | `docs/generated/` | 实际验证环境、日志摘要、通过与未通过项 |
 
 沿用现有中文描述表，仅补充这次新增动作的中文提示，不翻译所有服务器输出。不改输入法后端、折叠默认、字体或终端设置，补全按键遵循第 2 节的占位符优先规则。
@@ -130,12 +134,12 @@ Neovim 在插件加载前设置 `RUSTUP_AUTO_INSTALL=0`，覆盖插件侧 Cargo 
 
 ## 8. 依据与验证边界
 
-2026-10-21 已只读核查现有 LazyVim 15.15.0 的两个 Extra 与本地工具路径：clangd 缺失，rust-analyzer/cargo/rustfmt 可由现有环境提供。规格形成时尚未安装新依赖。随后隔离实施的真实客户端验收与限制见 [验收报告](../generated/2026-10-21-nvim-c-cpp-rust-verification.md)。
+2026-10-21 已只读核查现有 LazyVim 15.15.0 的两个 Extra 与本地工具路径：clangd 缺失，rust-analyzer/cargo/rustfmt 可由现有环境提供。规格形成时尚未安装新依赖。随后隔离实施的真实客户端验收与限制见 [验收报告](../../docs/generated/2026-10-21-nvim-c-cpp-rust-verification.md)。
 
 - [LazyVim clangd Extra](https://www.lazyvim.org/extras/lang/clangd)、[Rust Extra](https://www.lazyvim.org/extras/lang/rust)：概念入口；实现以当前固定 LazyVim 源码为准。
 - [rustaceanvim v8.0.5](https://github.com/mrcjkb/rustaceanvim/tree/v8.0.5)：版本前提、公开配置与单一客户端责任。
 - [rust-analyzer 配置](https://rust-analyzer.github.io/book/configuration.html)：保存检查、构建脚本、过程宏及项目元数据事件。
 - [clangd 配置](https://clangd.llvm.org/config)：编译上下文与项目配置。
-- [已有通用编辑规格](2026-10-10-nvim-editing-experience-design.md)：本轮继承的交互基线。
+- [已有通用编辑规格](../nvim-editing-experience/spec.md)：本轮继承的交互基线。
 
-书面规格与[实施计划](../exec-plans/completed/2026-10-21-nvim-c-cpp-rust.md)已批准，执行方式为 Native inline；HOME 部署在单独批准后完成，未合入或 push。
+书面规格与[实施计划](history/2026-10-21-nvim-c-cpp-rust.md)已批准，执行方式为 Native inline；HOME 部署在单独批准后完成，未合入或 push。

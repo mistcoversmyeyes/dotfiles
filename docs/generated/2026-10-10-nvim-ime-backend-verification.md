@@ -1,6 +1,6 @@
 # Neovim 微软拼音后端验证：前置核查
 
-日期：2026-10-10。分支：`feat/nvim-editing-experience`。对应 [实施计划 Task 1](../exec-plans/active/2026-10-10-nvim-editing-experience.md)。
+日期：2026-10-10。分支：`feat/nvim-editing-experience`。对应 [实施计划 Task 1](../../.scratch/nvim-editing-experience/history/2026-10-10-nvim-editing-experience.md)。
 
 ## 结论
 

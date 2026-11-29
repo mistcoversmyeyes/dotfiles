@@ -16,3 +16,4 @@ Source: `docs/exec-plans/dev-tools-backlog.md` @ `855807628f913bab32be3e66e48cce
 ## Comments
 
 - 2026-11-27：自 `docs/exec-plans/dev-tools-backlog.md` 迁入，保留原编号 `DEV-02` 与原文范围；默认标为 `needs-triage`。
+- 2026-11-29：`feat/nvim-editing-experience` 迁入 Matt skills 结构，关联现有专题规格：[Neovim 通用编辑与中文输入体验](../../nvim-editing-experience/spec.md)、[Neovim C/C++ 与 Rust 编辑环境](../../nvim-c-cpp-rust/spec.md)（迁移映射见 [migration.md](../../nvim-editing-experience/migration.md)）；状态保持 `needs-triage` 待后续分诊。
