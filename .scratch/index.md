@@ -39,6 +39,9 @@
 | None（已解决项） | [10：Bash／Zsh／POSIX sh 编辑体验](dev-tools-optimize/issues/10-shell-editing-experience.md) |
 | None（已解决项） | [11：VS Code 插件启动优化](dev-tools-optimize/issues/11-vscode-extension-startup-optimization.md) |
 | None（已解决项） | [12：统一 `config <tool>` 配置编辑入口](dev-tools-optimize/issues/12-managed-config-command-entry.md) |
-| — | [01：实现 Config 登记表定时维护](config-registry-reconciliation/issues/01-automate-config-registry-reconciliation.md) |
+| — | [01：实现 Config 登记表定时维护](config-registry-reconciliation/issues/01-automate-config-registry-reconciliation.md)（父工单，实施按 02 → 03 → 04） |
+| — | [02：本地扫描并预览登记提案](config-registry-reconciliation/issues/02-preview-config-registry-proposal.md) |
+| — | [03：本地验证 PR 生命周期](config-registry-reconciliation/issues/03-verify-registry-pr-lifecycle.md) |
+| — | [04：CNB 手动验收并启用周调度](config-registry-reconciliation/issues/04-validate-cnb-and-enable-weekly-schedule.md) |
 
 当前状态以各工单的 Status 为准。
