@@ -6,7 +6,7 @@ Source: `docs/specs/2026-10-17-vscode-system-formats-design.md` @ `855807628f913
 
 > Status: Implemented / user-accepted 2026-10-19 — Nix/CMake/Kconfig 已完成；DeviceTree 独立客户端已部署并获用户确认验收成功。
 >
-> Topic: DEV-01；分支：`feat/vscode-system-editing`，目标上级：`dev/systemetic-dev-tools-optimize`。
+> Topic: DEV-01；分支：`feat/vscode-system-editing`，目标上级：`integrate/systemetic-dev-tools-optimize`。
 >
 > 本文是设计规格；实际部署与验收状态见生成报告，不以本规格代替运行证据。
 

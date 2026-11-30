@@ -12,7 +12,7 @@ Source: `docs/exec-plans/dev-tools-backlog.md` @ `855807628f913bab32be3e66e48cce
 
 | ID | 主题 | 范围 | 状态 |
 |----|------|------|------|
-| DEV-01 | VS Code 系统开发常用文件格式编辑体验优化 | 合并原“系统开发常用文件格式的编辑支持”和“Makefile 编辑体验”；关注补全、说明、定义跳转、符号搜索及 snippets，并考虑插件开销 | Nix／CMake／DeviceTree／Kconfig 批次已验收并合入 dev；CUDA 基础编辑由用户确认完成；其他格式按需继续 |
+| DEV-01 | VS Code 系统开发常用文件格式编辑体验优化 | 合并原“系统开发常用文件格式的编辑支持”和“Makefile 编辑体验”；关注补全、说明、定义跳转、符号搜索及 snippets，并考虑插件开销 | Nix／CMake／DeviceTree／Kconfig 批次已验收并合入 `integrate/systemetic-dev-tools-optimize`；CUDA 基础编辑由用户确认完成；其他格式按需继续 |
 | DEV-02 | Neovim 系统开发常用文件格式编辑体验优化 | 新建独立主题，关注系统开发常用文件格式的编辑支持；覆盖范围与具体配置待讨论 | 待推进 |
 | DEV-03 | Agent runtime 配置与使用体验优化 | 首批考虑 Codex、Claude Code TUI；保留用户当前 CC Switch 管理优先级，后续明确与 chezmoi、独立 Skills 仓库的职责和配置写入边界；考虑配置复现、日常使用与开销优化，敏感值、认证及会话运行状态按仓库约束处理 | Backlog；用户暂不展开 |
 | DEV-04 | Git CLI 配置与交互体验优化 | 2026-10-11 用户提出 Git CLI 配置需要调整；首个场景是希望分离 HEAD 时，`git checkout HEAD` 未进入 detached HEAD 的操作痛点。后续核查原生命令语义及现有配置／alias，再确定配置或操作入口的改法，具体范围待讨论 | Backlog |
@@ -24,7 +24,7 @@ Source: `docs/exec-plans/dev-tools-backlog.md` @ `855807628f913bab32be3e66e48cce
 
 ### DEV-01 已完成批次与整合记录（2026-11-05）
 
-- Nix、CMake、DeviceTree、Kconfig 已完成真实 Default／WSL 验收；规格和实施计划随 `feat/vscode-system-editing` 合入 `dev/systemetic-dev-tools-optimize`。见[规格](../../vscode-system-formats/spec.md)、[完成计划](../../vscode-system-formats/history/2026-10-17-vscode-system-formats.md)及[验收结果](../../../docs/generated/vscode-devicetree-client-acceptance.md)。
+- Nix、CMake、DeviceTree、Kconfig 已完成真实 Default／WSL 验收；规格和实施计划随 `feat/vscode-system-editing` 合入 `integrate/systemetic-dev-tools-optimize`。见[规格](../../vscode-system-formats/spec.md)、[完成计划](../../vscode-system-formats/history/2026-10-17-vscode-system-formats.md)及[验收结果](../../../docs/generated/vscode-devicetree-client-acceptance.md)。
 - CUDA 基础编辑插件由用户于 2026-10-27 确认已配置完成；本次合入只记录该确认，没有新增 CUDA 配置，也不处理工具链维护。GPU 调试与性能分析未纳入本轮实施范围。
 - 本次使用普通 merge 保留四个已发布功能提交，不重写共享历史、不推送、不执行 HOME apply。此前验收报告中的“尚未合入”保留为当时快照，当前整合状态以本条和 Git 历史为准；更广泛的格式覆盖仍可按实际需求继续。
 
@@ -38,7 +38,7 @@ Source: `docs/exec-plans/dev-tools-backlog.md` @ `855807628f913bab32be3e66e48cce
 
 ### DEV-06 实施结果与整合记录（2026-10-27）
 
-- 用户确认本轮实施完成，并明确批准将已发布的 DEV-06 历史重整、rebase 后合入 `dev/systemetic-dev-tools-optimize`。整理前 topic 为 `feat/github-hot-backup-config` 的 `37945d7`；按“别名配置、备份实现与测试、规格及验收记录”归为三个原子提交，保留私有恢复 bundle；本次不 push 或 force-push。
+- 用户确认本轮实施完成，并明确批准将已发布的 DEV-06 历史重整、rebase 后合入 `integrate/systemetic-dev-tools-optimize`。整理前 topic 为 `feat/github-hot-backup-config` 的 `37945d7`；按“别名配置、备份实现与测试、规格及验收记录”归为三个原子提交，保留私有恢复 bundle；本次不 push 或 force-push。
 - 本节与上文最终设计替代 2026-10-23 的默认双推草案。当前工作入口为 `origin=work:<owner>/<repo>.git`，固定平台入口为 `github` 与 `cnb-mirror`；不新增自动双推、后台同步或日常 Git 包装器。Submodule 保持单一克隆来源，失效时手动修改；凭据沿用独立认证机制，不写入 URL 或版本库。
 - 按实现分支截至 2026-10-26 的结果记录：累计 51 个符合条件的仓库统一 remote；三个 LFS 仓库完成独立空缓存恢复验收。备份按冻结的 GitHub 远端分支快照执行，不等同于全部本地分支／标签均已上传。本次整理只运行隔离测试和离线配置验证，不重新执行云端备份或 HOME apply。
 - 遗留项保留：`harness-forge` 缺失浅边界父提交；`SCUT-MicroserverAndContainer-Resource`、`SICP-Lisp-ZhCN` 待恢复可信远端快照；`CMU15-445Lab`、`vllm-omni`、`deb-downloader` 因来源／上游关系不套用本轮个人 origin 统一规则，不能记为全部备份完成。

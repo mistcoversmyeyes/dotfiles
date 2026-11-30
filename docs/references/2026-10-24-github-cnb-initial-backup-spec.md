@@ -183,4 +183,4 @@ Git 允许一个 remote 有多个普通 url 和 pushurl；fetch 只使用第一�
 
 本文审批后，再编写实现计划并按计划自动批处理。当前只读检查及本设计文档不构成其他仓库已修改或已推送的声明。实现方默认处理和历史统计限制均在本文显式列明，用户可在审批时调整。
 
-文档位于独立 topic/worktree，不提交到 `dev/systemetic-dev-tools-optimize`；不合入主线、不推送 GitHub。
+文档位于独立 topic/worktree，不提交到 `integrate/systemetic-dev-tools-optimize`；不合入主线、不推送 GitHub。

@@ -25,7 +25,7 @@ Source: `docs/exec-plans/completed/2026-10-24-git-url-aliases-cnb-backup.md` @ `
 - 命中敏感内容先跳过整个仓库；不自动清洗，不输出秘密原值；其他仓库继续。
 - 保留 worktree 文件、暂存区、本地分支提交；只按规格迁移 remote／跟踪配置。
 - `origin` 工作入口；固定平台 remote 为 github、cnb，其他来源 upstream、codeup。
-- 所有文档及代码提交仅在 feat/dotfiles-cnb-backup；不改 dev 分支，不自动合入。
+- 所有文档及代码提交仅在 feat/dotfiles-cnb-backup；不改 `integrate/systemetic-dev-tools-optimize` 分支，不自动合入。
 
 ## Review Focus
 

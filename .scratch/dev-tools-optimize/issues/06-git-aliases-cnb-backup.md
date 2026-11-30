@@ -23,7 +23,7 @@ Source: `docs/exec-plans/dev-tools-backlog.md` @ `855807628f913bab32be3e66e48cce
 
 ### DEV-06 实施结果与整合记录（2026-10-27）
 
-- 用户确认本轮实施完成，并明确批准将已发布的 DEV-06 历史重整、rebase 后合入 `dev/systemetic-dev-tools-optimize`。整理前 topic 为 `feat/github-hot-backup-config` 的 `37945d7`；按“别名配置、备份实现与测试、规格及验收记录”归为三个原子提交，保留私有恢复 bundle；本次不 push 或 force-push。
+- 用户确认本轮实施完成，并明确批准将已发布的 DEV-06 历史重整、rebase 后合入 `integrate/systemetic-dev-tools-optimize`。整理前 topic 为 `feat/github-hot-backup-config` 的 `37945d7`；按“别名配置、备份实现与测试、规格及验收记录”归为三个原子提交，保留私有恢复 bundle；本次不 push 或 force-push。
 - 本节与上文最终设计替代 2026-10-23 的默认双推草案。当前工作入口为 `origin=work:<owner>/<repo>.git`，固定平台入口为 `github` 与 `cnb-mirror`；不新增自动双推、后台同步或日常 Git 包装器。Submodule 保持单一克隆来源，失效时手动修改；凭据沿用独立认证机制，不写入 URL 或版本库。
 - 按实现分支截至 2026-10-26 的结果记录：累计 51 个符合条件的仓库统一 remote；三个 LFS 仓库完成独立空缓存恢复验收。备份按冻结的 GitHub 远端分支快照执行，不等同于全部本地分支／标签均已上传。本次整理只运行隔离测试和离线配置验证，不重新执行云端备份或 HOME apply。
 - 遗留项保留：`harness-forge` 缺失浅边界父提交；`SCUT-MicroserverAndContainer-Resource`、`SICP-Lisp-ZhCN` 待恢复可信远端快照；`CMU15-445Lab`、`vllm-omni`、`deb-downloader` 因来源／上游关系不套用本轮个人 origin 统一规则，不能记为全部备份完成。

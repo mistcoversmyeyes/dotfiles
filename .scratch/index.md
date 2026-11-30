@@ -16,7 +16,7 @@
 | 三个 LFS 仓库的 CNB 单端备份 | Current | [spec](cnb-lfs-snapshot-backup/spec.md) | [历史执行记录](cnb-lfs-snapshot-backup/history/2026-10-25-cnb-lfs-snapshot-backup.md)、[备份结果](../docs/generated/2026-10-25-cnb-lfs-backup-result.md)、[迁移映射](dev-tools-optimize/migration.md) |
 | VS Code 系统开发格式语言服务接入 | Current | [spec](vscode-system-formats/spec.md) | [历史执行记录](vscode-system-formats/history/2026-10-17-vscode-system-formats.md)、[三类验收报告](../docs/generated/vscode-three-formats-acceptance.md)、[设备树验收结果](../docs/generated/vscode-devicetree-client-acceptance.md)、[迁移映射](dev-tools-optimize/migration.md) |
 | 受管理配置的统一编辑入口 | Current | [spec](managed-config-command/spec.md) | [历史执行记录](managed-config-command/history/2026-10-09-managed-config-edit.md)、[手工验收清单](managed-config-command/history/2026-10-09-managed-config-acceptance.md)、[迁移映射](dev-tools-optimize/migration.md) |
-| 系统开发工具体验优化（dev 增量迁移） | — | 见下方工单 | [历史 Backlog 快照](dev-tools-optimize/history/2026-10-09-dev-tools-backlog.md)、[迁移映射](dev-tools-optimize/migration.md) |
+| 系统开发工具体验优化（`integrate/systemetic-dev-tools-optimize` 增量迁移） | — | 见下方工单 | [历史 Backlog 快照](dev-tools-optimize/history/2026-10-09-dev-tools-backlog.md)、[迁移映射](dev-tools-optimize/migration.md) |
 
 ## 工单
 

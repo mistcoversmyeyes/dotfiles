@@ -1,10 +1,10 @@
-# dev/systemetic-dev-tools-optimize 文档增量迁移映射
+# integrate/systemetic-dev-tools-optimize 文档增量迁移映射
 
 日期：2026-11-27
 
-迁移前基线：`dev/systemetic-dev-tools-optimize` 的 `855807628f913bab32be3e66e48cce973d4aa8fc`（同步 `main` `e688a58` 后、保留旧目录原位的基线；合并前 `dev` 提交为 `060b284`）。
+迁移前基线：`integrate/systemetic-dev-tools-optimize` 的 `855807628f913bab32be3e66e48cce973d4aa8fc`（同步 `main` `e688a58` 后、保留旧目录原位的基线；合并前 `integrate/systemetic-dev-tools-optimize` 提交为 `060b284`）。
 
-本文件按 [分支约定](../../docs/constraints/BRANCHING.md) 记录 `dev/systemetic-dev-tools-optimize` 接入 `main` 前的独立文档迁移映射。历史命令和旧证据保留原路径；当前导航统一指向 `.scratch/`。迁移前正文可用 `git show 855807628f913bab32be3e66e48cce973d4aa8fc:<旧路径>` 获取。
+本文件按 [分支约定](../../docs/constraints/BRANCHING.md) 记录 `integrate/systemetic-dev-tools-optimize` 接入 `main` 前的独立文档迁移映射。历史命令和旧证据保留原路径；当前导航统一指向 `.scratch/`。迁移前正文可用 `git show 855807628f913bab32be3e66e48cce973d4aa8fc:<旧路径>` 获取。
 
 ## 规格与执行计划
 
@@ -47,4 +47,4 @@
 - 9 条待推进待办（`DEV-01`–`DEV-09`）按 [issue tracker](../../docs/agents/issue-tracker.md) 拆为一票一文件并默认迁入 `needs-triage`；3 条已解决主题保留原关闭结论并标为 `resolved`。
 - `docs/references/` 与 `docs/generated/` 保留原位，仅修正其中指向旧 `docs/specs/`、`docs/exec-plans/` 的失效相对链接。
 - 历史提交保留原结构；迁移完成后移除残余 `docs/specs/` 与 `docs/exec-plans/` 目录。
-- 未包含尚未合入 `dev` 的 `feat/nvim-editing-experience` 分支文档；该分支后续在接入前按同一规则单独迁移。
+- 未包含尚未合入 `integrate/systemetic-dev-tools-optimize` 的 `feat/nvim-editing-experience` 分支文档；该分支后续在接入前按同一规则单独迁移。

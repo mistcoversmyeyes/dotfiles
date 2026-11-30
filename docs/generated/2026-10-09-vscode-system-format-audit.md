@@ -1,6 +1,6 @@
 # VS Code 系统开发常用格式：现有能力核查
 
-日期：2026-10-09。主题：DEV-01。分支：`feat/vscode-system-editing`，基于 `dev/systemetic-dev-tools-optimize`。
+日期：2026-10-09。主题：DEV-01。分支：`feat/vscode-system-editing`，基于 `integrate/systemetic-dev-tools-optimize`。
 
 ## 目的与证据边界
 

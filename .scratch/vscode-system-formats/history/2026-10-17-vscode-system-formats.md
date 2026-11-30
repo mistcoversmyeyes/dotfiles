@@ -43,7 +43,7 @@ Source: `docs/exec-plans/completed/2026-10-17-vscode-system-formats.md` @ `85580
 
 ## Global Constraints
 
-- 分支为 `feat/vscode-system-editing`，worktree 为 `/home/yuming/.codex/worktrees/b8ae/chezmoi`；目标上级为 `dev/systemetic-dev-tools-optimize`。不在 config-edit 分支提交、不修改全局 backlog、不 push／merge。
+- 分支为 `feat/vscode-system-editing`，worktree 为 `/home/yuming/.codex/worktrees/b8ae/chezmoi`；目标上级为 `integrate/systemetic-dev-tools-optimize`。不在 config-edit 分支提交、不修改全局 backlog、不 push／merge。
 - “验证与部署目标为 WSL。” “禁止 Windows／Git Bash chezmoi apply。” 日常配置部署前审查选定目标的 chezmoi diff，不从 worktree 执行全量 apply。
 - “不通过禁用现有扩展实现本轮目标，保留原启用状态”；“不维护本地扩展补丁、分叉客户端或常驻管理进程”。
 - 保留 `*.asm → gas`、`*.txt → wat`、Enter／Tab 习惯、Nix／Shuck 配置与现有 snippets。汇编、链接脚本、Shell、Makefile 不重新实施。
