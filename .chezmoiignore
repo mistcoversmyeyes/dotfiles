@@ -1,4 +1,5 @@
-# Repository-only skill configuration
+# Repository-only documentation and skill configuration
+GLOSSARY.md
 docs/agents
 docs/agents/**
 
