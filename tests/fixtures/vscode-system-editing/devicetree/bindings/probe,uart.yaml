@@ -1,0 +1,8 @@
+description: Probe UART device description
+compatible: "probe,uart"
+properties:
+  custom-mode:
+    type: string
+    description: Probe custom mode explanation
+    enum: ["safe", "fast"]
+    required: true

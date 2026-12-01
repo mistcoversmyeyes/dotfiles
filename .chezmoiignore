@@ -18,3 +18,12 @@ tests/test_herdr_gitgraph.py
 .oh-my-zsh/custom/git-graph.zsh
 .oh-my-zsh/custom/completions/_herdr-gitgraph
 {{ end }}
+
+# One-shot repository maintenance; never deploy these as HOME tools.
+scripts
+scripts/**
+tests/test_cnb_snapshot_backup.py
+
+# Runtime setup dependencies are installed explicitly, never applied from source.
+.config/vscode-system-editing/node_modules
+.config/vscode-system-editing/node_modules/**

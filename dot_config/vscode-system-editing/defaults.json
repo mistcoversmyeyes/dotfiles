@@ -1,0 +1,36 @@
+{
+  "settings": {
+    "cmake.enableLanguageServices": false,
+    "cmake.configureOnOpen": false,
+    "cmake.configureOnEdit": false,
+    "cmake.enableAutomaticKitScan": false
+  },
+  "servers": {
+    "neocmakelsp": {
+      "filetypes": [
+        "cmake"
+      ],
+      "formatting": false,
+      "initializationOptions": {
+        "scan_cmake_in_package": false,
+        "semantic_token": false,
+        "use_snippets": false,
+        "format": {
+          "enable": false
+        },
+        "lint": {
+          "enable": false
+        }
+      }
+    },
+    "kconfig": {
+      "filetypes": [
+        "kconfig"
+      ],
+      "formatting": false,
+      "initializationOptions": {
+        "zephyr_extensions": false
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "editor": {
+    "editor.snippetSuggestions": "top",
+    "editor.suggest.showSnippets": true,
+    "editor.tabCompletion": "onlySnippets",
+    "editor.defaultFormatter": "KyleMicallefBonnici.dts-lsp",
+    "editor.formatOnSave": false,
+    "editor.tabSize": 4,
+    "editor.insertSpaces": true
+  },
+  "formatDiagnostics": false
+}
