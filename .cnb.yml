@@ -1,0 +1,16 @@
+main:
+  web_trigger_config_registry:
+    - name: Config 登记维护
+      lock:
+        key: config-registry
+        wait: true
+      docker:
+        image: python:3.12-slim
+      stages:
+        - name: 安装扫描依赖
+          script: sh .cnb/config-registry/install-tools.sh
+        - name: 核对本地整轮测试
+          script: python3 -B -m unittest discover -s .cnb/config-registry/tests
+        - name: 扫描并处理登记提案
+          timeout: 15m
+          script: python3 -B .cnb/config-registry/run.py --cnb

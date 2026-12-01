@@ -1,0 +1,6 @@
+branch:
+  - reg: ^main$
+    buttons:
+      - name: Config 登记维护
+        description: 扫描当前 main 并创建或处理登记 PR
+        event: web_trigger_config_registry
