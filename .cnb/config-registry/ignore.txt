@@ -1,0 +1,2 @@
+# HOME-relative paths. A trailing slash excludes all descendants.
+# Add entries here when a reviewed configuration should stay out of the registry.
