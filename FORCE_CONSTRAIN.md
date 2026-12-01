@@ -19,6 +19,7 @@
 - `.agents` 由独立仓库管理，不纳入本仓库。
 - SSH 私钥、known_hosts、认证状态、缓存、历史、数据库和 GUI 运行时状态不得纳入 chezmoi。
 - systemd user units 只管理文件，不自动 enable/start。
+- `.cnb.yml` 和 `.cnb/` 仅用于仓库流水线，不部署到 HOME。登记归类在 CNB 沙箱执行，PR 由父流水线使用临时凭据处理，只增补登记映射并由维护者合入。
 - `scripts/` 为仓库一次性维护工具，由 `.chezmoiignore` 排除，不部署为 HOME 命令。
 - `git worktree cd` 只导航已注册的 worktree 根目录；不修改系统 Git，不以路径构造 eval 代码，也不覆盖用户已有 git alias/function。补全描述必须与插入路径分离，不覆盖现有菜单样式和键位。
 

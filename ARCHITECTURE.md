@@ -26,6 +26,7 @@ dot_config/             XDG 配置的 source-state
   git-worktree/         Bash/Zsh 导航分派、Python 根目录解析与补全适配
 dot_oh-my-zsh/          Oh My Zsh 自定义配置与 completion
 .scratch/               版本化工作规格、工单、可选计划与历史证据
+.cnb.yml / .cnb/        CNB 工作流与 Config 登记维护规则，不部署到 HOME
 docs/agents/            工单、triage 与领域文档消费规则
 docs/                   仓库约束、参考资料与生成报告
 scripts/                一次性仓库维护工具，不部署到 HOME
@@ -76,3 +77,10 @@ Move the single `work:` mapping between the CNB mirror and GitHub blocks in the 
 首次初始化只读取登记，不启动外部进程、枚举目录或编辑器；目录按对应工具实际编辑时枚举。
 命令契约、18 个入口的覆盖范围、验证与部署边界见
 [受管理配置的统一编辑入口](.scratch/managed-config-command/spec.md)。
+
+## Config 登记维护
+
+CNB 父流水线固定远端 `main` 提交，在隔离的 Git 和 chezmoi 快照中盘点仓库直接管理的目标。
+候选按该快照的登记表和 ignore 计算。独立的 CNB 沙箱运行 NPC，只接受结构化归类结果。
+父流水线验证结果，使用临时凭据生成只补登记映射的 PR，并检查同一流水线执行身份的旧提案。
+维护者审阅并决定合入。运行规则与验收范围见 [Config 登记表定时维护](.scratch/config-registry-reconciliation/spec.md)。

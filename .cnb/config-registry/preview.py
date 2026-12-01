@@ -15,9 +15,15 @@ from typing import Any
 REGISTRY = "dot_config/config-edit/registry.zsh"
 TARGET_REGISTRY = ".config/config-edit/registry.zsh"
 POLICY = ".cnb/config-registry"
-TOOL = re.compile(r"[a-zA-Z0-9_][a-zA-Z0-9_.+-]*")
+TOOL = re.compile(r"\w[\w.+-]*")
+ROOTS = {
+    "$HOME": "",
+    "$ZSH": ".oh-my-zsh/",
+    "$ZSH_CUSTOM": ".oh-my-zsh/custom/",
+    "$XDG_CONFIG_HOME": ".config/",
+}
 ENTRY = re.compile(
-    r'\s*([^\s]+)\s+"(\$(?:HOME|ZSH_CUSTOM))\/((?:\\["$`\\]|[^"\\$`])*)"\s*(?:#.*)?'
+    r'\s*([^\s]+)\s+"(\$(?:HOME|ZSH|ZSH_CUSTOM|XDG_CONFIG_HOME))\/((?:\\["$`\\]|[^"\\$`])*)"\s*(?:#.*)?'
 )
 
 
@@ -56,7 +62,6 @@ class Proposal:
     report: dict[str, Any]
     registry: str
     mappings: tuple[Mapping, ...]
-    uncertain: set[str]
 
 
 def git(repo: Path, *args: str) -> bytes:
@@ -78,11 +83,15 @@ def target_path(value: str) -> str:
     return value
 
 
+def registry_lines(registry: str) -> list[str]:
+    return io.StringIO(registry, newline="\n").readlines()
+
+
 def read_registry(registry: str) -> tuple[list[Mapping], int]:
     mappings = []
     opening = False
     insertion = None
-    for index, line in enumerate(registry.splitlines()):
+    for index, line in enumerate(registry_lines(registry)):
         line = line.strip()
         if not line or line.startswith("#"):
             continue
@@ -98,9 +107,7 @@ def read_registry(registry: str) -> tuple[list[Mapping], int]:
                 name, root, encoded = match.groups()
                 if name != "reload" and TOOL.fullmatch(name):
                     path = re.sub(r'\\(["$`\\])', r'\1', encoded)
-                    if root == "$ZSH_CUSTOM":
-                        path = ".oh-my-zsh/custom/" + path
-                    mappings.append(Mapping(name, target_path(path)))
+                    mappings.append(Mapping(name, target_path(ROOTS[root] + path)))
                     continue
         raise ValueError(f"Unsupported registry syntax at line {index + 1}")
     if insertion is None:
@@ -127,7 +134,10 @@ def scan(repo: Path, ref: str) -> Snapshot:
         managed = {target_path(path): info["sourceRelative"] for path, info in sorted(results.items())}
         if managed.get(TARGET_REGISTRY) != REGISTRY:
             raise ValueError("Pinned snapshot must contain the managed registry")
-        registry = (source / REGISTRY).read_text()
+        registry_path = source / REGISTRY
+        if registry_path.is_symlink() or not registry_path.is_file():
+            raise ValueError("Pinned registry source must be a regular file")
+        registry = registry_path.read_bytes().decode()
         mappings, insertion = read_registry(registry)
         ignore_path = source / POLICY / "ignore.txt"
         ignore = []
@@ -148,11 +158,12 @@ def mapping_data(mapping: Mapping) -> dict[str, str]:
 def render_registry(snapshot: Snapshot, mappings: tuple[Mapping, ...]) -> str:
     if not mappings:
         return snapshot.registry
-    lines = snapshot.registry.splitlines(keepends=True)
+    lines = registry_lines(snapshot.registry)
+    newline = "\r\n" if lines[snapshot.insertion - 1].endswith("\r\n") else "\n"
     added = []
     for mapping in mappings:
         quoted = re.sub(r'(["$`\\])', r'\\\1', mapping.target)
-        added.append(f'  {mapping.name} "$HOME/{quoted}"\n')
+        added.append(f'  {mapping.name} "$HOME/{quoted}"{newline}')
     lines[snapshot.insertion:snapshot.insertion] = added
     return "".join(lines)
 
@@ -162,7 +173,6 @@ def preview(snapshot: Snapshot, decisions: dict[str, Any]) -> Proposal:
     if not isinstance(decisions, dict) or decisions.keys() - candidates.keys():
         raise ValueError("Classification must be keyed by targets from the pinned candidate list")
     confirmed = {}
-    uncertain = set()
     findings = []
     for target in candidates:
         decision = decisions.get(target, {"status": "uncertain", "reason": "Awaiting classification"})
@@ -173,8 +183,6 @@ def preview(snapshot: Snapshot, decisions: dict[str, Any]) -> Proposal:
         if status not in ("register", "skip", "uncertain") or not isinstance(reason, str) or not reason.strip():
             raise ValueError(f"Invalid classification status or reason for {target}")
         finding = {"target": target, "status": status, "reason": reason}
-        if status == "uncertain":
-            uncertain.add(target)
         if status == "register":
             name, purpose = decision.get("name"), decision.get("purpose")
             alternatives = decision.get("alternatives", [])
@@ -217,8 +225,8 @@ def preview(snapshot: Snapshot, decisions: dict[str, Any]) -> Proposal:
         "findings": findings,
         "mappings": [mapping_data(mapping) for mapping in mappings],
         "diff": "".join(difflib.unified_diff(
-            snapshot.registry.splitlines(keepends=True), registry.splitlines(keepends=True),
+            registry_lines(snapshot.registry), registry_lines(registry),
             fromfile=f"a/{REGISTRY}", tofile=f"b/{REGISTRY}",
         )),
     }
-    return Proposal(report, registry, mappings, uncertain)
+    return Proposal(report, registry, mappings)

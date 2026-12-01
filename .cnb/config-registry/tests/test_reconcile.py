@@ -109,6 +109,16 @@ class ReconciliationTest(SnapshotFixture, unittest.TestCase):
         self.assertEqual(platform.events[0][2], (OTHER,))
         self.assertEqual(platform.events[0][4], ())
 
+    def test_new_proposal_cannot_displace_an_unresolved_target_it_does_not_cover(self):
+        self.write("dot_config/other/config", "new settings")
+        self.commit("add other tool")
+        platform = Platform([Pull("17", (BTOP,))])
+        decisions = classification(OTHER)
+        decisions[BTOP.target] = {"status": "skip", "reason": "Looks like a support asset."}
+        self.run_round(decisions, platform)
+        self.assertEqual([item[0] for item in platform.events], ["create"])
+        self.assertEqual(platform.events[0][4], ())
+
     def test_manually_closed_proposal_does_not_hide_new_run(self):
         platform = Platform()
         self.run_round(classification(BTOP), platform)

@@ -54,9 +54,10 @@ def reconcile(snapshot: Snapshot, proposal: Proposal, platform: Platform) -> dic
             path for path in snapshot.managed
             if any(includes(mapping.target, path) for mapping in pull.mappings)
         }
-        if all(snapshot.covers(path) or snapshot.ignores(path) for path in targets):
+        outstanding = {path for path in targets if not snapshot.covers(path) and not snapshot.ignores(path)}
+        if not outstanding:
             obsolete.append(pull)
-        elif targets.isdisjoint(proposal.uncertain):
+        elif all(any(includes(mapping.target, path) for mapping in proposal.mappings) for path in outstanding):
             replaceable.append(pull)
 
     matching = next((item for item in open_pulls if item.mappings == proposal.mappings), None)
@@ -64,7 +65,10 @@ def reconcile(snapshot: Snapshot, proposal: Proposal, platform: Platform) -> dic
     close = obsolete
     if matching:
         # Recover a run that created the replacement but failed before closing its predecessors.
-        close += [item for item in replaceable if item.number in matching.replaces and item != matching]
+        close += [
+            item for item in replaceable
+            if item != matching and (item.number in matching.replaces or item.mappings == matching.mappings)
+        ]
     elif proposal.mappings:
         close += replaceable
         prior = tuple(item.number for item in close)

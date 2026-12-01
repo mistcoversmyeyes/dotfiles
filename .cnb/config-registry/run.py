@@ -62,7 +62,10 @@ def run_cnb(repo: Path) -> None:
             '*) exit 1 ;;\nesac\n'
         )
         askpass.chmod(0o700)
-        git_env = {**os.environ, "GIT_ASKPASS": str(askpass), "GIT_TERMINAL_PROMPT": "0"}
+        git_env = {
+            **os.environ, "GIT_ASKPASS": str(askpass),
+            "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C",
+        }
         platform = Cnb(repo, slug, f"https://cnb.cool/{slug}.git", request, git_env=git_env)
         commit = platform.fetch_main()
         print(f"Scanning CNB main: {commit}", flush=True, file=sys.stderr)

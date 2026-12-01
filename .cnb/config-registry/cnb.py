@@ -32,8 +32,9 @@ def api_client(slug: str, token: str) -> Api:
         raise ValueError("Invalid CNB repository slug")
 
     def request(method: str, path: str, payload: dict[str, Any] | None = None) -> Any:
+        endpoint = "https://api.cnb.cool" if path == "/user" else f"https://api.cnb.cool/{slug}"
         req = Request(
-            f"https://api.cnb.cool/{slug}{path}",
+            endpoint + path,
             data=json.dumps(payload).encode() if payload is not None else None,
             headers={
                 "Authorization": "Bearer " + token,
@@ -64,6 +65,7 @@ class Cnb:
         self.request = request
         self.git_env = git_env
         self.seen: dict[str, tuple[Pull, str]] = {}
+        self.author = ""
 
     def git(
         self, *args: str, env: dict[str, str] | None = None, stdin: bytes | None = None,
@@ -114,9 +116,10 @@ RULES:
 
 INPUT:
 {json.dumps(data, ensure_ascii=False)}"""
-        result = self.request("POST", "/-/npc/start", {
-            "npc": "@CodeBuddy", "branch": "main", "sha": snapshot.commit,
-            "userPrompt": prompt, "workMode": False, "sync": False,
+        result = self.request("POST", "/-/build/start", {
+            "event": "api_trigger_config_registry_classify",
+            "branch": "main", "sha": snapshot.commit, "sync": "false",
+            "env": {"CONFIG_REGISTRY_PROMPT": prompt},
         })
         run_id = result.get("sn", "")
         if result.get("success") is not True or not ID.fullmatch(run_id):
@@ -145,16 +148,14 @@ INPUT:
             time.sleep(5)
         else:
             raise RuntimeError("CNB classification did not finish within 450 seconds")
-        if task.get("npc", {}).get("workMode") is not False:
-            raise RuntimeError("CNB did not confirm read-only NPC work mode")
         stages = [
             (pipeline["id"], stage["id"])
             for pipeline in task["pipelinesStatus"].values()
             for stage in pipeline["stages"]
-            if stage["name"] == "npc go" and stage["status"] == "success"
+            if stage["name"] == "输出归类结果" and stage["status"] == "success"
         ]
         if len(stages) != 1 or not all(ID.fullmatch(value) for value in stages[0]):
-            raise RuntimeError("CNB did not report one successful NPC classification stage")
+            raise RuntimeError("CNB did not report one successful classification output stage")
         pipeline_id, stage_id = stages[0]
         stage = self.request("GET", f"/-/build/logs/stage/{run_id}/{pipeline_id}/{stage_id}")
         if stage["status"] != "success" or not isinstance(stage["content"], list):
@@ -170,6 +171,7 @@ INPUT:
         number = result.get("number", "")
         if (
             result.get("state") != "open" or not NUMBER.fullmatch(number)
+            or (result.get("author") or {}).get("username") != self.author
             or base.get("ref") != "refs/heads/main"
             or (base.get("repo") or {}).get("path") != self.slug
             or (head.get("repo") or {}).get("path") != self.slug
@@ -198,6 +200,10 @@ INPUT:
         return Pull(number, mappings, replaces), sha
 
     def open_pulls(self) -> list[Pull]:
+        author = self.request("GET", "/user").get("username")
+        if not isinstance(author, str) or not author:
+            raise RuntimeError("CNB did not report the authenticated PR actor")
+        self.author = author
         self.seen.clear()
         page = 1
         while True:

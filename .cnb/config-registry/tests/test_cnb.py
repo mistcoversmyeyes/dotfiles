@@ -24,21 +24,21 @@ class ApiFixture:
 
     def __call__(self, method, path, payload=None):
         self.events.append((method, path))
-        if path == "/-/npc/start":
-            if payload["workMode"] or payload["branch"] != "main":
-                raise AssertionError("Expected isolated readonly classification on main")
+        if path == "/-/build/start":
+            if payload["event"] != "api_trigger_config_registry_classify" or payload["branch"] != "main":
+                raise AssertionError("Expected isolated classification on main")
             self.payload = payload
             return {"sn": "child-1", "success": True}
         if path == "/-/build/status/child-1":
             return {
-                "status": "success", "npc": {"workMode": False},
+                "status": "success",
                 "pipelinesStatus": {"pipe-0": {"id": "pipe-0", "stages": [
-                    {"id": "stage-0", "name": "npc go", "status": "success"},
+                    {"id": "stage-0", "name": "输出归类结果", "status": "success"},
                 ]}},
             }
         if path == "/-/build/logs/stage/child-1/pipe-0/stage-0":
-            tag = re.search(r"<config-registry-[0-9a-f]+>", self.payload["userPrompt"]).group()
-            candidates = json.loads(self.payload["userPrompt"].split("\nINPUT:\n", 1)[1])["candidates"]
+            tag = re.search(r"<config-registry-[0-9a-f]+>", self.payload["env"]["CONFIG_REGISTRY_PROMPT"]).group()
+            candidates = json.loads(self.payload["env"]["CONFIG_REGISTRY_PROMPT"].split("\nINPUT:\n", 1)[1])["candidates"]
             decisions = {
                 target: {"status": "skip", "reason": "Support asset."} for target in candidates
             }
@@ -50,6 +50,8 @@ class ApiFixture:
             return {"status": "success", "content": [
                 "agent log", tag, json.dumps(decisions), tag.replace("<", "</", 1), "done",
             ]}
+        if path == "/user":
+            return {"username": "maintenance-user"}
         if path.startswith("/-/pulls?"):
             return [pull.copy() for pull in self.pulls if pull["state"] == "open"]
         if path.startswith("/-/pulls/"):
@@ -90,6 +92,7 @@ class CnbRunTest(SnapshotFixture, unittest.TestCase):
                           self.remote_git("show", head + ":dot_config/config-edit/registry.zsh"))
             pull = {
                 "number": "42", "state": "open", "body": payload["body"],
+                "author": {"username": "maintenance-user"},
                 "base": {"ref": "refs/heads/main", "repo": {"path": SLUG}},
                 "head": {"ref": "refs/heads/" + head, "sha": sha, "repo": {"path": SLUG}},
             }
@@ -105,6 +108,9 @@ class CnbRunTest(SnapshotFixture, unittest.TestCase):
             **self.api.pulls[0], "number": "41",
             "head": {**self.api.pulls[0]["head"], "ref": "refs/heads/manual-change"},
         })
+        self.api.pulls.insert(1, {
+            **self.api.pulls[1], "number": "40", "author": {"username": "human-reviewer"},
+        })
         result = run_task(self.repo, "main", self.platform.classify, self.platform)
         self.assertEqual(result["pull_requests"], {"created": None, "reused": "42", "closed": []})
         self.assertEqual(self.api.events.count(("POST", "/-/pulls")), 1)
@@ -118,7 +124,8 @@ class CnbRunTest(SnapshotFixture, unittest.TestCase):
         result = run_task(self.repo, "main", self.platform.classify, self.platform)
         self.assertEqual(result["pull_requests"], {"created": None, "reused": None, "closed": ["42"]})
         self.assertEqual(self.api.pulls[0]["state"], "open")
-        self.assertEqual(self.api.pulls[1]["state"], "closed")
+        self.assertEqual(self.api.pulls[1]["state"], "open")
+        self.assertEqual(self.api.pulls[2]["state"], "closed")
 
     def test_cnb_run_fails_closed_when_main_moves(self):
         self.write("dot_config/next", "settings")

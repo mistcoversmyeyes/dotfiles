@@ -117,6 +117,38 @@ class PreviewTest(SnapshotFixture, unittest.TestCase):
         self.assertIn("Git integration", finding["reason"])
         self.assertTrue(any(item["status"] == "uncertain" for item in result["findings"]))
 
+    def test_patch_preserves_registry_line_endings_and_accepts_unicode_in_paths(self):
+        registry = self.repo / REGISTRY
+        contents = registry.read_bytes().replace(b"\n", b"\r\n")
+        registry.write_bytes(contents)
+        filename = "extra\u2028file.conf"
+        self.write("dot_config/btop/" + filename, "settings")
+        self.sha = self.commit("fixture with CRLF and a Unicode filename")
+        target = ".config/btop/" + filename
+        result = self.run_preview({
+            target: {"status": "register", "name": "btop", "purpose": "btop", "reason": "Settings."}
+        })
+        patch = self.root / "proposal.diff"
+        patch.write_text(result["diff"])
+        self.git("apply", str(patch))
+        expected = contents.replace(
+            b")\r\n", f'  btop "$HOME/{target}"\r\n)\r\n'.encode(),
+        )
+        self.assertEqual(registry.read_bytes(), expected)
+        self.sha = self.commit("apply proposed mapping")
+        self.assertFalse(any(item["target"] == target for item in self.run_preview()["candidates"]))
+
+    def test_registry_uses_canonical_xdg_and_zsh_paths_and_unicode_names(self):
+        registry = self.repo / REGISTRY
+        registry.write_text(registry.read_text().replace(
+            "\n)", '\n  工具 "$XDG_CONFIG_HOME/btop/btop.conf"\n)',
+        ))
+        self.sha = self.commit("register XDG target")
+        result = self.run_preview()
+        self.assertEqual(result["candidates"], [
+            {"target": ".config/config-edit/registry.zsh", "source": REGISTRY},
+        ])
+
     def test_empty_and_invalid_decisions(self):
         self.assertEqual(self.run_preview()["diff"], "")
         self.assertIn("pinned candidate list", self.run_preview({
