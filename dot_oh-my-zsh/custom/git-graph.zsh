@@ -1,0 +1,1 @@
+alias gg='herdr-gitgraph'

@@ -8,7 +8,11 @@ Source: `docs/exec-plans/completed/2026-07-21-cross-platform-bash-dotfiles.md` @
 
 > **已废弃（2026-07-23）：** Windows Git Bash 已从部署目标中移除。当前决策见 [Windows Git Bash 部署目标退役设计](../../retire-windows-git-bash-target/spec.md)。
 
+旧执行框架说明（封存原文，仅用于追溯）：
+
+```text
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+```
 
 **Goal:** 用一个 chezmoi source 同步 WSL Bash 与 Windows Git Bash 的交互配置，并在验证无回归后将 `laptop-rog` 的 Windows OpenSSH 默认 shell 切换为 Git Bash。
 

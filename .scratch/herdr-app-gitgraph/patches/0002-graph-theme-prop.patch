@@ -1,0 +1,15 @@
+--- a/mods/git-graph/graph.js
++++ b/mods/git-graph/graph.js
+@@ -5,3 +5,3 @@
+ import { v_flex, h_flex, Scrollbar, v_virtual_list } from "gpui-base";
+-import { spaces, panes, focused, exec, watchFolder, readTextFile, theme, settings, props, shared, setShared, openOverlay, home, notify, knownAgents, updates } from "herdr";
++import { spaces, panes, focused, exec, watchFolder, readTextFile, theme, themes, settings, props, shared, setShared, openOverlay, home, notify, knownAgents, updates } from "herdr";
+ import { layoutLanes } from "./lanes.js";
+@@ -865,3 +865,6 @@
+     if (setting !== this.seenSetting) { const first = this.seenSetting === undefined; this.seenSetting = setting; if (!first && !this.opened) this.refresh(cx); }
+-    const t = theme(), mono = settings().font_family ?? "JetBrains Mono", ready = this.state === "ready";
++    // A graph may choose its own palette without recoloring the surrounding terminals.
++    const colorTheme = props()?.theme;
++    const t = (colorTheme ? themes().find((entry) => entry.name === colorTheme)?.colors : null) ?? theme();
++    const mono = settings().font_family ?? "JetBrains Mono", ready = this.state === "ready";
+     return v_flex().id("git-graph").size_full().min_h(0).rounded(10).overflow_hidden().bg(t.background).border_1().border_color(t.border)

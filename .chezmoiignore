@@ -2,8 +2,21 @@
 docs/agents
 docs/agents/**
 
-{{ if eq .chezmoi.os "windows" }}
-*
+# Herdr App configuration currently belongs to the Windows installation.
+{{ if ne .chezmoi.os "windows" }}
+.config/herdr-app
+.config/herdr-app/**
+{{ end }}
+
+# Repository-only GitGraph regression (imports chezmoi source paths)
+tests/herdr-gitgraph-paths.test.mjs
+tests/herdr-gitgraph-keyboard.test.mjs
+tests/test_herdr_gitgraph.py
+
+{{ if ne .chezmoi.os "linux" }}
+.local/bin/herdr-gitgraph
+.oh-my-zsh/custom/git-graph.zsh
+.oh-my-zsh/custom/completions/_herdr-gitgraph
 {{ end }}
 
 # One-shot repository maintenance; never deploy these as HOME tools.

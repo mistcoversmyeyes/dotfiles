@@ -1,0 +1,15 @@
+{
+  "root": "/tmp/herdr-gitgraph-acceptance-bk95fqs2",
+  "repo": "/tmp/herdr-gitgraph-acceptance-bk95fqs2/中文 project",
+  "head": "08f6dee8d0617563a1cea87d57c46dede2c5022d",
+  "log": "*   08f6dee (HEAD -> main, tag: fixture-v1) fixture: merge feature\n|\\  \n| * 1373635 (open-branch, feature) fixture: feature 中文\n* | de3e684 fixture: main\n|/  \n* 892e0b4 fixture: root",
+  "status": "M hello.txt\n?? \"untracked \\344\\270\\255\\346\\226\\207.txt\"",
+  "created": {
+    "space": "desktop-home-wsl/sp3b313b5db2b08811df43b38e3aa0cc24",
+    "tab": "desktop-home-wsl/tb844e152d6efac57a85bbdfb7ca94e89c",
+    "terminal": "desktop-home-wsl/t14"
+  },
+  "refresh_head": "debbe7abe74a0db5a896dcd91f6cf3f7eb5eed69",
+  "refresh_log": "* debbe7a (HEAD -> main) fixture: CLI refresh\n*   08f6dee (tag: fixture-v1, origin/main) fixture: merge feature\n|\\  \n| * 1373635 (origin/feature, open-branch, feature) fixture: feature 中文\n* | de3e684 fixture: main\n|/  \n* 892e0b4 fixture: root",
+  "refresh_status": "M hello.txt\n?? \"untracked \\344\\270\\255\\346\\226\\207.txt\""
+}

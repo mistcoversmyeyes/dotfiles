@@ -1,10 +1,18 @@
 # Matt skills 文档迁移执行清单
 
-**Goal:** 按[已批准设计](spec.md)完成当前 main 的文档迁移和技能配置。
+Record status: Completed
 
-**Architecture:** 保留规格与历史记录正文，拆分旧 tracker，统一导航与消费规则。首次迁移作为一个可独立审阅的原子提交，验证后按仓库规则集成到本地 main。
+## Outcome
 
-**Tech Stack:** Markdown、Git、Python 标准库、chezmoi。
+ 按[已批准设计](spec.md)完成当前 main 的文档迁移和技能配置。
+
+## Migration approach
+
+ 保留规格与历史记录正文，拆分旧 tracker，统一导航与消费规则。首次迁移作为一个可独立审阅的原子提交，验证后按仓库规则集成到本地 main。
+
+## Tools
+
+ Markdown、Git、Python 标准库、chezmoi。
 
 ## 执行与验证
 
@@ -27,4 +35,4 @@
 - Markdown 导航修正为新路径，历史命令原样保留并可通过映射追溯。
 - 新增忽略规则只覆盖 `docs/agents/`，现有部署目标边界另行核对。
 
-本任务只验证文档与部署路径，不新增镜像实现的测试或执行完整 Superpowers 工作流。
+本记录覆盖文档、导航和隔离部署边界验证；历史步骤不作为新的待执行任务。

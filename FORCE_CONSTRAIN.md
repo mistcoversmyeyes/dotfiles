@@ -2,9 +2,9 @@
 
 ## Deployment Boundary
 
-- 只支持 Linux Server / WSL。
-- Windows（包括 Windows Git Bash）禁止 apply；当前边界由 `.chezmoiignore` 强制为空 target。
-- 不得重新引入 MSYS/Git for Windows 兼容分支，除非先产生并批准新的设计规格。
+- 支持 Linux Server / WSL / Windows；Windows（包括从 Git Bash 调用 chezmoi）可执行 apply，不设整个平台的禁令或 Herdr 专属 allowlist。
+- 平台差异由 chezmoi 模板与 `.chezmoiignore` 表达；Windows 可 apply 不代表全部现有配置已完成 Windows 适配。
+- Git Bash 交互配置仍沿用原生体验；其 prompt / 补全的重新适配属于独立功能。
 
 ## Secrets
 
