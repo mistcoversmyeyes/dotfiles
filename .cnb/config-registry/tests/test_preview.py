@@ -10,7 +10,7 @@ ENTRY = Path(__file__).resolve().parents[1] / "run.py"
 REGISTRY = "dot_config/config-edit/registry.zsh"
 
 
-class SnapshotTest(unittest.TestCase):
+class SnapshotFixture:
     def setUp(self):
         workspace = tempfile.TemporaryDirectory()
         self.addCleanup(workspace.cleanup)
@@ -62,6 +62,7 @@ typeset -ga _config_edit_entries=(
         self.assertEqual(result.returncode, expected, result.stderr)
         return json.loads(result.stdout) if expected == 0 else result.stderr
 
+class PreviewTest(SnapshotFixture, unittest.TestCase):
     def test_preview_reports_current_snapshot_and_adds_only_the_confirmed_gap(self):
         self.write("dot_config/uncommitted", "working tree changes are irrelevant\n")
         decisions = {
