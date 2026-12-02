@@ -27,6 +27,8 @@ class Element {
   }
   when(condition, fn) { return condition ? fn(this) : this; }
   on_key_down(fn) { this.keyHandler = fn; return this; }
+  on_scroll_wheel(fn) { this.wheel = fn; return this; }
+  font_semibold() { this.semibold = true; return this; }
   hover(style) {
     this.hoverStyle = style(new Element());
     return this;
@@ -212,6 +214,144 @@ test("a file in retained inline details opens its diff in the history view", asy
   assert.equal(browser.file, null);
   assert.equal(browser.lastFile, "a.txt");
   assert.deepEqual(host.errors, []);
+});
+
+test("the details toolbar switches file views and closes only the details", async () => {
+  const { cx } = await openGraph();
+  const browser = new Browser();
+  browser.init(cx);
+  browser.setHistory({ ...browser.history, commits: [{ hash: "test", subject: "Test", refs: [], parents: [] }] });
+  browser.active = "test";
+  browser.detailsData = { files: [{ path: "src/main.js", status: "M" }] };
+
+  const render = () => browser.detailsView.render();
+  const find = (element, id) => element.find(item => item.elementId === id);
+  const details = render();
+  const actions = find(details, "detail-actions");
+  const { selected, surface } = palette();
+  assert.ok(actions);
+  assert.ok(find(details, "folder-src"));
+  assert.equal(find(actions, "file-tree").background, selected);
+  assert.equal(find(actions, "file-list").background, surface);
+
+  find(actions, "file-list").click({}, cx);
+  const flat = render();
+  assert.equal(find(flat, "folder-src"), undefined);
+  assert.ok(find(flat, "file-src/main.js"));
+  assert.equal(find(flat, "file-list").background, selected);
+
+  find(flat, "file-tree").click({}, cx);
+  const tree = render();
+  assert.ok(find(tree, "folder-src"));
+  assert.equal(find(tree, "file-tree").background, selected);
+  find(tree, "close-detail").click({}, cx);
+  await until(() => browser.active === null);
+  assert.equal(browser.file, null);
+  assert.equal(browser.rows().length, 1);
+});
+
+test("code review highlights unread files and clears them only when their diff loads", async () => {
+  const { cx } = await openGraph();
+  const browser = new Browser();
+  browser.init(cx);
+  browser.context = { cwd: repo };
+  const [hash, parent] = git("rev-list", "--first-parent", "-n2", "HEAD").trim().split("\n");
+  const commits = [
+    { hash, subject: "Revision 2", refs: [], parents: [parent] },
+    { hash: parent, subject: "Revision 1", refs: [], parents: [] },
+  ];
+  const files = [{ path: "a.txt", status: "M" }, { path: "中文 file.txt", status: "M" }];
+  browser.setHistory({ ...browser.history, commits });
+  browser.active = hash;
+  browser.detailsData = { files };
+
+  const detail = id => browser.detailsView.render().find(item => item.elementId === id);
+  const click = id => detail(id).click({}, cx);
+  const emphasized = path => detail("file-" + path).find(item => item.semibold === true);
+  assert.equal(emphasized("a.txt"), undefined);
+  assert.deepEqual(detail("detail-actions").items.map(item => item.elementId),
+    ["close-detail", "code-review", "file-tree", "file-list"]);
+  click("code-review");
+  assert.ok(emphasized("a.txt"));
+  assert.ok(emphasized("中文 file.txt"));
+
+  click("file-a.txt");
+  await until(() => browser.diff?.rows);
+  browser.closeDiff(cx);
+  assert.equal(emphasized("a.txt"), undefined);
+  assert.ok(emphasized("中文 file.txt"));
+  click("file-list");
+  assert.ok(emphasized("中文 file.txt"));
+
+  const readGit = browser.git.bind(browser);
+  browser.git = async () => { throw new Error("Unable to load fixture diff"); };
+  click("file-中文 file.txt");
+  await until(() => browser.diff?.error);
+  browser.closeDiff(cx);
+  browser.git = readGit;
+  assert.ok(emphasized("中文 file.txt"));
+
+  browser.active = parent;
+  assert.equal(emphasized("中文 file.txt"), undefined);
+  browser.active = hash;
+  assert.ok(emphasized("中文 file.txt"));
+  click("code-review");
+  assert.equal(emphasized("中文 file.txt"), undefined);
+});
+
+test("review highlights folders until every descendant file has been viewed", async () => {
+  const { cx } = await openGraph();
+  const browser = new Browser();
+  browser.init(cx);
+  const hash = "1".repeat(40);
+  browser.setHistory({ ...browser.history, commits: [{ hash, subject: "Test", refs: [], parents: [] }] });
+  browser.active = hash;
+  browser.detailsData = { files: ["src/one.txt", "src/nested/two.txt", "extra/three.txt"]
+    .map(path => ({ path, status: "M" })) };
+  browser.git = async () => ({ code: 0, stdout: "@@ -1 +1 @@\n-before\n+after\n" });
+
+  const element = id => browser.detailsView.render().find(item => item.elementId === id);
+  const click = id => element(id).click({}, cx);
+  const bold = folder => Boolean(element("folder-" + folder).find(item => item.semibold === true));
+  const reviewFile = async path => {
+    click("file-" + path);
+    await until(() => browser.diff);
+    assert.equal(browser.diff.error, undefined);
+    assert.ok(browser.diff.rows.length);
+    browser.closeDiff(cx);
+  };
+
+  assert.equal(bold("src"), false);
+  click("code-review");
+  assert.equal(bold("src"), true);
+  assert.equal(bold("src/nested"), true);
+  click("folder-src/nested");
+  assert.equal(element("file-src/nested/two.txt"), undefined);
+  await reviewFile("src/one.txt");
+  assert.equal(bold("src"), true);
+  assert.equal(bold("src/nested"), true);
+  click("folder-src/nested");
+  await reviewFile("src/nested/two.txt");
+  assert.equal(bold("src"), false);
+  assert.equal(bold("src/nested"), false);
+  assert.equal(bold("extra"), true);
+  click("code-review");
+  assert.equal(bold("extra"), false);
+});
+
+test("only the changed-files panel stops the history wheel event", async () => {
+  const { cx } = await openGraph();
+  const browser = new Browser();
+  browser.init(cx);
+  browser.setHistory({ ...browser.history, commits: [{ hash: "test", subject: "Test", refs: [], parents: [] }] });
+  browser.active = "test";
+  const details = browser.detailsView.render();
+  const find = id => details.find(item => item.elementId === id);
+  assert.equal(Object.hasOwn(find("detail-test"), "wheel"), false);
+  assert.equal(Object.hasOwn(find("detail-actions"), "wheel"), false);
+  let stopped = false;
+  find("detail-files").wheel({}, { stop_propagation() { stopped = true; } });
+  assert.equal(stopped, true);
 });
 
 test("commit rows group same-name remote refs with their local branch", async () => {

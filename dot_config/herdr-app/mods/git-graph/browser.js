@@ -7,6 +7,9 @@ import { graphLayout, rowHeight } from "./browser-layout.js";
 import { icon } from "./browser-icons.js";
 import { palette } from "./browser-palette.js";
 
+const historyScrollbarWidth = 12;
+const detailActionSize = 22;
+
 function label(t, text, width) {
   return div().w(width).flex_none().truncate().text_color(t.muted).child(text);
 }
@@ -152,6 +155,7 @@ export class Browser {
     this.refs = true;
     this.branches = new Set();
     this.folders = new Set();
+    this.reviews = new Map();
     this.scroll = VirtualListScrollHandle.new();
     this.filesScroll = ScrollHandle.new();
     this.search = InputState.new({placeholder: "Search messages, refs, hashes…"});
@@ -327,6 +331,7 @@ export class Browser {
     this.lastFile = file.path;
     this.diff = null;
     this.focus.focus();
+    const reviewedFiles = this.reviews.get(commit.hash);
     const request = this.diffRequest = (this.diffRequest ?? 0) + 1;
     cx.spawn(async (cx) => {
       let diff;
@@ -344,6 +349,10 @@ export class Browser {
         digits = Math.max(digits, String(row.old?.number ?? 0).length, String(row.next?.number ?? 0).length);
       });
       this.diff = { ...diff, rows, hunks, index: 0, gutter: Math.max(46, digits * 8 + 26), scroll: ScrollHandle.new() };
+      if (reviewedFiles && !diff.error) {
+        reviewedFiles.add(file.path);
+        cx.notify(this.detailsView);
+      }
       cx.notify();
     });
     cx.notify(this.detailsView);
@@ -415,11 +424,26 @@ export class Browser {
       .child(patch);
   }
   details(commit, t) {
+    const reviewedFiles = this.reviews.get(commit.hash);
     const tree = v_flex().id("files-" + commit.hash).flex_1().min_w(0).h_full()
       .overflow_y_scrollbar().track_scroll(this.filesScroll).gap(3).p(8);
     let previous = [];
     const items = [];
     const files = [...(this.detailsData?.files ?? [])].sort((a, b) => a.path < b.path ? -1 : Number(a.path > b.path));
+    const pendingFolders = new Set();
+    if (reviewedFiles && !this.flat) {
+      // Include descendants hidden inside collapsed folders.
+      for (const { path } of files) {
+        if (reviewedFiles.has(path)) continue;
+        let slash = path.lastIndexOf("/");
+        while (slash > 0) {
+          const folder = path.slice(0, slash);
+          if (pendingFolders.has(folder)) break;
+          pendingFolders.add(folder);
+          slash = folder.lastIndexOf("/");
+        }
+      }
+    }
     for (const file of files) {
       const path = file.path.split("/");
       let common = 0;
@@ -436,7 +460,8 @@ export class Browser {
                 if (collapsed) this.folders.delete(folder); else this.folders.add(folder);
                 cx.notify();
               }).child(icon(collapsed ? "right" : "down", t.muted, 12))
-              .child(icon("folder", t.accent, 14)).child(path[i]));
+              .child(icon("folder", t.accent, 14))
+              .child(div().when(pendingFolders.has(folder), el => el.font_semibold()).child(path[i])));
           }
           if (this.folders.has(folder)) { hidden = true; break; }
         }
@@ -448,12 +473,15 @@ export class Browser {
         .pr(7).gap(7).items_center().cursor_pointer().rounded(4)
         .bg(this.lastFile === file.path ? t.selected : t.surface).hover(s => s.bg(t.selected))
         .on_click(() => this.runInHistory(cx => this.openDiff(file, cx)))
-        .child(icon("file", tone, 14)).child(div().flex_1().min_w(0).truncate().child(this.flat ? file.path : path.at(-1)))
+        .child(icon("file", tone, 14))
+        .child(div().flex_1().min_w(0).truncate()
+          .when(reviewedFiles && !reviewedFiles.has(file.path), el => el.font_semibold())
+          .child(this.flat ? file.path : path.at(-1)))
         .child(div().text_color(t.added).child(file.add ? "+" + file.add : ""))
         .child(div().text_color(t.removed).child(file.del ? "−" + file.del : ""))
         .child(div().w(12).text_color(tone).child(file.status)));
     }
-    const meta = v_flex().flex_1().min_w(0).h_full().p(12).gap(6).overflow_y_scrollbar();
+    const meta = v_flex().flex_1().min_w(0).h_full().p(12).gap(6).overflow_hidden();
     meta.child(div().font_semibold().child(commit.subject));
     if (!commit.uncommitted) {
       const parents = h_flex().flex_wrap().gap(8).items_center().child(div().text_color(t.muted).child("Parents"));
@@ -472,16 +500,32 @@ export class Browser {
     if (!this.detailsData || this.detailsData.error)
       tree.child(div().text_color(this.detailsData?.error ? t.removed : t.muted)
         .child(this.detailsData?.error ?? "Loading changed files…"));
-    const filePanel = v_flex().h_full().min_w(0).flex_1().border_l(1).border_color(t.border)
-      .child(h_flex().h(31).flex_none().px(8).gap(8).items_center()
-        .child(div().text_color(t.muted).child(files.length + " changed files")).child(div().flex_1())
-        .child(iconButton(t, "file-mode", this.flat ? "file" : "folder", this.flat ? "Show file tree" : "Show file list",
-          (_,cx) => {this.flat = !this.flat; cx.notify();}))
-        .child(iconButton(t, "close-detail", "close", "Close details", () => this.runInHistory(cx => this.show(null, cx)))))
+    const filePanel = v_flex().id("detail-files").h_full().min_w(0).flex_1().border_l(1).border_color(t.border)
+      // Let the file tree scroll without moving the history, even at its ends.
+      .on_scroll_wheel((_, cx) => cx.stop_propagation())
+      .child(h_flex().h(31).flex_none().px(8).items_center()
+        .child(div().text_color(t.muted).child(files.length + " changed files")))
       .child(tree.h_auto().min_h(0).children(items));
+    const setFileMode = flat => (_, cx) => {
+      this.flat = flat;
+      cx.notify();
+    };
+    const detailAction = (id, glyph, title, action, active) =>
+      iconButton(t, id, glyph, title, action, active).size(detailActionSize);
+    const actions = v_flex().id("detail-actions").h_full().flex_none().px(3).pt(2).gap(1)
+      .border_l(1).border_color(t.border)
+      .child(detailAction("close-detail", "close", "Close details", () => this.runInHistory(cx => this.show(null, cx))))
+      .when(!commit.uncommitted, el => el.child(detailAction("code-review", "review",
+        reviewedFiles ? "End code review" : "Start code review", (_, cx) => {
+          if (reviewedFiles) this.reviews.delete(commit.hash);
+          else this.reviews.set(commit.hash, new Set());
+          cx.notify();
+        }, Boolean(reviewedFiles))))
+      .child(detailAction("file-tree", "tree", "Show file tree", setFileMode(false), !this.flat))
+      .child(detailAction("file-list", "list", "Show file list", setFileMode(true), this.flat));
     return v_flex().size_full().bg(t.surface).border_t(1).border_color(t.border)
       .id("detail-" + commit.hash).on_click((_, cx) => cx.stop_propagation())
-      .child(h_flex().flex_1().min_h(0).items_start().child(meta).child(filePanel))
+      .child(h_flex().flex_1().min_h(0).items_start().child(meta).child(filePanel).child(actions))
       .child(h_flex().id("detail-grip").h(9).flex_none().justify_center().items_center().bg(t.border).cursor_row_resize()
         .child(icon("grip", t.muted, 11))
         .on_mouse_down("left", (e,cx) => {this.moving = [e.position.y,this.detailHeight]; cx.stop_propagation();}));
@@ -503,12 +547,14 @@ export class Browser {
     const graphCell = div().relative().w(graphWidth - 8).h_full().flex_none()
       .child(graphPaths(r.edges, index, expanded, this.detailHeight, t))
       .child(r.current ? dot.border(2).border_color(color).bg(background) : dot.bg(color));
-    const head = h_flex().id("commit-" + c.hash).h(rowHeight).flex_none().items_center().gap(8).pr(10)
+    const head = h_flex().id("commit-" + c.hash).h(rowHeight).flex_none().items_center().gap(8).pr(10 + historyScrollbarWidth)
       .cursor_pointer().bg(background).hover(style => style.bg(t.hover))
       .child(graphCell).child(description)
       .when(refs.length > 0, el => el.tooltip(fullDescription))
       .child(label(t, stamp(c.time),82)).child(label(t, c.author,52)).child(label(t, c.uncommitted ? "" : c.hash.slice(0,8),64));
+    // Keep the history scrollbar outside the details and its own scrollbars.
     return v_flex().flex_none().child(head).when(selected, el => el.child(h_flex().h(this.detailHeight).flex_none()
+      .pr(historyScrollbarWidth)
       .child(div().w(graphWidth).flex_none())
       .child(v_flex().flex_1().min_w(0).h_full().child(this.detailsView))));
   }
@@ -584,7 +630,7 @@ export class Browser {
         ({start, end}) => nodes.slice(start, end).map((row, offset) => this.row(row, start + offset, expanded, graphWidth, t)))
         .on_item_click((id, cx) => this.show(id === this.active ? null : rows.find(commit => commit.hash === id), cx))
         .track_scroll(this.scroll).size_full())
-        .child(Scrollbar.vertical("history").viewport_from_layout().absolute().inset_0());
+        .child(Scrollbar.vertical("history").viewport_from_layout().absolute().top(0).bottom(0).right(0).w(historyScrollbarWidth));
     }
     if (!rows.length || this.error) {
       list.child(div().p(12).text_color(this.error ? t.removed : t.muted)
@@ -592,7 +638,7 @@ export class Browser {
     }
     // Keep the graph mounted below the diff so Back restores the same scroll position.
     const body = v_flex().relative().flex_1().min_h(0)
-      .child(h_flex().h(27).flex_none().gap(8).pr(10).items_center().bg(t.surface)
+      .child(h_flex().h(27).flex_none().gap(8).pr(10 + historyScrollbarWidth).items_center().bg(t.surface)
         .child(label(t, "  Graph",graphWidth - 8)).child(div().flex_1().child("Description")).child(label(t, "Date",82)).child(label(t, "Author",52)).child(label(t, "Commit",64)))
       .child(list);
     if (this.file) body.child(this.fileDiff(t));
