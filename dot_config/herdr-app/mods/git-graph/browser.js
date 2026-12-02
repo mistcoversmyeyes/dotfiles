@@ -430,6 +430,20 @@ export class Browser {
     let previous = [];
     const items = [];
     const files = [...(this.detailsData?.files ?? [])].sort((a, b) => a.path < b.path ? -1 : Number(a.path > b.path));
+    const pendingFolders = new Set();
+    if (reviewedFiles && !this.flat) {
+      // Include descendants hidden inside collapsed folders.
+      for (const { path } of files) {
+        if (reviewedFiles.has(path)) continue;
+        let slash = path.lastIndexOf("/");
+        while (slash > 0) {
+          const folder = path.slice(0, slash);
+          if (pendingFolders.has(folder)) break;
+          pendingFolders.add(folder);
+          slash = folder.lastIndexOf("/");
+        }
+      }
+    }
     for (const file of files) {
       const path = file.path.split("/");
       let common = 0;
@@ -446,7 +460,8 @@ export class Browser {
                 if (collapsed) this.folders.delete(folder); else this.folders.add(folder);
                 cx.notify();
               }).child(icon(collapsed ? "right" : "down", t.muted, 12))
-              .child(icon("folder", t.accent, 14)).child(path[i]));
+              .child(icon("folder", t.accent, 14))
+              .child(div().when(pendingFolders.has(folder), el => el.font_semibold()).child(path[i])));
           }
           if (this.folders.has(folder)) { hidden = true; break; }
         }

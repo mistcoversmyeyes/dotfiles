@@ -299,6 +299,46 @@ test("code review highlights unread files and clears them only when their diff l
   assert.equal(emphasized("中文 file.txt"), undefined);
 });
 
+test("review highlights folders until every descendant file has been viewed", async () => {
+  const { cx } = await openGraph();
+  const browser = new Browser();
+  browser.init(cx);
+  const hash = "1".repeat(40);
+  browser.setHistory({ ...browser.history, commits: [{ hash, subject: "Test", refs: [], parents: [] }] });
+  browser.active = hash;
+  browser.detailsData = { files: ["src/one.txt", "src/nested/two.txt", "extra/three.txt"]
+    .map(path => ({ path, status: "M" })) };
+  browser.git = async () => ({ code: 0, stdout: "@@ -1 +1 @@\n-before\n+after\n" });
+
+  const element = id => browser.detailsView.render().find(item => item.elementId === id);
+  const click = id => element(id).click({}, cx);
+  const bold = folder => Boolean(element("folder-" + folder).find(item => item.semibold === true));
+  const reviewFile = async path => {
+    click("file-" + path);
+    await until(() => browser.diff);
+    assert.equal(browser.diff.error, undefined);
+    assert.ok(browser.diff.rows.length);
+    browser.closeDiff(cx);
+  };
+
+  assert.equal(bold("src"), false);
+  click("code-review");
+  assert.equal(bold("src"), true);
+  assert.equal(bold("src/nested"), true);
+  click("folder-src/nested");
+  assert.equal(element("file-src/nested/two.txt"), undefined);
+  await reviewFile("src/one.txt");
+  assert.equal(bold("src"), true);
+  assert.equal(bold("src/nested"), true);
+  click("folder-src/nested");
+  await reviewFile("src/nested/two.txt");
+  assert.equal(bold("src"), false);
+  assert.equal(bold("src/nested"), false);
+  assert.equal(bold("extra"), true);
+  click("code-review");
+  assert.equal(bold("extra"), false);
+});
+
 test("only the changed-files panel stops the history wheel event", async () => {
   const { cx } = await openGraph();
   const browser = new Browser();
