@@ -1,4 +1,6 @@
 {{ $cnbAccessToken := onepasswordRead "op://Dev/CNB Default/credential" -}}
+{{- $cnbAdminToken := onepasswordRead "op://Dev/CNB Admin/credential" -}}
+{{- $gitlabAdminToken := onepasswordRead "op://Dev/GitLab Admin/credential" -}}
 {{- $mineruApiKey := onepasswordRead "op://Dev/mineru/api_key" -}}
 {{- $cfApiToken := onepasswordRead "op://Dev/CloudFlare API Token/credential" -}}
 {{- $zoteroApiKey := onepasswordRead "op://Dev/zotero/api_key" -}}
@@ -11,8 +13,10 @@
 # =============================================================================
 
 export LANG=zh_CN.UTF-8
-
+export CNB_ADMIN_TOKEN={{ $cnbAdminToken }}
 export CNB_ACCESS_TOKEN={{ $cnbAccessToken }}
+export CNB_TOKEN=$CNB_ACCESS_TOKEN
+export GITLAB_TOKEN={{ $gitlabAdminToken }}
 export DRAGONOS_LOGLEVEL=4
 export MINERU_API_KEY={{ $mineruApiKey }}
 export CF_API_TOKEN={{ $cfApiToken }}
