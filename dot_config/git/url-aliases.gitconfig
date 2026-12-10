@@ -5,8 +5,9 @@
 [url "https://cnb.cool/"]
     insteadOf = cnb:
 
-# GitHub mirrors on CNB; retain the original owner/repo path.
-# Move only work: to the GitHub block when switching the primary platform.
+# GitLab is the active primary platform; CNB remains fixed backup (cnb-mirror:).
+[url "git@gitlab.com:mistcoversmyeys/github.com/"]
+    insteadOf = work:
+
 [url "https://cnb.cool/mistcoversmyeys/github.com/"]
     insteadOf = cnb-mirror:
-    insteadOf = work:
