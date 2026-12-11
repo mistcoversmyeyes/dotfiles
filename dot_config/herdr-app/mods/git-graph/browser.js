@@ -333,7 +333,9 @@ export class Browser {
     this.focus.focus();
     const reviewedFiles = this.reviews.get(commit.hash);
     const request = this.diffRequest = (this.diffRequest ?? 0) + 1;
-    cx.spawn(async (cx) => {
+    // The nested task starts from a details-view event. Use the history
+    // task's context to redraw the browser when the patch arrives.
+    cx.spawn(async () => {
       let diff;
       try {
         diff = await readPatch(args => this.git(args), commit, file, this.history.head);
@@ -595,10 +597,10 @@ export class Browser {
       toolbar.child(iconButton(t, "close-dialog", "close", "Close GitGraph", () => closeOverlay(props().overlay)));
     root.child(toolbar);
     if (this.picker) {
-      const options = v_flex().id("branch-picker").w(397).flex_none().max_h(165)
+      const options = v_flex().id("branch-picker").w(397).flex_none().h(Math.min(165, (branches.length + 1) * 25 + 12))
         .overflow_y_scrollbar().p(5).rounded(5).border_1().border_color(t.controlBorder).bg(t.surface);
       for (const {id: ref, name: label} of [{id: "", name: "Show all"}, ...branches]) {
-        options.child(h_flex().id("branch-option-" + ref).px(7).h(25).gap(8).items_center()
+        options.child(h_flex().id("branch-option-" + ref).px(7).h(25).flex_none().gap(8).items_center()
           .cursor_pointer().hover(s => s.bg(t.selected))
           .on_click((_,cx) => {
             if (!ref) this.branches.clear();

@@ -197,7 +197,16 @@ test("long history builds only visible rows with a shared highlight for the grap
 test("a file in retained inline details opens its diff in the history view", async () => {
   const { cx } = await openGraph();
   const browser = new Browser();
-  browser.init(cx);
+  let displayedRows;
+  // A nested task started by the details-view click can only invalidate
+  // that child. Track what a notification to the history view would paint.
+  const detailsCx = { ...cx, notify() {} };
+  const historyCx = {
+    ...cx,
+    notify(view) { if (!view) displayedRows = browser.diff?.rows; },
+    spawn(fn) { Promise.resolve(fn(detailsCx)).catch(error => host.errors.push(error)); },
+  };
+  browser.init({ ...cx, spawn(fn) { Promise.resolve(fn(historyCx)).catch(error => host.errors.push(error)); } });
   const [hash, parent] = git("rev-list", "--first-parent", "-n2", "HEAD").trim().split("\n");
   browser.context = { cwd: repo };
   browser.setHistory({ ...browser.history, commits: [{ hash, subject: "Revision 2", refs: [], parents: [parent] }] });
@@ -207,6 +216,7 @@ test("a file in retained inline details opens its diff in the history view", asy
   const details = browser.detailsView.render();
   details.find(item => item.elementId === "file-a.txt").click();
   await until(() => browser.diff?.rows);
+  assert.equal(displayedRows, browser.diff.rows, "the completed patch must redraw the history view");
   assert.equal(browser.active, hash);
   assert.equal(browser.lastFile, "a.txt");
   assert.ok(browser.diff.rows.some(row => row.next?.text === "2: line 0"));
