@@ -1,8 +1,8 @@
 # Config 登记表定时维护
 
-Spec status: Current
+Spec status: Deprecated
 
-实施状态见[工单 01](issues/01-automate-config-registry-reconciliation.md)。
+2026-12-11，dotfiles 主仓迁移到 GitLab 后，维护者取消了配置登记表的自动扫描需求。CNB 方案在本地验证后结束，真实云端验收和周调度随之取消。本规格记录历史设计，结项见[工单 01](issues/01-automate-config-registry-reconciliation.md)。
 
 ## 问题陈述
 

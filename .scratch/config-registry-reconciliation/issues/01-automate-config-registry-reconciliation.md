@@ -1,8 +1,10 @@
 # 01：实现 Config 登记表定时维护
 
-Status: ready-for-agent
+Status: wontfix
 Type: task
 Blocked by: None
+
+2026-12-11，dotfiles 主仓迁移到 GitLab，维护者取消配置登记表自动扫描需求。02、03 已完成本地验证，04 随需求废止。
 
 ## 目标
 

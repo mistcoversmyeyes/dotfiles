@@ -1,10 +1,12 @@
 # 04：CNB 手动验收并启用周调度
 
-Status: ready-for-human
+Status: wontfix
 Type: task
 Blocked by: [03 本地验证 PR 生命周期](03-verify-registry-pr-lifecycle.md)
 
 父工单 [01](01-automate-config-registry-reconciliation.md) · [规格](../spec.md)
+
+2026-12-11，维护者取消自动扫描需求，CNB 云端验收与周调度任务结项。以下验收项保留为原计划记录。
 
 ## 目标
 

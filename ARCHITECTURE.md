@@ -78,7 +78,7 @@ Move the single `work:` mapping between the CNB mirror and GitHub blocks in the 
 命令契约、18 个入口的覆盖范围、验证与部署边界见
 [受管理配置的统一编辑入口](.scratch/managed-config-command/spec.md)。
 
-## Config 登记维护
+## Config 登记维护原型（已废止）
 
 CNB 父流水线固定远端 `main` 提交，在隔离的 Git 和 chezmoi 快照中盘点仓库直接管理的目标。
 候选按该快照的登记表和 ignore 计算。独立的 CNB 沙箱运行 NPC，只接受结构化归类结果。
