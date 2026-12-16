@@ -2,6 +2,10 @@
 
 本地工作跟踪规则见 [issue tracker](../docs/agents/issue-tracker.md)。规格状态与工单状态分别记录，历史验收保留原时间及边界。
 
+## 跨机器交接
+
+- [在另一台 Windows 上恢复 Ubuntu WSL 工作环境](wsl-workspace-recovery/handoff.md)
+
 ## 待评估
 
 - [OD-04：按终端环境选择 gg 的提交图查看方式](herdr-gitgraph-on-demand/issues/04-gg-terminal-routing.md)
