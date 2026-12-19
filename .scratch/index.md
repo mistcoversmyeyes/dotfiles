@@ -4,7 +4,7 @@
 
 ## 跨机器交接
 
-- [在另一台 Windows 上恢复 Ubuntu WSL 工作环境](wsl-workspace-recovery/handoff.md)
+- [在另一台 Windows 上恢复 Ubuntu WSL 工作环境](wsl-workspace-recovery/handoff.md)（实机恢复经验与跨会话交接：[2026-12-17 laptop-mechrevo-wsl 实录](wsl-workspace-recovery/history/2026-12-17-laptop-mechrevo-wsl-recovery.md)）
 
 ## 待评估
 
@@ -14,7 +14,7 @@
 
 | 主题 | Spec status | 规格 | 历史记录 |
 |---|---|---|---|
-| Herdr App 工作流 | Working | [spec](herdr-app/spec.md) | [决策地图](herdr-app/map.md)、[WBS](herdr-app/plan.md)、[接入迁移记录](herdr-app/history/2026-11-08-main-migration.md)、[Matt 格式迁移](herdr-app/history/2026-11-09-matt-format-migration.md)、[旧 Windows 管理记录](herdr-app/history/2026-11-07-herdr-theme-windows-management.md) |
+| Herdr App 工作流 | Working | [spec](herdr-app/spec.md) | [决策地图](herdr-app/map.md)、[WBS](herdr-app/plan.md)、[WSL 接入记录](herdr-app/history/2026-12-17-wsl-machine.md)、[接入迁移记录](herdr-app/history/2026-11-08-main-migration.md)、[Matt 格式迁移](herdr-app/history/2026-11-09-matt-format-migration.md)、[旧 Windows 管理记录](herdr-app/history/2026-11-07-herdr-theme-windows-management.md) |
 | Herdr 快捷键与 layout 切换 | Working | [spec](herdr-app-keybindings/spec.md) | 本轮保持现状；原改键取消，布局直达暂缓 |
 | Herdr 社区 GitGraph 适配 | Deprecated | [spec](herdr-app-gitgraph/spec.md) | 保留社区 mod 适配记录，见 H-02 工单 |
 | Herdr GitGraph 工作区固定浮窗 | Deprecated | [spec](herdr-gitgraph-on-demand/spec.md) | 保留首次交付记录，后续行为见浏览视图规格 |
