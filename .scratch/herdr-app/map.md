@@ -1,5 +1,7 @@
 # Herdr 快捷键与 GitGraph 决策地图
 
+独立部署记录见 [Windows Herdr 通过 wsl.exe 连接 Ubuntu](history/2026-12-17-wsl-machine.md)。
+
 ## Destination
 
 理清「快捷键与 layout 切换」「社区 GitGraph 适配」中影响实施的关键未决问题，使两个功能能各由一个独立 session / 分支完成交付。沿用现有规格，不在地图中重复需求正文。
