@@ -41,6 +41,7 @@ fi
 
 alias gpt='codex'
 alias ccli='claude'
+alias agy='agy --dangerously-skip-permissions'
 alias ll='ls -alF'
 alias la='ls -A'
 alias l='ls -CF'
