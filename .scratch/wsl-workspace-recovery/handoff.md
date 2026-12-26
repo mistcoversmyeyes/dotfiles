@@ -111,3 +111,7 @@ git -C "$project" submodule status --recursive
 如需远程登录，再单独检查 WSL 的 sshd、网络模式和 Windows 入站规则。预期 WSL 端口为 `2222`。此前从源机连接超时，尚未确认目标机服务状态。保留本地控制台，核验新机主机指纹后再测试密钥登录。
 
 将实际用到的步骤整理成 SOP，区分全新安装与已有工作区两条路径。每项记录「前置条件、实际命令、预期结果、实测结果、剩余手工项」。只公开去敏后的结论。长期自动化需求见 [DEV-08](../dev-tools-optimize/issues/08-cross-machine-dev-env-recovery.md)。
+
+本机增量恢复案例见 [Ubuntu 22.04 WSL 实录](history/2026-12-26-ubuntu-2204.md)。
+
+四个工作区的批量检出、排除策略与工具验证见 [2026-12-27 工作区恢复](history/2026-12-27-workspaces.md)。
